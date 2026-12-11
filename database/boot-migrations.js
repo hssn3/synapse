@@ -155,6 +155,7 @@ const BOOT_STEPS = [
   { name: '134_migrate_form_submission_client_token', load: () => require('./migrate-form-submission-client-token').runMigration },
   { name: '135_seed_gen6_governance', load: () => require('./seed-gen6-governance').runMigration },
   { name: '136_seed_measure_steps_progress', load: () => require('./seed-measure-steps-progress').runMigration },
+  { name: '137_seed_redistribute_roles_v6', load: () => require('./seed-redistribute-roles-v6').runMigration },
 ];
 
 function ensureMigrationsTable() {
