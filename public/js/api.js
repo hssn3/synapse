@@ -84,8 +84,17 @@ const API = {
       { status, notes, na_reason, year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined });
   },
   accDashboard() { return this.get(this.wy('/accreditation/dashboard')); },
-  readinessReport() { return this.get(this.wy('/accreditation/readiness-report')); },
+  readinessReport(mode) { return this.get(this.wy('/accreditation/readiness-report' + (mode ? ('?mode=' + encodeURIComponent(mode)) : ''))); },
   setHospitalScope(scope) { return this.put(this.wy('/accreditation/hospital-scope'), { scope }); },
+  gen6Governance() { return this.get(this.wy('/accreditation/gen6/governance')); },
+  gen6CreateAdvantage(body) { return this.post(this.wy('/accreditation/gen6/advantages'), body); },
+  gen6UpdateAdvantage(id, body) { return this.put(this.wy('/accreditation/gen6/advantages/' + encodeURIComponent(id)), body); },
+  gen6DeleteAdvantage(id) { return this.req(this.wy('/accreditation/gen6/advantages/' + encodeURIComponent(id)), { method: 'DELETE' }); },
+  gen6CreateRegulatory(body) { return this.post(this.wy('/accreditation/gen6/regulatory'), body); },
+  gen6UpdateRegulatory(id, body) { return this.put(this.wy('/accreditation/gen6/regulatory/' + encodeURIComponent(id)), body); },
+  gen6DeleteRegulatory(id) { return this.req(this.wy('/accreditation/gen6/regulatory/' + encodeURIComponent(id)), { method: 'DELETE' }); },
+  gen6Simulator(targetRank) { return this.get(this.wy('/accreditation/gen6/simulator' + (targetRank ? ('?target_rank=' + encodeURIComponent(targetRank)) : ''))); },
+  gen6Simulate(body) { return this.post(this.wy('/accreditation/gen6/simulate'), body); },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,

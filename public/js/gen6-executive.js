@@ -9,6 +9,10 @@
     if (typeof esc === 'function') return esc(s);
     return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
+  function showMsg(msg, isErr) {
+    if (typeof toast === 'function') toast(msg, !!isErr);
+    else alert(msg);
+  }
 
   function getCurTheme() {
     return document.documentElement.getAttribute('data-theme') || 'light';
@@ -72,13 +76,13 @@
       await enterApp();
       if (window.RbacGuard) RbacGuard.sync();
     } catch (err) {
-      if (typeof toast === 'function') toast(err.message || 'خطا در ورود سریع', true);
-      else alert(err.message || 'خطا در ورود سریع');
+      showMsg(err.message || 'خطا در ورود سریع', true);
       if (btnEl) { btnEl.disabled = false; btnEl.style.opacity = ''; btnEl.innerHTML = origHtml; }
     }
   };
 
   var _lastReport = null;
+  var _simState = { target_rank: 'excellent', selected: {}, extra_advantages: 0, resolve_regulatory: false, data: null };
 
   window.loadGen6ExecutivePanel = async function () {
     var box = document.getElementById('gen6ExecPanel');
@@ -98,16 +102,23 @@
     var ov = d.overall || {};
     var ps = d.patient_safety || {};
     var pr = d.predicted_rank || { title_fa: 'در حال بررسی' };
+    var rr = d.raw_rank || pr;
     var nr = d.next_rank || null;
+    var gov = d.governance || { advantages_approved: 0, advantages_required: 5, active_regulatory_count: 0 };
     var scope = d.hospital_scope || 'general';
     var blocking = d.blocking_axes || [];
+    var blockers = d.blockers || [];
     var critAxes = (blocking.length ? blocking : (d.critical_axes || []).slice(0, 4));
     var levels = d.levels || [];
     var sumC = d.summary_counts || {};
 
     var nextHint = nr
-      ? ('فاصله تا درجه «' + nr.title_fa + '»: ' + faNum(d.score_gap_to_next) + '٪ کل' + (blocking.length ? (' · ' + faNum(blocking.length) + ' محور زیر کف ' + faNum(nr.min_axis_percent) + '٪') : ''))
+      ? (blockers.length ? ('موانع ارتقاء به «' + nr.title_fa + '»: ' + blockers.slice(0, 2).join(' · ')) : ('فاصله تا درجه «' + nr.title_fa + '»: ' + faNum(d.score_gap_to_next) + '٪'))
       : 'بالاترین درجه رسمی اعتباربخشی نسل ششم کسب شده است';
+
+    var rawDiffHint = (rr && pr && rr.code !== pr.code)
+      ? '<span class="gen6-raw-pill" title="رتبه صرفاً عددی قبل از اعمال شرط مزیت‌ها و سوابق نظارتی">نمره عددی: ' + escHtml(rr.title_fa) + '</span>'
+      : '';
 
     var axesHtml = critAxes.map(function (ax) {
       var pct = ax.weighted_pct != null ? ax.weighted_pct : 0;
@@ -128,26 +139,40 @@
       '</div>';
     }).join('');
 
+    var advOk = (gov.advantages_approved || 0) >= 5;
+    var regOk = (gov.active_regulatory_count || 0) === 0;
+
     box.innerHTML =
       '<div class="gen6-exec-wrap">' +
         '<div class="gen6-exec-top">' +
           '<div>' +
             '<div class="gen6-exec-title">🏆 کارنامه اجرایی آمادگی اعتباربخشی — ویرایش ششم (' + faNum(d.year || 1405) + ')</div>' +
-            '<div class="gen6-exec-sub">محاسبه دقیق وزنی بر اساس ضرایب رسمی کتاب (۱ / ۱.۵ / ۲) و شرط کف ۱۸ محور · ' + faNum(ov.total || 378) + ' سنجه قابل ارزیابی</div>' +
+            '<div class="gen6-exec-sub">محاسبه دقیق وزنی (۱ / ۱.۵ / ۲) + کف ۱۸ محور + ۵ مزیت منحصر‌به‌فرد + سوابق نظارتی · ' + faNum(ov.total || 378) + ' سنجه قابل ارزیابی</div>' +
           '</div>' +
           '<div class="gen6-exec-actions">' +
             '<div class="gen6-scope-pill" role="group" aria-label="نوع بیمارستان">' +
-              '<button type="button" class="gen6-scope-btn' + (scope === 'general' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'general\')">بیمارستان عمومی (' + faNum(378) + ')</button>' +
+              '<button type="button" class="gen6-scope-btn' + (scope === 'general' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'general\')">عمومی (' + faNum(378) + ')</button>' +
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز ارتقای رتبه</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
           '</div>' +
         '</div>' +
         '<div class="gen6-kpi-grid">' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">درجه پیش‌بینی‌شده فعلی</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span></div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66">' + faNum(sc.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز وزنی · کف محور: ' + faNum(sc.min_axis_pct) + '٪</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">درجه رسمی پیش‌بینی‌شده ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66">' + faNum(sc.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: ' + faNum(sc.min_axis_pct) + '٪</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '">' + faNum(ps.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
+        '</div>' +
+        '<div class="gen6-gov-strip">' +
+          '<div class="gen6-gov-card ' + (advOk ? 'ok' : 'warn') + '" onclick="openGen6GovernanceModal(\'advantages\')">' +
+            '<div><b>✨ مزیت‌های منحصر‌به‌فرد (شرط عالی/برتر)</b><span>' + faNum(gov.advantages_approved || 0) + ' از ' + faNum(gov.advantages_required || 5) + ' مورد تأییدشده' + (advOk ? ' — تکمیل' : ' — برای مدیریت کلیک کنید') + '</span></div>' +
+            '<span class="gen6-gov-cta">مدیریت ◀</span>' +
+          '</div>' +
+          '<div class="gen6-gov-card ' + (regOk ? 'ok' : 'crit') + '" onclick="openGen6GovernanceModal(\'regulatory\')">' +
+            '<div><b>⚖️ سوابق نظارتی مؤثر</b><span>' + (regOk ? 'پاک — بدون سابقه نظارتی مؤثر فعال' : (faNum(gov.active_regulatory_count) + ' مورد فعال (موجب تنزل ' + faNum(d.penalty_applied || 1) + ' پله)')) + '</span></div>' +
+            '<span class="gen6-gov-cta">بررسی ◀</span>' +
+          '</div>' +
         '</div>' +
         '<div class="gen6-exec-body">' +
           '<div class="gen6-panel"><h4 class="gen6-panel-h"><span>🎯 ' + (blocking.length ? ('محورهای مانع ارتقاء به درجه «' + escHtml(nr.title_fa) + '»') : 'محورهای با اولویت بهبود') + '</span><small style="color:var(--td);font-weight:600">کلیک برای باز کردن محور</small></h4>' + axesHtml + '</div>' +
@@ -156,25 +181,294 @@
       '</div>';
   }
 
+  function ensureModal(id) {
+    var el = document.getElementById(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'gen6-modal-backdrop';
+      el.addEventListener('click', function (ev) { if (ev.target === el) el.remove(); });
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  /* ===== مودال مدیریت ۵ مزیت منحصر‌به‌فرد و سوابق نظارتی ===== */
+  window.openGen6GovernanceModal = async function (tab) {
+    var modal = ensureModal('gen6GovModal');
+    modal.innerHTML = '<div class="gen6-modal"><div class="gen6-modal-h"><b>در حال بارگذاری اطلاعات حاکمیتی نسل ششم…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var gov = await API.gen6Governance();
+      renderGovModal(modal, gov, tab || 'advantages');
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت اطلاعات حاکمیتی', true);
+    }
+  };
+
+  function renderGovModal(modal, gov, activeTab) {
+    var cats = gov.categories || {};
+    var advList = gov.advantages || [];
+    var regList = gov.regulatory || [];
+    var statusFa = { draft: 'پیش‌نویس', submitted: 'ارسال‌شده', approved: 'تأییدشده', rejected: 'ردشده', active: 'فعال (مؤثر)', resolved: 'مختومه/رفع‌شده', dismissed: 'بایگانی' };
+
+    var advRows = advList.length ? advList.map(function (a) {
+      var isAppr = a.status === 'approved';
+      return '<div class="gen6-item-row">' +
+        '<div class="gen6-item-main">' +
+          '<b>' + escHtml(a.title) + '</b>' +
+          '<div class="gen6-item-meta"><span class="gen6-tag ' + (isAppr ? 'ok' : 'warn') + '">' + escHtml(statusFa[a.status] || a.status) + '</span><span>' + escHtml(cats[a.category] || a.category) + '</span>' + (a.impact_metric ? ('<span>📈 ' + escHtml(a.impact_metric) + '</span>') : '') + '</div>' +
+          (a.evidence_ref ? ('<div class="gen6-item-sub">مستند: ' + escHtml(a.evidence_ref) + '</div>') : '') +
+        '</div>' +
+        '<div class="gen6-item-acts">' +
+          '<button type="button" class="gen6-mini-btn" onclick="toggleGen6AdvStatus(\'' + escHtml(a.id) + '\',\'' + (isAppr ? 'submitted' : 'approved') + '\')">' + (isAppr ? 'لغو تأیید' : '✓ تأیید') + '</button>' +
+          '<button type="button" class="gen6-mini-btn danger" onclick="deleteGen6Adv(\'' + escHtml(a.id) + '\')">حذف</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="gen6-empty">هنوز مزیت منحصر‌به‌فردی برای این سال ثبت نشده است.</div>';
+
+    var regRows = regList.length ? regList.map(function (r) {
+      var isAct = r.status === 'active';
+      return '<div class="gen6-item-row">' +
+        '<div class="gen6-item-main">' +
+          '<b>' + escHtml(r.title) + '</b>' +
+          '<div class="gen6-item-meta"><span class="gen6-tag ' + (isAct ? 'crit' : 'ok') + '">' + escHtml(statusFa[r.status] || r.status) + '</span><span>مرجع: ' + escHtml(r.authority) + '</span><span>تنزل: ' + faNum(r.rank_penalty || 0) + ' پله</span></div>' +
+          (r.resolution_note ? ('<div class="gen6-item-sub">شرح رفع/پیگیری: ' + escHtml(r.resolution_note) + '</div>') : '') +
+        '</div>' +
+        '<div class="gen6-item-acts">' +
+          '<button type="button" class="gen6-mini-btn" onclick="toggleGen6RegStatus(\'' + escHtml(r.id) + '\',\'' + (isAct ? 'resolved' : 'active') + '\')">' + (isAct ? '✓ رفع شد' : 'بازگشایی') + '</button>' +
+          '<button type="button" class="gen6-mini-btn danger" onclick="deleteGen6Reg(\'' + escHtml(r.id) + '\')">حذف</button>' +
+        '</div>' +
+      '</div>';
+    }).join('') : '<div class="gen6-empty">هیچ سابقه نظارتی ثبت نشده است (وضعیت نظارتی مرکز پاک است).</div>';
+
+    var catOpts = Object.keys(cats).map(function (k) { return '<option value="' + escHtml(k) + '">' + escHtml(cats[k]) + '</option>'; }).join('');
+
+    var bodyHtml = activeTab === 'advantages'
+      ? '<div class="gen6-summary-bar">تأییدشده: <b>' + faNum(gov.advantages_approved || 0) + '</b> از <b>۵</b> مورد الزامی برای درجات عالی و برتر</div>' +
+        '<form class="gen6-inline-form" onsubmit="submitGen6AdvForm(event)">' +
+          '<input name="title" required placeholder="عنوان مزیت منحصر‌به‌فرد (مثلاً: مرکز جراحی کم‌تهاجمی هوشمند)" />' +
+          '<div class="gen6-form-row">' +
+            '<select name="category">' + catOpts + '</select>' +
+            '<select name="status"><option value="approved">تأییدشده</option><option value="submitted">در انتظار بررسی</option><option value="draft">پیش‌نویس</option></select>' +
+          '</div>' +
+          '<div class="gen6-form-row">' +
+            '<input name="impact_metric" placeholder="دستاورد کمی (مثلاً: کاهش ۲۵٪ زمان انتظار)" />' +
+            '<input name="evidence_ref" placeholder="شماره مستند / مصوبه / گواهی" />' +
+          '</div>' +
+          '<button type="submit" class="gen6-primary-btn">+ ثبت مزیت جدید</button>' +
+        '</form>' +
+        '<div class="gen6-items-list">' + advRows + '</div>'
+      : '<div class="gen6-summary-bar">سوابق مؤثر فعال: <b>' + faNum(gov.active_regulatory_count || 0) + '</b> مورد (مجموع تنزل فعال: <b>' + faNum(gov.total_rank_penalty || 0) + '</b> پله)</div>' +
+        '<form class="gen6-inline-form" onsubmit="submitGen6RegForm(event)">' +
+          '<input name="title" required placeholder="شرح سابقه / تذکر نظارتی (مثلاً: اخطار کتبی معاونت درمان)" />' +
+          '<div class="gen6-form-row">' +
+            '<input name="authority" value="معاونت درمان دانشگاه" placeholder="مرجع صادرکننده" />' +
+            '<select name="severity"><option value="effective">مؤثر (تنزل ۱ پله)</option><option value="critical">بحرانی (تنزل ۲ پله)</option><option value="minor">جزئی (بدون تنزل)</option></select>' +
+          '</div>' +
+          '<button type="submit" class="gen6-primary-btn">+ ثبت سابقه نظارتی</button>' +
+        '</form>' +
+        '<div class="gen6-items-list">' + regRows + '</div>';
+
+    modal.innerHTML =
+      '<div class="gen6-modal">' +
+        '<div class="gen6-modal-h">' +
+          '<b>🏛️ شروط حاکمیتی اعتباربخشی نسل ششم</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-tabs">' +
+          '<button type="button" class="' + (activeTab === 'advantages' ? 'active' : '') + '" onclick="openGen6GovernanceModal(\'advantages\')">✨ ۵ مزیت منحصر‌به‌فرد (' + faNum(gov.advantages_approved || 0) + '/۵)</button>' +
+          '<button type="button" class="' + (activeTab === 'regulatory' ? 'active' : '') + '" onclick="openGen6GovernanceModal(\'regulatory\')">⚖️ سوابق نظارتی مؤثر (' + faNum(gov.active_regulatory_count || 0) + ')</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' + bodyHtml + '</div>' +
+      '</div>';
+  }
+
+  function refreshFromResponse(res) {
+    if (res && res.report) {
+      _lastReport = Object.assign({}, _lastReport || {}, res.report);
+      var box = document.getElementById('gen6ExecPanel');
+      if (box) renderGen6Panel(box, _lastReport);
+    }
+  }
+
+  window.submitGen6AdvForm = async function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(ev.target);
+    try {
+      var res = await API.gen6CreateAdvantage({
+        title: fd.get('title'), category: fd.get('category'), status: fd.get('status'),
+        impact_metric: fd.get('impact_metric'), evidence_ref: fd.get('evidence_ref'),
+      });
+      refreshFromResponse(res);
+      showMsg('مزیت منحصر‌به‌فرد ثبت شد');
+      openGen6GovernanceModal('advantages');
+    } catch (e) { showMsg(e.message || 'خطا در ثبت مزیت', true); }
+  };
+
+  window.toggleGen6AdvStatus = async function (id, nextStatus) {
+    try {
+      var res = await API.gen6UpdateAdvantage(id, { status: nextStatus });
+      refreshFromResponse(res);
+      openGen6GovernanceModal('advantages');
+    } catch (e) { showMsg(e.message || 'خطا در تغییر وضعیت', true); }
+  };
+
+  window.deleteGen6Adv = async function (id) {
+    try {
+      var res = await API.gen6DeleteAdvantage(id);
+      refreshFromResponse(res);
+      openGen6GovernanceModal('advantages');
+    } catch (e) { showMsg(e.message || 'خطا در حذف مزیت', true); }
+  };
+
+  window.submitGen6RegForm = async function (ev) {
+    ev.preventDefault();
+    var fd = new FormData(ev.target);
+    var sev = fd.get('severity');
+    try {
+      var res = await API.gen6CreateRegulatory({
+        title: fd.get('title'), authority: fd.get('authority'), severity: sev,
+        rank_penalty: sev === 'critical' ? 2 : (sev === 'effective' ? 1 : 0), status: 'active',
+      });
+      refreshFromResponse(res);
+      showMsg('سابقه نظارتی ثبت شد');
+      openGen6GovernanceModal('regulatory');
+    } catch (e) { showMsg(e.message || 'خطا در ثبت سابقه', true); }
+  };
+
+  window.toggleGen6RegStatus = async function (id, nextStatus) {
+    try {
+      var res = await API.gen6UpdateRegulatory(id, { status: nextStatus });
+      refreshFromResponse(res);
+      openGen6GovernanceModal('regulatory');
+    } catch (e) { showMsg(e.message || 'خطا در تغییر وضعیت', true); }
+  };
+
+  window.deleteGen6Reg = async function (id) {
+    try {
+      var res = await API.gen6DeleteRegulatory(id);
+      refreshFromResponse(res);
+      openGen6GovernanceModal('regulatory');
+    } catch (e) { showMsg(e.message || 'خطا در حذف رکورد', true); }
+  };
+
+  /* ===== مودال شبیه‌ساز هوشمند ارتقای رتبه (What-If Simulator) ===== */
+  window.openGen6SimulatorModal = async function (targetRank) {
+    var modal = ensureModal('gen6SimModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🚀 در حال محاسبه نقشه راه ارتقای رتبه…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var data = await API.gen6Simulator(targetRank || '');
+      _simState = {
+        target_rank: (data.target_rank && data.target_rank.code) || 'excellent',
+        selected: {},
+        extra_advantages: (data.governance_requirements && data.governance_requirements.extra_advantages_needed) || 0,
+        resolve_regulatory: ((data.governance_requirements && data.governance_requirements.regulatory_to_resolve) || 0) > 0,
+        data: data,
+      };
+      (data.recommended_measures || []).forEach(function (m) { _simState.selected[m.code] = 'full_compliant'; });
+      renderSimModal(modal, data);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در اجرای شبیه‌ساز', true);
+    }
+  };
+
+  window.runGen6WhatIf = async function () {
+    var modal = document.getElementById('gen6SimModal');
+    if (!modal) return;
+    try {
+      var data = await API.gen6Simulate({
+        target_rank: _simState.target_rank,
+        measure_overrides: _simState.selected,
+        extra_advantages: _simState.extra_advantages,
+        resolve_regulatory: _simState.resolve_regulatory,
+      });
+      _simState.data = data;
+      renderSimModal(modal, data);
+    } catch (e) { showMsg(e.message || 'خطا در محاسبه شبیه‌سازی', true); }
+  };
+
+  window.toggleSimMeasure = function (code, checked) {
+    if (checked) _simState.selected[code] = 'full_compliant';
+    else delete _simState.selected[code];
+    window.runGen6WhatIf();
+  };
+
+  window.setSimAdv = function (val) {
+    _simState.extra_advantages = Math.max(0, Math.min(5, Number(val) || 0));
+    window.runGen6WhatIf();
+  };
+
+  window.setSimReg = function (checked) {
+    _simState.resolve_regulatory = !!checked;
+    window.runGen6WhatIf();
+  };
+
+  function renderSimModal(modal, d) {
+    var b = d.baseline || {};
+    var s = d.simulated || {};
+    var del = d.delta || {};
+    var cands = d.top_candidates || [];
+    var selCount = Object.keys(_simState.selected).length;
+
+    var candRows = cands.map(function (c) {
+      var isChecked = !!_simState.selected[c.code];
+      return '<label class="gen6-sim-row' + (isChecked ? ' checked' : '') + '">' +
+        '<input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onchange="toggleSimMeasure(\'' + escHtml(c.code) + '\', this.checked)" />' +
+        '<span class="gen6-axis-code">' + escHtml(c.code) + '</span>' +
+        '<span class="gen6-sim-stmt">' + escHtml(c.statement) + '</span>' +
+        (c.patient_safety_flag ? '<span class="gen6-tag crit">★ ایمنی</span>' : '') +
+        (c.in_blocking_axis ? '<span class="gen6-tag warn">محور مانع</span>' : '') +
+        '<span class="gen6-tag ok">+' + faNum(c.delta_total_pct) + '٪</span>' +
+      '</label>';
+    }).join('');
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>🚀 شبیه‌ساز هوشمند ارتقای رتبه اعتباربخشی (نسل ششم)</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' +
+          '<div class="gen6-sim-top">' +
+            '<div class="gen6-sim-box"><small>وضعیت فعلی</small><b>🏅 ' + escHtml((b.predicted_rank && b.predicted_rank.title_fa) || '—') + '</b><span>کل: ' + faNum(b.weighted_pct) + '٪ · ایمنی: ' + faNum(b.safety_pct) + '٪ · کف محور: ' + faNum(b.min_axis_pct) + '٪</span></div>' +
+            '<div class="gen6-sim-arrow">◀</div>' +
+            '<div class="gen6-sim-box projected' + (del.rank_upgraded ? ' upgraded' : '') + '"><small>پیش‌بینی پس از اصلاح (' + faNum(selCount) + ' سنجه)</small><b>🏆 ' + escHtml((s.predicted_rank && s.predicted_rank.title_fa) || '—') + '</b><span>کل: ' + faNum(s.weighted_pct) + '٪ (+' + faNum(del.weighted_pct) + ') · ایمنی: ' + faNum(s.safety_pct) + '٪ · کف محور: ' + faNum(s.min_axis_pct) + '٪</span></div>' +
+          '</div>' +
+          '<div class="gen6-sim-controls">' +
+            '<label>رتبه هدف: <select onchange="openGen6SimulatorModal(this.value)">' +
+              '<option value="excellent"' + (_simState.target_rank === 'excellent' ? ' selected' : '') + '>عالی (۸۵٪ کل / ۸۰٪ ایمنی و محور + ۵ مزیت)</option>' +
+              '<option value="superior"' + (_simState.target_rank === 'superior' ? ' selected' : '') + '>برتر (۷۵٪ کل / ۷۰٪ ایمنی و محور + ۵ مزیت)</option>' +
+              '<option value="level_1"' + (_simState.target_rank === 'level_1' ? ' selected' : '') + '>سطح یک (۶۵٪ کل / ۶۰٪ ایمنی)</option>' +
+            '</select></label>' +
+            '<label>تأیید مزیت اضافه: <input type="number" min="0" max="5" value="' + _simState.extra_advantages + '" onchange="setSimAdv(this.value)" style="width:58px" /> (کل: ' + faNum(s.advantages_approved || 0) + '/۵)</label>' +
+            '<label><input type="checkbox" ' + (_simState.resolve_regulatory ? 'checked' : '') + ' onchange="setSimReg(this.checked)" /> رفع سوابق نظارتی فعال</label>' +
+          '</div>' +
+          '<div class="gen6-sim-h">پربازده‌ترین سنجه‌ها برای انطباق کامل (مرتب‌شده بر اساس محور مانع، ایمنی بیمار و ضریب وزنی):</div>' +
+          '<div class="gen6-sim-list">' + (candRows || '<div class="gen6-empty">تمام سنجه‌های قابل ارزیابی در وضعیت انطباق کامل هستند.</div>') + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
   window.switchGen6HospitalScope = async function (scope) {
     try {
       var res = await API.setHospitalScope(scope);
       if (res && res.report) {
-        _lastReport = Object.assign({}, _lastReport || {}, res.report);
-        var box = document.getElementById('gen6ExecPanel');
-        if (box) renderGen6Panel(box, _lastReport);
+        refreshFromResponse(res);
         if (typeof loadStatuses === 'function') { try { await loadStatuses(); } catch (e) {} }
-        if (typeof toast === 'function') toast(scope === 'general' ? 'بیمارستان عمومی فعال شد (۱۷ سنجه روان‌پزشکی غیرقابل ارزیابی)' : 'بیمارستان روان‌پزشکی فعال شد (هر ۳۹۵ سنجه فعال)');
+        showMsg(scope === 'general' ? 'بیمارستان عمومی فعال شد (۱۷ سنجه روان‌پزشکی غیرقابل ارزیابی)' : 'بیمارستان روان‌پزشکی فعال شد (هر ۳۹۵ سنجه فعال)');
       }
-    } catch (e) { if (typeof toast === 'function') toast(e.message || 'تغییر نوع بیمارستان نیاز به مجوز مدیریت دارد', true); }
+    } catch (e) { showMsg(e.message || 'تغییر نوع بیمارستان نیاز به مجوز مدیریت دارد', true); }
   };
 
   window.printGen6BoardReport = function () {
     var d = _lastReport;
     if (!d) return;
     var w = window.open('', '_blank');
-    if (!w) { if (typeof toast === 'function') toast('لطفاً اجازه باز شدن پنجره چاپ را بدهید', true); return; }
+    if (!w) { showMsg('لطفاً اجازه باز شدن پنجره چاپ را بدهید', true); return; }
     var hName = (d.hospital && d.hospital.name) || (S.user && S.user.hospital_name) || 'بیمارستان نمونه';
+    var gov = d.governance || {};
     var axesRows = (d.axes || []).map(function (a) {
       return '<tr><td>' + escHtml(a.code) + '</td><td>' + escHtml(a.title) + '</td><td>' + faNum(a.full_compliant) + ' / ' + faNum(a.total) + '</td><td>' + faNum(a.safety_gaps) + '</td><td><b>' + faNum(a.weighted_pct) + '٪</b></td></tr>';
     }).join('');
@@ -183,10 +477,17 @@
     }).join('');
 
     w.document.write('<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>گزارش آمادگی اعتباربخشی نسل ششم — ' + escHtml(hName) + '</title>' +
-      '<style>body{font-family:Vazirmatn,Tahoma,sans-serif;color:#0f172a;padding:24px;line-height:1.7;background:#fff}h1{font-size:19px;margin:0 0 6px;color:#0f3b66}.sub{color:#475569;font-size:12.5px;margin-bottom:18px;border-bottom:2px solid #0f3b66;padding-bottom:10px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc}.box small{display:block;color:#64748b;font-size:11px}.box b{font-size:18px;color:#0f3b66}h2{font-size:14.5px;color:#0f3b66;margin:18px 0 8px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:right}th{background:#f1f5f9}.signs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px;text-align:center;font-size:12.5px}.signs div{border-top:1px solid #94a3b8;padding-top:8px}</style></head><body>' +
+      '<style>body{font-family:Vazirmatn,Tahoma,sans-serif;color:#0f172a;padding:24px;line-height:1.7;background:#fff}h1{font-size:19px;margin:0 0 6px;color:#0f3b66}.sub{color:#475569;font-size:12.5px;margin-bottom:18px;border-bottom:2px solid #0f3b66;padding-bottom:10px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}.box{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc}.box small{display:block;color:#64748b;font-size:11px}.box b{font-size:16px;color:#0f3b66}h2{font-size:14.5px;color:#0f3b66;margin:18px 0 8px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:right}th{background:#f1f5f9}.signs{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:34px;text-align:center;font-size:12.5px}.signs div{border-top:1px solid #94a3b8;padding-top:8px}</style></head><body>' +
       '<h1>گزارش اجرایی آمادگی ممیزی اعتباربخشی ملی — ویرایش ششم</h1>' +
       '<div class="sub">مرکز درمانی: <b>' + escHtml(hName) + '</b> · سال ارزشیابی: <b>' + faNum(d.year || 1405) + '</b> · نوع مرکز: <b>' + (d.hospital_scope === 'psychiatric' ? 'روان‌پزشکی (۳۹۵ سنجه)' : 'عمومی (۳۷۸ سنجه)') + '</b></div>' +
-      '<div class="grid"><div class="box"><small>درجه پیش‌بینی‌شده</small><b>' + escHtml((d.predicted_rank && d.predicted_rank.title_fa) || '—') + '</b></div><div class="box"><small>امتیاز وزنی کل</small><b>' + faNum(d.scoring.weighted_pct) + '٪</b></div><div class="box"><small>ایمنی بیمار</small><b>' + faNum(d.patient_safety.weighted_pct) + '٪</b></div><div class="box"><small>کمترین نمره محور</small><b>' + faNum(d.scoring.min_axis_pct) + '٪</b></div></div>' +
+      '<div class="grid">' +
+        '<div class="box"><small>درجه رسمی پیش‌بینی‌شده</small><b>' + escHtml((d.predicted_rank && d.predicted_rank.title_fa) || '—') + '</b></div>' +
+        '<div class="box"><small>امتیاز وزنی کل</small><b>' + faNum(d.scoring.weighted_pct) + '٪</b></div>' +
+        '<div class="box"><small>ایمنی بیمار</small><b>' + faNum(d.patient_safety.weighted_pct) + '٪</b></div>' +
+        '<div class="box"><small>کمترین نمره محور</small><b>' + faNum(d.scoring.min_axis_pct) + '٪</b></div>' +
+        '<div class="box"><small>۵ مزیت منحصر‌به‌فرد</small><b>' + faNum(gov.advantages_approved || 0) + ' از ۵ تأییدشده</b></div>' +
+        '<div class="box"><small>سوابق نظارتی مؤثر</small><b>' + ((gov.active_regulatory_count || 0) === 0 ? 'پاک (۰ فعال)' : (faNum(gov.active_regulatory_count) + ' مورد فعال')) + '</b></div>' +
+      '</div>' +
       '<h2>وضعیت ۱۸ محور اعتباربخشی نسل ششم (نمره وزنی)</h2><table><thead><tr><th>کد</th><th>عنوان محور</th><th>انطباق کامل / کل</th><th>شکاف ایمنی</th><th>نمره وزنی</th></tr></thead><tbody>' + axesRows + '</tbody></table>' +
       (critRows ? '<h2>سنجه‌های بحرانی ایمنی بیمار (اولویت اقدام فوری)</h2><table><thead><tr><th>کد</th><th>محور</th><th>شرح سنجه</th><th>ضریب</th></tr></thead><tbody>' + critRows + '</tbody></table>' : '') +
       '<div class="signs"><div>مهر و امضای مدیر بهبود کیفیت و اعتباربخشی</div><div>مهر و امضای ریاست محترم بیمارستان</div></div>' +

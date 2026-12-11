@@ -330,7 +330,8 @@ router.get('/accreditation/dashboard', authRequired,
   requireAnyPermission('view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly'),
   hospitalScope, (req, res) => {
   try {
-    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, statusYear(req));
+    const scoreMode = String(req.query.mode || 'self');
+    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, statusYear(req), { score_mode: scoreMode });
     res.json(report);
   } catch (err) { console.error('[AccDashboard]', err); res.status(500).json({ error: 'خطای سرور' }); }
 });
@@ -340,7 +341,8 @@ router.get('/accreditation/readiness-report', authRequired,
   hospitalScope, (req, res) => {
   try {
     const yr = statusYear(req);
-    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, yr);
+    const scoreMode = String(req.query.mode || 'self');
+    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, yr, { score_mode: scoreMode });
     const hospital = query('SELECT id, name, subdomain FROM hospitals WHERE id = ?', [req.hospitalId]).rows[0] || {};
     const profile = query('SELECT hospital_type, beds_count, province, city, ceo_name, quality_manager_name FROM hospital_profiles WHERE hospital_id = ?', [req.hospitalId]).rows[0] || {};
     const openActions = query("SELECT COUNT(*) AS c FROM measure_corrective_actions WHERE hospital_id = ? AND status NOT IN ('بسته‌شده','closed')", [req.hospitalId]).rows[0]?.c || 0;
@@ -364,6 +366,183 @@ router.put('/accreditation/hospital-scope', authRequired,
     const report = gen6Scoring.computeGen6Readiness(req.hospitalId, yr);
     res.json({ ok: true, ...result, report });
   } catch (err) { console.error('[HospitalScope]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+/* ===== Phase 3: حاکمیت نسل ششم (۵ مزیت منحصر‌به‌فرد + سوابق نظارتی مؤثر + شبیه‌ساز رتبه) ===== */
+const GEN6_VIEW_PERMS = ['view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly', 'view_all_dashboards'];
+const GEN6_EDIT_PERMS = ['manage_documents', 'edit_measure_status', 'approve_measure_status'];
+
+router.get('/accreditation/gen6/governance', authRequired,
+  requireAnyPermission(...GEN6_VIEW_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const gov = gen6Scoring.getGovernanceSnapshot(req.hospitalId, yr);
+    res.json({ year: yr, categories: gen6Scoring.ADVANTAGE_CATEGORIES, ...gov });
+  } catch (err) { console.error('[Gen6Gov]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+router.post('/accreditation/gen6/advantages', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const title = String(req.body?.title || '').trim();
+    if (!title) return res.status(400).json({ error: 'عنوان مزیت منحصر‌به‌فرد الزامی است' });
+    const category = gen6Scoring.ADVANTAGE_CATEGORIES[req.body?.category] ? req.body.category : 'clinical_excellence';
+    const status = ['draft', 'submitted', 'approved', 'rejected'].includes(req.body?.status) ? req.body.status : 'submitted';
+    const id = uuid();
+    query(
+      `INSERT INTO gen6_unique_advantages
+        (id, hospital_id, year, title, category, description, impact_metric, evidence_ref, status, approved_by, approved_at, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, req.hospitalId, yr, title.slice(0, 300), category,
+        String(req.body?.description || '').trim().slice(0, 2000) || null,
+        String(req.body?.impact_metric || '').trim().slice(0, 400) || null,
+        String(req.body?.evidence_ref || '').trim().slice(0, 400) || null,
+        status,
+        status === 'approved' ? (req.user?.id || null) : null,
+        status === 'approved' ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null,
+        req.user?.id || null,
+      ]
+    );
+    logAction({ hospitalId: req.hospitalId, userId: req.user?.id, action: 'gen6_advantage_create', entityType: 'gen6_unique_advantages', entityId: id, details: { title, status } });
+    res.status(201).json({ ok: true, id, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6AdvCreate]', err); res.status(500).json({ error: 'خطا در ثبت مزیت' }); }
+});
+
+router.put('/accreditation/gen6/advantages/:id', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const existing = query('SELECT * FROM gen6_unique_advantages WHERE id = ? AND hospital_id = ?', [req.params.id, req.hospitalId]).rows[0];
+    if (!existing) return res.status(404).json({ error: 'مزیت یافت نشد' });
+    const title = req.body?.title !== undefined ? String(req.body.title).trim() : existing.title;
+    if (!title) return res.status(400).json({ error: 'عنوان الزامی است' });
+    const category = req.body?.category && gen6Scoring.ADVANTAGE_CATEGORIES[req.body.category] ? req.body.category : existing.category;
+    const status = ['draft', 'submitted', 'approved', 'rejected'].includes(req.body?.status) ? req.body.status : existing.status;
+    const approvedAt = status === 'approved' ? (existing.approved_at || new Date().toISOString().slice(0, 19).replace('T', ' ')) : null;
+    const approvedBy = status === 'approved' ? (existing.approved_by || req.user?.id || null) : null;
+    query(
+      `UPDATE gen6_unique_advantages
+       SET title = ?, category = ?, description = ?, impact_metric = ?, evidence_ref = ?,
+           status = ?, approved_by = ?, approved_at = ?, updated_at = datetime('now')
+       WHERE id = ? AND hospital_id = ?`,
+      [
+        title.slice(0, 300), category,
+        req.body?.description !== undefined ? String(req.body.description).trim().slice(0, 2000) : existing.description,
+        req.body?.impact_metric !== undefined ? String(req.body.impact_metric).trim().slice(0, 400) : existing.impact_metric,
+        req.body?.evidence_ref !== undefined ? String(req.body.evidence_ref).trim().slice(0, 400) : existing.evidence_ref,
+        status, approvedBy, approvedAt, req.params.id, req.hospitalId,
+      ]
+    );
+    logAction({ hospitalId: req.hospitalId, userId: req.user?.id, action: 'gen6_advantage_update', entityType: 'gen6_unique_advantages', entityId: req.params.id, details: { status } });
+    res.json({ ok: true, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6AdvUpdate]', err); res.status(500).json({ error: 'خطا در به‌روزرسانی مزیت' }); }
+});
+
+router.delete('/accreditation/gen6/advantages/:id', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const r = query('DELETE FROM gen6_unique_advantages WHERE id = ? AND hospital_id = ?', [req.params.id, req.hospitalId]);
+    if (!r.rowCount) return res.status(404).json({ error: 'مزیت یافت نشد' });
+    res.json({ ok: true, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6AdvDelete]', err); res.status(500).json({ error: 'خطا در حذف مزیت' }); }
+});
+
+router.post('/accreditation/gen6/regulatory', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const title = String(req.body?.title || '').trim();
+    if (!title) return res.status(400).json({ error: 'شرح سابقه نظارتی الزامی است' });
+    const authority = String(req.body?.authority || 'معاونت درمان دانشگاه').trim().slice(0, 200);
+    const severity = ['minor', 'effective', 'critical'].includes(req.body?.severity) ? req.body.severity : 'effective';
+    const rankPenalty = severity === 'minor' ? 0 : Math.min(3, Math.max(1, Number(req.body?.rank_penalty) || 1));
+    const status = ['active', 'resolved', 'dismissed'].includes(req.body?.status) ? req.body.status : 'active';
+    const id = uuid();
+    query(
+      `INSERT INTO gen6_regulatory_records
+        (id, hospital_id, year, title, authority, severity, rank_penalty, issue_date, resolution_note, status, resolved_at, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id, req.hospitalId, yr, title.slice(0, 300), authority, severity, rankPenalty,
+        String(req.body?.issue_date || '').trim().slice(0, 30) || null,
+        String(req.body?.resolution_note || '').trim().slice(0, 1500) || null,
+        status,
+        status === 'resolved' ? new Date().toISOString().slice(0, 19).replace('T', ' ') : null,
+        req.user?.id || null,
+      ]
+    );
+    logAction({ hospitalId: req.hospitalId, userId: req.user?.id, action: 'gen6_regulatory_create', entityType: 'gen6_regulatory_records', entityId: id, details: { title, severity, status } });
+    res.status(201).json({ ok: true, id, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6RegCreate]', err); res.status(500).json({ error: 'خطا در ثبت سابقه نظارتی' }); }
+});
+
+router.put('/accreditation/gen6/regulatory/:id', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const existing = query('SELECT * FROM gen6_regulatory_records WHERE id = ? AND hospital_id = ?', [req.params.id, req.hospitalId]).rows[0];
+    if (!existing) return res.status(404).json({ error: 'رکورد یافت نشد' });
+    const status = ['active', 'resolved', 'dismissed'].includes(req.body?.status) ? req.body.status : existing.status;
+    const severity = ['minor', 'effective', 'critical'].includes(req.body?.severity) ? req.body.severity : existing.severity;
+    const rankPenalty = severity === 'minor' ? 0 : Math.min(3, Math.max(1, Number(req.body?.rank_penalty ?? existing.rank_penalty) || 1));
+    const resolvedAt = status === 'resolved' ? (existing.resolved_at || new Date().toISOString().slice(0, 19).replace('T', ' ')) : null;
+    query(
+      `UPDATE gen6_regulatory_records
+       SET title = ?, authority = ?, severity = ?, rank_penalty = ?, issue_date = ?,
+           resolution_note = ?, status = ?, resolved_at = ?, updated_at = datetime('now')
+       WHERE id = ? AND hospital_id = ?`,
+      [
+        (req.body?.title !== undefined ? String(req.body.title).trim() : existing.title).slice(0, 300),
+        (req.body?.authority !== undefined ? String(req.body.authority).trim() : existing.authority).slice(0, 200),
+        severity, rankPenalty,
+        req.body?.issue_date !== undefined ? String(req.body.issue_date).trim().slice(0, 30) : existing.issue_date,
+        req.body?.resolution_note !== undefined ? String(req.body.resolution_note).trim().slice(0, 1500) : existing.resolution_note,
+        status, resolvedAt, req.params.id, req.hospitalId,
+      ]
+    );
+    res.json({ ok: true, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6RegUpdate]', err); res.status(500).json({ error: 'خطا در به‌روزرسانی سابقه نظارتی' }); }
+});
+
+router.delete('/accreditation/gen6/regulatory/:id', authRequired,
+  requireAnyPermission(...GEN6_EDIT_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const r = query('DELETE FROM gen6_regulatory_records WHERE id = ? AND hospital_id = ?', [req.params.id, req.hospitalId]);
+    if (!r.rowCount) return res.status(404).json({ error: 'رکورد یافت نشد' });
+    res.json({ ok: true, report: gen6Scoring.computeGen6Readiness(req.hospitalId, yr) });
+  } catch (err) { console.error('[Gen6RegDelete]', err); res.status(500).json({ error: 'خطا در حذف سابقه نظارتی' }); }
+});
+
+router.get('/accreditation/gen6/simulator', authRequired,
+  requireAnyPermission(...GEN6_VIEW_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const sim = gen6Scoring.simulateGen6Upgrade(req.hospitalId, yr, {
+      target_rank: req.query.target_rank ? String(req.query.target_rank) : undefined,
+      score_mode: req.query.mode ? String(req.query.mode) : 'self',
+    });
+    res.json(sim);
+  } catch (err) { console.error('[Gen6SimGet]', err); res.status(500).json({ error: 'خطا در اجرای شبیه‌ساز' }); }
+});
+
+router.post('/accreditation/gen6/simulate', authRequired,
+  requireAnyPermission(...GEN6_VIEW_PERMS), hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const body = req.body || {};
+    const sim = gen6Scoring.simulateGen6Upgrade(req.hospitalId, yr, {
+      target_rank: body.target_rank ? String(body.target_rank) : undefined,
+      score_mode: body.score_mode ? String(body.score_mode) : 'self',
+      measure_overrides: (body.measure_overrides && typeof body.measure_overrides === 'object') ? body.measure_overrides : undefined,
+      extra_advantages: Number(body.extra_advantages) || 0,
+      resolve_regulatory: !!body.resolve_regulatory,
+    });
+    res.json(sim);
+  } catch (err) { console.error('[Gen6SimPost]', err); res.status(500).json({ error: 'خطا در شبیه‌سازی سناریو' }); }
 });
 
 
