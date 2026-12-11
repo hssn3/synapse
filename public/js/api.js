@@ -111,6 +111,10 @@ const API = {
     const payload = Object.assign({ year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined }, body || {});
     return this.post('/gap-analysis/create-capa', payload);
   },
+  safetySignals() { return this.get(this.wy('/accreditation/safety-signals')); },
+  sopReviewHealth() { return this.get('/accreditation/sop-review-health'); },
+  renewSopReview(docId, body) { return this.post('/accreditation/sop-review-health/renew/' + encodeURIComponent(docId), body || {}); },
+  scheduleMissingSops() { return this.post('/accreditation/sop-review-health/schedule-missing', {}); },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,

@@ -347,10 +347,21 @@ router.get('/accreditation/readiness-report', authRequired,
     const profile = query('SELECT hospital_type, beds_count, province, city, ceo_name, quality_manager_name FROM hospital_profiles WHERE hospital_id = ?', [req.hospitalId]).rows[0] || {};
     const openActions = query("SELECT COUNT(*) AS c FROM measure_corrective_actions WHERE hospital_id = ? AND status NOT IN ('بسته‌شده','closed')", [req.hospitalId]).rows[0]?.c || 0;
     const evidenceCount = query('SELECT COUNT(*) AS c FROM evidence_files WHERE hospital_id = ?', [req.hospitalId]).rows[0]?.c || 0;
+    let sopSummary = null;
+    try {
+      const safetySignals = require('../../services/safety-signals');
+      sopSummary = safetySignals.getSopReviewHealth(req.hospitalId).summary;
+    } catch (e) { sopSummary = null; }
     res.json({
       ...report,
       hospital: { ...hospital, ...profile },
-      summary_counts: { open_corrective_actions: openActions, evidence_files: evidenceCount },
+      summary_counts: {
+        open_corrective_actions: openActions,
+        evidence_files: evidenceCount,
+        sop_expired: sopSummary ? sopSummary.expired_count : 0,
+        sop_due_30d: sopSummary ? sopSummary.due_30d_count : 0,
+        sop_unscheduled: sopSummary ? sopSummary.unscheduled_count : 0,
+      },
       generated_at: new Date().toISOString(),
     });
   } catch (err) { console.error('[ReadinessReport]', err); res.status(500).json({ error: 'خطای سرور' }); }

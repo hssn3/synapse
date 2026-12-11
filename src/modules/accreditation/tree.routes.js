@@ -320,6 +320,13 @@ router.get('/accreditation/measures/:code/artifacts', authRequired, hospitalScop
       SELECT * FROM measure_status WHERE hospital_id = ? AND measure_id = ?
     `, [req.hospitalId, sec.id]).rows[0] || null;
 
+    // 8. Phase 7: Live operational signals linked to this measure
+    let liveSignals = [];
+    try {
+      const safetySignals = require('../../services/safety-signals');
+      liveSignals = safetySignals.getLiveSignalsForMeasure(req.hospitalId, sec.code);
+    } catch (e) { liveSignals = []; }
+
     res.json({
       measure: {
         id: sec.id,
@@ -339,7 +346,8 @@ router.get('/accreditation/measures/:code/artifacts', authRequired, hospitalScop
         submissions: submissions.length,
         flowcharts: flowcharts.length,
         evidence: evidence.length,
-        evaluations: evaluations.length
+        evaluations: evaluations.length,
+        live_signals: liveSignals.reduce((s, x) => s + (x.count || 0), 0)
       },
       current_status: currentStatus,
       policies,
@@ -348,7 +356,8 @@ router.get('/accreditation/measures/:code/artifacts', authRequired, hospitalScop
       submissions,
       flowcharts,
       evidence,
-      evaluations
+      evaluations,
+      live_signals: liveSignals
     });
   } catch (err) {
     console.error('[MeasureArtifacts]', err);

@@ -169,6 +169,7 @@
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
@@ -180,14 +181,22 @@
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '">' + faNum(ps.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
-        '<div class="gen6-gov-strip">' +
+        '<div class="gen6-gov-strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
           '<div class="gen6-gov-card ' + (advOk ? 'ok' : 'warn') + '" onclick="openGen6GovernanceModal(\'advantages\')">' +
-            '<div><b>✨ مزیت‌های منحصر‌به‌فرد (شرط عالی/برتر)</b><span>' + faNum(gov.advantages_approved || 0) + ' از ' + faNum(gov.advantages_required || 5) + ' مورد تأییدشده' + (advOk ? ' — تکمیل' : ' — برای مدیریت کلیک کنید') + '</span></div>' +
+            '<div><b>✨ مزیت‌های منحصر‌به‌فرد</b><span>' + faNum(gov.advantages_approved || 0) + ' از ' + faNum(gov.advantages_required || 5) + ' مورد تأییدشده' + (advOk ? ' — تکمیل' : '') + '</span></div>' +
             '<span class="gen6-gov-cta">مدیریت ◀</span>' +
           '</div>' +
           '<div class="gen6-gov-card ' + (regOk ? 'ok' : 'crit') + '" onclick="openGen6GovernanceModal(\'regulatory\')">' +
-            '<div><b>⚖️ سوابق نظارتی مؤثر</b><span>' + (regOk ? 'پاک — بدون سابقه نظارتی مؤثر فعال' : (faNum(gov.active_regulatory_count) + ' مورد فعال (موجب تنزل ' + faNum(d.penalty_applied || 1) + ' پله)')) + '</span></div>' +
+            '<div><b>⚖️ سوابق نظارتی مؤثر</b><span>' + (regOk ? 'پاک — بدون سابقه مؤثر فعال' : (faNum(gov.active_regulatory_count) + ' مورد فعال (تنزل ' + faNum(d.penalty_applied || 1) + ' پله)')) + '</span></div>' +
             '<span class="gen6-gov-cta">بررسی ◀</span>' +
+          '</div>' +
+          '<div class="gen6-gov-card ' + ((sumC.sop_expired || 0) > 0 ? 'crit' : ((sumC.sop_due_30d || 0) > 0 ? 'warn' : 'ok')) + '" onclick="openGen6SafetySopModal(\'sop\')">' +
+            '<div><b>📜 اعتبار بازنگری خط‌مشی/SOP</b><span>' +
+              ((sumC.sop_expired || 0) > 0 ? (faNum(sumC.sop_expired) + ' منقضی · ') : '') +
+              ((sumC.sop_due_30d || 0) > 0 ? (faNum(sumC.sop_due_30d) + ' سررسید ۳۰ روز') : 'بدون سند منقضی') +
+              ((sumC.sop_unscheduled || 0) > 0 ? (' · ' + faNum(sumC.sop_unscheduled) + ' بدون تاریخ') : '') +
+            '</span></div>' +
+            '<span class="gen6-gov-cta">پایش ◀</span>' +
           '</div>' +
         '</div>' +
         '<div class="gen6-exec-body">' +
@@ -447,6 +456,175 @@
           '<div class="gen6-sim-h">📎 سنجه‌های ایمنی بیمار با ادعای «انطباق کامل» بدون فایل مدرک شاهد (اولویت بارگذاری):</div>' +
           '<div class="gen6-items-list" style="max-height:220px;overflow-y:auto">' + evRows + '</div>' +
         '</div>' +
+      '</div>';
+  }
+
+  /* ===== مودال پایش زنده ۱۲۱ سنجه ایمنی بیمار و بازنگری خط‌مشی‌ها/SOP (Phase 7) ===== */
+  var _safetySopState = { tab: 'safety', safetyData: null, sopData: null, sopFilter: 'due_30d' };
+
+  window.openGen6SafetySopModal = async function (tab) {
+    _safetySopState.tab = tab || _safetySopState.tab || 'safety';
+    var modal = ensureModal('gen6SafetySopModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🛡️ در حال دریافت سیگنال‌های زنده ایمنی بیمار و وضعیت بازنگری SOPها…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var res = await Promise.all([API.safetySignals(), API.sopReviewHealth()]);
+      _safetySopState.safetyData = res[0];
+      _safetySopState.sopData = res[1];
+      if (_safetySopState.sopData && _safetySopState.sopData.summary) {
+        var sm = _safetySopState.sopData.summary;
+        if (sm.expired_count > 0) _safetySopState.sopFilter = 'expired';
+        else if (sm.due_30d_count > 0) _safetySopState.sopFilter = 'due_30d';
+        else _safetySopState.sopFilter = 'unscheduled';
+      }
+      renderSafetySopModal(modal);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت داده‌های ایمنی بیمار و SOP', true);
+    }
+  };
+
+  window.switchSafetySopTab = function (tab) {
+    _safetySopState.tab = tab;
+    var modal = document.getElementById('gen6SafetySopModal');
+    if (modal) renderSafetySopModal(modal);
+  };
+
+  window.setSopFilter = function (f) {
+    _safetySopState.sopFilter = f;
+    var modal = document.getElementById('gen6SafetySopModal');
+    if (modal) renderSafetySopModal(modal);
+  };
+
+  window.renewSingleSop = async function (docId, btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'در حال ثبت…'; }
+    try {
+      var res = await API.renewSopReview(docId, { months: 12, activate_draft: true });
+      if (res && res.health) _safetySopState.sopData = res.health;
+      showMsg('بازنگری سند ثبت و اعتبار آن به مدت یک سال تمدید شد');
+      var modal = document.getElementById('gen6SafetySopModal');
+      if (modal) renderSafetySopModal(modal);
+      window.loadGen6ExecutivePanel(_scoreMode);
+    } catch (e) {
+      showMsg(e.message || 'خطا در ثبت بازنگری سند', true);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '✓ ثبت بازنگری (+۱ سال)'; }
+    }
+  };
+
+  window.scheduleAllMissingSops = async function (btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'در حال زمان‌بندی…'; }
+    try {
+      var res = await API.scheduleMissingSops();
+      if (res && res.health) _safetySopState.sopData = res.health;
+      showMsg(faNum((res && res.updated_count) || 0) + ' سند بدون تاریخ، به تقویم بازنگری سالانه اضافه شد');
+      var modal = document.getElementById('gen6SafetySopModal');
+      if (modal) renderSafetySopModal(modal);
+      window.loadGen6ExecutivePanel(_scoreMode);
+    } catch (e) {
+      showMsg(e.message || 'خطا در زمان‌بندی اسناد', true);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '📅 زمان‌بندی خودکار اسناد بدون تاریخ'; }
+    }
+  };
+
+  function renderSafetySopModal(modal) {
+    var sd = _safetySopState.safetyData || {};
+    var ss = sd.summary || {};
+    var sop = _safetySopState.sopData || {};
+    var sopS = sop.summary || {};
+    var tab = _safetySopState.tab || 'safety';
+
+    var bodyHtml = '';
+    if (tab === 'safety') {
+      var modCards = (sd.modules || []).map(function (m) {
+        return '<div class="gen6-sim-box" style="padding:8px 10px;cursor:pointer" onclick="document.getElementById(\'gen6SafetySopModal\').remove(); if(typeof go===\'function\') go(\'' + escHtml(m.page) + '\')">' +
+          '<small>' + escHtml(m.icon + ' ' + m.label) + '</small>' +
+          '<b style="font-size:15px">' + faNum(m.count) + ' <small style="display:inline;color:#0d9488">رکورد زنده</small></b>' +
+          '<span>۹۰ روز اخیر: ' + faNum(m.recent_90d) + (m.last_activity ? (' · آخرین ثبت: ' + escHtml(m.last_activity)) : '') + '</span>' +
+        '</div>';
+      }).join('');
+
+      var stFa = { full_compliant: 'انطباق کامل', partial: 'انطباق نسبی', non_compliant: 'عدم انطباق', not_reviewed: 'بررسی‌نشده' };
+      var mRows = (sd.measures || []).slice(0, 50).map(function (m) {
+        var sigChips = (m.signals || []).map(function (sg) {
+          return '<span class="gen6-tag ' + (sg.count > 0 ? 'ok' : 'warn') + '">' + escHtml(sg.icon + ' ' + sg.label) + ': ' + faNum(sg.count) + '</span>';
+        }).join('');
+        var hBadge = m.health === 'strong'
+          ? '<span class="gen6-tag ok">شاهد زنده + فایل</span>'
+          : (m.health === 'operational_only'
+            ? '<span class="gen6-tag warn">فقط شاهد عملیاتی (نیاز به فایل)</span>'
+            : '<span class="gen6-tag crit">نقطه کور (فاقد شاهد)</span>');
+        var secCode = String(m.code || '').split('-')[0];
+        return '<div class="gen6-item-row">' +
+          '<div class="gen6-item-main">' +
+            '<b><span class="gen6-axis-code">' + escHtml(m.code) + '</span> ' + escHtml(m.statement) + '</b>' +
+            '<div class="gen6-item-meta">' + hBadge + '<span>وضعیت: <b>' + escHtml(stFa[m.status] || m.status) + '</b></span><span>فایل شاهد: ' + faNum(m.evidence_count) + '</span>' + sigChips + '</div>' +
+          '</div>' +
+          '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="document.getElementById(\'gen6SafetySopModal\').remove(); openSection(\'' + escHtml(secCode) + '\')">سنجه ◀</button></div>' +
+        '</div>';
+      }).join('');
+
+      bodyHtml =
+        '<div class="gen6-summary-bar">' +
+          'سنجه‌های ایمنی قابل ارزیابی: <b>' + faNum(ss.total_safety_applicable || 0) + '</b> · ' +
+          'دارای شواهد عملیاتی زنده: <b style="color:#059669">' + faNum(ss.with_live_signals || 0) + ' (' + faNum(ss.live_coverage_pct || 0) + '٪)</b> · ' +
+          'فقط شاهد عملیاتی (نیاز به پیوست فایل): <b style="color:#d97706">' + faNum(ss.operational_only || 0) + '</b> · ' +
+          'نقاط کور: <b style="color:#dc2626">' + faNum(ss.blind_spots || 0) + '</b>' +
+        '</div>' +
+        '<div class="gen6-sim-h">📡 نبض زنده ۱۶ ماژول عملیاتی متصل به ۱۲۱ سنجه ایمنی بیمار (کلیک برای ورود به ماژول):</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">' + modCards + '</div>' +
+        '<div class="gen6-sim-h">🛡️ فهرست سنجه‌های ایمنی بیمار با اتصال مستقیم به رکوردهای زنده بخش‌ها:</div>' +
+        '<div class="gen6-items-list" style="max-height:240px;overflow-y:auto">' + mRows + '</div>';
+    } else {
+      var fKey = _safetySopState.sopFilter || 'due_30d';
+      var list = sop[fKey] || [];
+      var typeFa = { policy: 'خط‌مشی', procedure: 'روش اجرایی (SOP)', instruction: 'دستورالعمل' };
+      var sopRows = list.length ? list.map(function (d) {
+        var badge = d.review_state === 'expired'
+          ? '<span class="gen6-tag crit">منقضی (' + faNum(Math.abs(d.days_remaining || 0)) + ' روز گذشته)</span>'
+          : (d.review_state === 'due_30d'
+            ? '<span class="gen6-tag warn">سررسید تا ' + faNum(d.days_remaining || 0) + ' روز</span>'
+            : (d.review_state === 'due_60d'
+              ? '<span class="gen6-tag ok">سررسید تا ' + faNum(d.days_remaining || 0) + ' روز</span>'
+              : '<span class="gen6-tag warn">بدون تاریخ بازنگری</span>'));
+        return '<div class="gen6-item-row">' +
+          '<div class="gen6-item-main">' +
+            '<b>' + (d.doc_code ? ('<span class="gen6-axis-code">' + escHtml(d.doc_code) + '</span> ') : '') + escHtml(d.title) + '</b>' +
+            '<div class="gen6-item-meta">' + badge + '<span>' + escHtml(typeFa[d.doc_type] || d.doc_type) + '</span><span>نسخه ' + faNum(d.version_no || 1) + '.' + faNum(d.revision_no || 0) + '</span>' + (d.review_date ? ('<span>سررسید: ' + escHtml(d.review_date) + '</span>') : '') + '</div>' +
+          '</div>' +
+          '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="renewSingleSop(\'' + escHtml(d.id) + '\', this)">✓ ثبت بازنگری (+۱ سال)</button></div>' +
+        '</div>';
+      }).join('') : '<div class="gen6-empty">هیچ سندی در این دسته وجود ندارد.</div>';
+
+      bodyHtml =
+        '<div class="gen6-summary-bar">' +
+          'کل اسناد فعال: <b>' + faNum(sopS.total_active || 0) + '</b> · ' +
+          'منقضی‌شده: <b style="color:#dc2626">' + faNum(sopS.expired_count || 0) + '</b> · ' +
+          'سررسید زیر ۳۰ روز: <b style="color:#d97706">' + faNum(sopS.due_30d_count || 0) + '</b> · ' +
+          'بدون تاریخ بازنگری: <b>' + faNum(sopS.unscheduled_count || 0) + '</b> · ' +
+          'معتبر: <b style="color:#059669">' + faNum(sopS.valid_count || 0) + '</b>' +
+        '</div>' +
+        '<div class="gen6-sim-controls" style="justify-content:space-between">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+            '<button type="button" class="gen6-mini-btn" style="' + (fKey === 'expired' ? 'border-color:#dc2626;color:#dc2626' : '') + '" onclick="setSopFilter(\'expired\')">منقضی (' + faNum(sopS.expired_count || 0) + ')</button>' +
+            '<button type="button" class="gen6-mini-btn" style="' + (fKey === 'due_30d' ? 'border-color:#d97706;color:#d97706' : '') + '" onclick="setSopFilter(\'due_30d\')">سررسید ۳۰ روز (' + faNum(sopS.due_30d_count || 0) + ')</button>' +
+            '<button type="button" class="gen6-mini-btn" style="' + (fKey === 'due_60d' ? 'border-color:#0d9488;color:#0d9488' : '') + '" onclick="setSopFilter(\'due_60d\')">۳۱ تا ۶۰ روز (' + faNum(sopS.due_60d_count || 0) + ')</button>' +
+            '<button type="button" class="gen6-mini-btn" style="' + (fKey === 'unscheduled' ? 'border-color:#0f3b66;color:#0f3b66' : '') + '" onclick="setSopFilter(\'unscheduled\')">بدون تاریخ (' + faNum(sopS.unscheduled_count || 0) + ')</button>' +
+          '</div>' +
+          ((sopS.unscheduled_count || 0) > 0 ? '<button type="button" class="gen6-primary-btn" onclick="scheduleAllMissingSops(this)">📅 زمان‌بندی خودکار اسناد بدون تاریخ</button>' : '') +
+        '</div>' +
+        '<div class="gen6-items-list" style="max-height:340px;overflow-y:auto">' + sopRows + '</div>';
+    }
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>🛡️ پایش زنده ۱۲۱ سنجه ایمنی بیمار و چرخه بازنگری خط‌مشی‌ها و SOP</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-tabs">' +
+          '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ۱۲۱ سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
+          '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها (' + faNum(sopS.attention_needed || 0) + ' هشدار)</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' + bodyHtml + '</div>' +
       '</div>';
   }
 

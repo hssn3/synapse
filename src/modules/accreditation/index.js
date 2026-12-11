@@ -6,4 +6,5 @@ router.use(require('./corrective-actions.routes'));
 router.use(require('./overrides.routes'));
 router.use(require('./timeline.routes'));
 router.use(require('./gap-analysis.routes'));
+router.use(require('./safety-signals.routes'));
 module.exports = router;
