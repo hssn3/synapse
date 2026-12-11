@@ -297,7 +297,7 @@ function renderGlobalHeader(){
   el.innerHTML=`
   <div class="ghdr-in">
     <div class="ghdr-brand" onclick="goHome()" role="button" tabindex="0">
-      <img class="syn-lg" src="/img/synapse-header.png" alt="سیناپس" height="44">
+      <img class="syn-lg" src="/synapse/img/synapse-header.png" alt="سیناپس" height="44">
     </div>
     <nav class="ghdr-nav">
       <a href="javascript:void(0)" onclick="goHome()">خانه</a>
@@ -329,9 +329,10 @@ async function enforceThemePolicy(){
   // روشنِ پنل سوپرادمین وابسته نیستیم؛ کش محلی همیشه صفر می‌ماند و دکمهٔ تم
   // همیشه مخفی است.
   try{ await API.themePolicy(); }catch(e){ /* نرسیدنش مهم نیست */ }
-  localStorage.setItem('p_light_theme_enabled','0');
-  applyTheme('dark',false);
-  const btn=$('themeBtn'); if(btn) btn.style.display='none';
+  localStorage.setItem('p_light_theme_enabled','1');
+  let prefTheme = 'light';
+  try { const p = JSON.parse(localStorage.getItem('p_visual_prefs')||'{}'); if(p.theme==='dark'||p.theme==='light') prefTheme = p.theme; } catch(e){}
+  applyTheme(prefTheme,false);
 }
 // دکمه‌ی طلایی هدر: اگر کاربر از قبل وارد است مستقیم به داشبورد، وگرنه به لندینگ
 // می‌رود و همان‌جا کارت انتخاب مرکز (showHospitalPicker در renderEntry) را باز می‌کند —
@@ -370,7 +371,7 @@ function renderGlobalFooter(){
   const yr=new Date().toLocaleDateString('fa-IR', { year: 'numeric' });
   el.innerHTML=`
   <div class="gftr-in">
-    <div class="gftr-brand"><img class="syn-lg" src="/img/synapse-header.png" alt="سیناپس" height="40">
+    <div class="gftr-brand"><img class="syn-lg" src="/synapse/img/synapse-header.png" alt="سیناپس" height="40">
       <div>
       <span>سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت — بستری ابری و یکپارچه برای مراکز درمانی عضو.</span></div></div>
     <div class="gftr-col"><b>محصول</b>
@@ -447,7 +448,7 @@ function initRevealOnScroll(){
   startServerTimeSync();
   // مسیر ورود سوپرادمین دیگر هیچ لینک قابل‌مشاهده‌ای در UI عمومی ندارد — فقط با ناوبری مستقیم
   // به این نشانی مخفی در دسترس است (بدون هیچ اثری در HTML رندرشده).
-  if(location.pathname==='/admin313' || location.pathname.startsWith('/admin313/')){ renderSuperLogin(); return; }
+  const _synPath=location.pathname.replace(/^\/synapse(?=\/|$)/,'')||'/'; if(_synPath==='/admin313' || _synPath.startsWith('/admin313/')){ renderSuperLogin(); return; }
   // session() (نه me()): روی صفحه‌ی ورود که نشستی نیست، me() یک ۴۰۱ در کنسول مرورگر
   // می‌گذاشت. session همیشه ۲۰۰ می‌دهد و خودش می‌گوید نشست هست یا نه — همان یک درخواست
   // قبلی، فقط بی‌خطا. تعداد درخواست‌ها عوض نشده است.

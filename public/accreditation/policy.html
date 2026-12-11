@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" data-theme="dark">
 <head>
+<script src="/synapse/js/base-path.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>سیناپس | میزکار مدارک و استانداردهای اعتباربخشی</title>
-  <link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/app.css?v=20260910a">
-  <link rel="stylesheet" href="/css/bg-theme.css?v=20260910a">
-  <link rel="stylesheet" href="/css/design-system.css?v=20261011c">
-  <link rel="stylesheet" href="/css/stitch-luxury.css?v=20260914">
-  <link rel="stylesheet" href="/css/hassan-clean.css?v=20260917-3">
+  <link rel="preload" href="/synapse/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/synapse/css/app.css?v=20260910a">
+  <link rel="stylesheet" href="/synapse/css/bg-theme.css?v=20260910a">
+  <link rel="stylesheet" href="/synapse/css/design-system.css?v=20261011c">
+  <link rel="stylesheet" href="/synapse/css/stitch-luxury.css?v=20260914">
+  <link rel="stylesheet" href="/synapse/css/hassan-clean.css?v=20260917-3">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="/css/mobile-stack.css?v=20261016_stack">
+  <link rel="stylesheet" href="/synapse/css/mobile-stack.css?v=20261016_stack">
   <style>
     :root {
       --ghdrh: 0px;
@@ -470,8 +471,8 @@
       }
     }
   </style>
-<link rel="stylesheet" href="/css/synapse-theme.css?v=4">
-<link rel="icon" href="/img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/synapse/css/synapse-theme.css?v=4">
+<link rel="icon" href="/synapse/img/favicon-32.png" sizes="32x32">
 </head>
 <body>
 
@@ -482,7 +483,7 @@
   <aside class="side g noprint" id="side">
     <div class="shead">
       <div class="brand">
-        <img class="syn-lg" src="/img/synapse-header.png" alt="سیناپس" height="40">
+        <img class="syn-lg" src="/synapse/img/synapse-header.png" alt="سیناپس" height="40">
         <div class="brand-info">
           <p>سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت</p>
         </div>
@@ -495,11 +496,11 @@
       </div>
 
       <div class="side-actions">
-        <button type="button" class="side-act" onclick="location.href='/#profile'" title="پروفایل من">
+        <button type="button" class="side-act" onclick="location.href='/synapse/#profile'" title="پروفایل من">
           <span class="ic">👤</span>
           <span class="act-txt">پروفایل من</span>
         </button>
-        <button type="button" class="side-act out" onclick="location.href='/#logout'" title="خروج">
+        <button type="button" class="side-act out" onclick="location.href='/synapse/#logout'" title="خروج">
           <span class="ic">🚪</span>
           <span class="act-txt">خروج</span>
         </button>
@@ -511,16 +512,16 @@
         <span class="ic">📋</span>
         <span class="ntxt">اعتباربخشی</span>
       </div>
-      <div class="nitem" onclick="location.href='/#duties'" title="وظایف و کارتابل من">
+      <div class="nitem" onclick="location.href='/synapse/#duties'" title="وظایف و کارتابل من">
         <span class="ic">🎖️</span>
         <span class="ntxt">مسئولیت من</span>
       </div>
-      <div class="nitem" onclick="location.href='/#staffshift'" title="مدیریت پرسنل و شیفت">
+      <div class="nitem" onclick="location.href='/synapse/#staffshift'" title="مدیریت پرسنل و شیفت">
         <span class="ic">📅</span>
         <span class="ntxt">مدیریت پرسنل و شیفت</span>
       </div>
       <div class="navfoot">
-        <div class="nitem" onclick="location.href='/#guide'" title="راهنمای نقش من">
+        <div class="nitem" onclick="location.href='/synapse/#guide'" title="راهنمای نقش من">
           <span class="ic">❓</span>
           <span class="ntxt">راهنمای نقش من</span>
         </div>
@@ -555,15 +556,15 @@
 
       <div class="gsearch">
         <input id="gsq" type="search" autocomplete="off" placeholder="جست‌وجو در همه‌ی سنجه‌ها… (Ctrl+K)"
-          oninput="handleGlobalSearch(this.value)" onkeydown="if(event.key==='Enter'){location.href='/#acc';}">
+          oninput="handleGlobalSearch(this.value)" onkeydown="if(event.key==='Enter'){location.href='/synapse/#acc';}">
       </div>
 
       <div class="scut" id="scut">
-        <button type="button" class="scut-i" onclick="location.href='/#acc'" title="درخت سنجه‌ها">
+        <button type="button" class="scut-i" onclick="location.href='/synapse/#acc'" title="درخت سنجه‌ها">
           <span class="ic">📋</span>
           <span>درخت سنجه‌ها</span>
         </button>
-        <button type="button" class="scut-i" onclick="location.href='/#duties'" title="وظایف من">
+        <button type="button" class="scut-i" onclick="location.href='/synapse/#duties'" title="وظایف من">
           <span class="ic">🎖️</span>
           <span>کارتابل وظایف</span>
         </button>
@@ -669,10 +670,10 @@
   </button>
 
   <div id="quickMenuPop" style="display:none;position:absolute;bottom:105px;left:0;background:rgba(9,14,21,0.96);border:1px solid rgba(212,175,90,0.35);border-radius:12px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,0.6);backdrop-filter:blur(16px);min-width:180px;flex-direction:column;gap:4px;">
-    <button type="button" onclick="location.href='/'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#d4af5a;">⌂</span> صفحه اصلی</button>
-    <button type="button" onclick="location.href='/#acc'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#10a0b9;">📋</span> درخت سنجه‌ها</button>
-    <button type="button" onclick="location.href='/catalog.html'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#d4af5a;">📖</span> کاتالوگ دیجیتال</button>
-    <button type="button" onclick="location.href='/#duties'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#f59e0b;">🎖️</span> وظایف من</button>
+    <button type="button" onclick="location.href='/synapse/'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#d4af5a;">⌂</span> صفحه اصلی</button>
+    <button type="button" onclick="location.href='/synapse/#acc'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#10a0b9;">📋</span> درخت سنجه‌ها</button>
+    <button type="button" onclick="location.href='/synapse/catalog.html'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#d4af5a;">📖</span> کاتالوگ دیجیتال</button>
+    <button type="button" onclick="location.href='/synapse/#duties'" style="background:none;border:none;color:#fff;padding:8px 12px;text-align:right;border-radius:8px;font-size:12.5px;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;"><span style="color:#f59e0b;">🎖️</span> وظایف من</button>
   </div>
 </div>
 
@@ -762,7 +763,7 @@
 
   // کلیک روی دکمه دانا
   window.toggleDanaWidget = function() {
-    window.location.href = '/#acc';
+    window.location.href = '/synapse/#acc';
   };
 
   // واکشی مشخصات کاربر و بیمارستان

@@ -11,7 +11,7 @@ function renderEntry(){
   <div id="login" class="lscroll">
     <div class="lpage">
       <div class="ltop">
-        <div class="ltop-brand"><img class="syn-lg" src="/img/synapse-header.png" alt="سیناپس" height="52">
+        <div class="ltop-brand"><img class="syn-lg" src="/synapse/img/synapse-header.png" alt="سیناپس" height="52">
           <div><span>سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت</span></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn btn-o btn-sm shine" onclick="openSystemCatalogModal()" style="border-color:var(--gd);color:var(--gdl);font-weight:700;padding:4px 12px">📖 کاتالوگ آنلاین امکانات ✨</button>
@@ -23,15 +23,32 @@ function renderEntry(){
         <span class="lglow lglow-a" aria-hidden="true"></span>
         <span class="lglow lglow-b" aria-hidden="true"></span>
         <p class="lpill"><span class="ldot" aria-hidden="true"></span> سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت — یک بستر ابری</p>
-        <h1>ابر سیستم مدیریت بیمارستان، <span class="lgrad">یکپارچه و شفاف</span></h1>
+        <h1>  <span class="lgrad">  </span>    </h1>
         <p>ساختار سازمانی و سلسله‌مراتب پرستاری، کارتابل و پیام‌رسانی، کمیته‌ها، مدیریت خطر و ایمنی بیمار،
            کارت امتیازی متوازن (BSC)، آموزش کارکنان و مستندات کنترل‌شده — و در کنار همه‌ی این‌ها، ماژول
            اعتباربخشی با درخت کامل سنجه‌های ویرایش ششم. همه در یک سامانه‌ی واحد برای هر مرکز درمانی.
            خدمات بدون‌ورود (گزارش خطا، FMEA، انتقادات، نظرسنجی رضایت و…) هم پس از انتخاب مرکز، مخصوص همان مرکز در دسترس‌اند.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:center">
-          <button class="btn btn-g shine anim" onclick="openSystemCatalogModal()" style="background:linear-gradient(135deg,#e0ab2e,#b88615);border:none;box-shadow:0 0 20px rgba(224,171,46,.45);font-weight:700">📖 کاتالوگ آنلاین و تور تعاملی امکانات سامانه ✨</button>
-          <button class="btn btn-g" onclick="showHospitalPicker()">ورود به سامانه / انتخاب مرکز درمانی ›</button>
-          <button class="btn btn-o" onclick="goFeaturesPublic()">مشاهده ماژول‌های سامانه</button>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:center">
+          <button class="btn btn-g" onclick="showHospitalPicker()" style="font-weight:800;padding:11px 22px">ورود به سامانه / انتخاب مرکز درمانی ›</button>
+          <button class="btn btn-o" onclick="openSystemCatalogModal()" style="font-weight:700">📖 کاتالوگ آنلاین امکانات نسل ۶</button>
+          <button class="btn btn-o" onclick="goFeaturesPublic()">مشاهده ماژول‌ها</button>
+        </div>
+        <div class="quick-demo-wrap">
+          <div class="quick-demo-title">⚡ ورود سریع به نسخه نمایشی (ویژه جلسه معرفی — بدون نیاز به رمز)</div>
+          <div class="quick-demo-grid">
+            <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('hospital_president', this)">
+              <b>🏛️ ریاست بیمارستان</b>
+              <span>کارنامه آمادگی، درجه پیش‌بینی‌شده و گزارش هیئت‌مدیره</span>
+            </button>
+            <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('accreditation_manager', this)">
+              <b>🏆 مدیر اعتباربخشی</b>
+              <span>درخت ۳۹۵ سنجه نسل ۶، شواهد و اقدامات اصلاحی</span>
+            </button>
+            <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('nursing_director', this)">
+              <b>🩺 مدیر پرستاری (مترون)</b>
+              <span>پایش ایمنی بالینی، جراحی ایمن، شیفت و بخش‌ها</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -63,11 +80,11 @@ function renderEntry(){
             </div>
             
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <a href="/catalog.html" target="_blank" class="btn-catalog-gold" style="font-size:0.88rem;padding:11px 22px">
+              <a href="/synapse/catalog.html" target="_blank" class="btn-catalog-gold" style="font-size:0.88rem;padding:11px 22px">
                 <span>📖 ورود به کاتالوگ تمام‌صفحه دیجیتال ✨</span>
                 <span style="font-size:14px">↗</span>
               </a>
-              <a href="/accreditation/policy.html" target="_blank" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
+              <a href="/synapse/accreditation/policy.html" target="_blank" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
                 <span>📋 پورتال سنجه‌ها و خط‌مشی‌ها</span>
                 <span style="font-size:14px">↗</span>
               </a>
@@ -133,7 +150,7 @@ function renderEntry(){
           </div>
 
           <div class="cat-chapters-grid">
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#accreditation" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#accreditation" target="_blank">
               <div>
                 <span class="cat-chapter-tag">بخش ۱ // ارزیابی</span>
                 <div class="cat-chapter-title">🏛️ موتور سنجه‌ها و اعتباربخشی</div>
@@ -142,7 +159,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده فصل و سنجه‌ها</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#clinical-sop" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#clinical-sop" target="_blank">
               <div>
                 <span class="cat-chapter-tag">بخش ۲ // درمان و بالین</span>
                 <div class="cat-chapter-title">🩺 فرآیندهای ۲۳گانه SOP بالینی</div>
@@ -151,7 +168,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده مسیر افقی SOP</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#safety-never-events" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#safety-never-events" target="_blank">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:#fca5a5">بخش ۳ // ایمنی بیمار</span>
                 <div class="cat-chapter-title">🛡️ وقایع ۲۸گانه Never Events</div>
@@ -160,7 +177,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده سیستم ایمنی</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#intelligence" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#intelligence" target="_blank">
               <div>
                 <span class="cat-chapter-tag">بخش ۴ // داشبورد مدیران</span>
                 <div class="cat-chapter-title">📊 کارت امتیازی (BSC) و نظارت</div>
@@ -169,7 +186,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده هوش مدیریتی</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#dana-copilot" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#dana-copilot" target="_blank">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(16,160,185,0.15);border-color:rgba(16,160,185,0.4);color:#6ed5e7">بخش ۵ // هوش مصنوعی</span>
                 <div class="cat-chapter-title">🧠 دستیار هوشمند بالینی دانا</div>
@@ -178,7 +195,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده دستیار دانا AI</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#comparison" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#comparison" target="_blank">
               <div>
                 <span class="cat-chapter-tag">بخش ۶ // مقایسه</span>
                 <div class="cat-chapter-title">⚖️ ماتریس تمایز با سیستم‌های سنتی</div>
@@ -187,7 +204,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده جدول مقایسه</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/accreditation/policy.html" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/accreditation/policy.html" target="_blank">
               <div>
                 <span class="cat-chapter-tag">بخش ۷ // مستندات رسمی</span>
                 <div class="cat-chapter-title">📑 خط‌مشی‌ها، چک‌لیست و فلوچارت</div>
@@ -196,7 +213,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده پورتال اسناد</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/catalog.html#demo" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#demo" target="_blank">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(212,175,90,0.22);color:#fff">بخش ۸ // استقرار</span>
                 <div class="cat-chapter-title">🚀 جلسه دمو و ارزیابی مقدماتی</div>
@@ -286,7 +303,7 @@ function renderPickList(){
   wrap.innerHTML=`<div class="hpgrid">${list.map(h=>`
     <button type="button" class="hpitem" onclick="pickHospital('${esc(h.id)}')">
       <span class="hplogo">${h.has_logo
-        ? `<img src="/api/public/hospital/${encodeURIComponent(h.id)}/logo" alt="" onerror="this.parentNode.textContent='▣'">`
+        ? `<img src="/synapse/api/public/hospital/${encodeURIComponent(h.id)}/logo" alt="" onerror="this.parentNode.textContent='▣'">`
         : '▣'}</span>
       <b>${esc(h.name)}</b>
     </button>`).join('')}</div>`;
@@ -317,7 +334,7 @@ async function renderHospitalLogin(hid){
     <div class="lpage narrow">
       <div class="lcard g gold">
         <div class="lbrand">
-          <div class="lmark shine anim" id="hlogo"><img class="syn-ico" src="/img/synapse-mark-64.png" alt="سیناپس" width="26" height="26"></div>
+          <div class="lmark shine anim" id="hlogo"><img class="syn-ico" src="/synapse/img/synapse-mark-64.png" alt="سیناپس" width="26" height="26"></div>
           <h1 id="hname">در حال بارگذاری…</h1>
           <p>خدمت مورد نظر خود را انتخاب کنید</p>
         </div>
@@ -339,7 +356,7 @@ async function renderHospitalLogin(hid){
     if(hospital.has_logo){
       const lm=$('hlogo');
       if(lm){ lm.classList.add('img');
-        lm.innerHTML=`<img src="/api/public/hospital/${encodeURIComponent(hid)}/logo" alt=""
+        lm.innerHTML=`<img src="/synapse/api/public/hospital/${encodeURIComponent(hid)}/logo" alt=""
           onerror="this.parentNode.classList.remove('img');this.parentNode.textContent='✦'">`; }
     }
   }catch(e){

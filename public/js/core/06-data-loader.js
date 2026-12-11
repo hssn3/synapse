@@ -10,7 +10,7 @@ async function enterApp(){
     <div class="lux-boot-screen" id="bootScreen">
       <div class="lux-boot-card">
         <div class="lux-boot-logo-wrap">
-          <img src="${logoSrc}" alt="نشان مرکز درمانی" class="lux-boot-logo-img" onerror="this.src='/img/hospital-logo-sample.svg'">
+          <img src="${logoSrc}" alt="نشان مرکز درمانی" class="lux-boot-logo-img" onerror="this.src='/synapse/img/hospital-logo-sample.svg'">
         </div>
         <div class="lux-boot-brand">سیناپس</div>
         <div class="lux-boot-sub">در حال بروزرسانی و دریافت داده‌ها از سرور…</div>

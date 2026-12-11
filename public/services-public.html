@@ -1,16 +1,17 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
+<script src="/synapse/js/base-path.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>خدمات همگانی بدون احراز هویت</title>
-<link rel="stylesheet" href="/css/app.css">
-<link rel="stylesheet" href="/css/design-system.css">
-<link rel="stylesheet" href="/css/public-form.css">
-<script src="/js/public-letterhead.js"></script>
-<script src="/js/public-chrome.js"></script>
-<link rel="icon" href="/img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/synapse/css/app.css">
+<link rel="stylesheet" href="/synapse/css/design-system.css">
+<link rel="stylesheet" href="/synapse/css/public-form.css">
+<script src="/synapse/js/public-letterhead.js"></script>
+<script src="/synapse/js/public-chrome.js"></script>
+<link rel="icon" href="/synapse/img/favicon-32.png" sizes="32x32">
 </head>
 <body>
 <div class="wrap">
@@ -18,7 +19,7 @@
     <div class="pub-letterhead" id="pubLetterhead"></div>
     <div class="pubtop">
       <h1>خدمات بدون احراز هویت</h1>
-      <a class="closebtn" id="closeTop" href="/">✕ بستن</a>
+      <a class="closebtn" id="closeTop" href="/synapse/">✕ بستن</a>
     </div>
     <div class="sub" id="sub">فرم‌های زیر بدون ورود به سامانه قابل تکمیل‌اند و مستقیماً برای واحد بهبود کیفیت
       <b id="hname"></b> ثبت می‌شوند. تکمیل هر فرم می‌تواند ناشناس باشد.</div>
@@ -49,7 +50,7 @@
       desc: 'پرسشنامه رسمی رضایت‌سنجی — پذیرش، کادر پزشکی و پرستاری، تغذیه، ترخیص و امکانات رفاهی.' }
   ];
   document.getElementById('svcs').innerHTML = SERVICES.map(function(s){
-    return '<a class="svc" href="/public/' + s.path + '/' + encodeURIComponent(hospital) + '">' +
+    return '<a class="svc" href="/synapse/public/' + s.path + '/' + encodeURIComponent(hospital) + '">' +
       '<div class="svc-ic">' + s.ic + '</div>' +
       '<div class="svc-t">' + s.title + '</div>' +
       '<div class="svc-d">' + s.desc + '</div></a>';

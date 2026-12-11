@@ -116,7 +116,7 @@ function renderApp(){
       <div class="shead">
         <div class="brand">
           <div class="bmark shine anim">
-            ${(S.user&&S.user.hospital_has_logo)?`<img src="/api/hospital/logo" alt="" class="hosp-logo" onerror="this.src='/img/hospital-logo-sample.svg'">`:'<img src="/img/hospital-logo-sample.svg" alt="" class="hosp-logo">'}
+            ${(S.user&&S.user.hospital_has_logo)?`<img src="/synapse/api/hospital/logo" alt="" class="hosp-logo" onerror="this.src='/synapse/img/hospital-logo-sample.svg'">`:'<img src="/synapse/img/hospital-logo-sample.svg" alt="" class="hosp-logo">'}
           </div>
           <div class="brand-info">
             <h1>${esc(S.user.hospital_name||'سیناپس')}</h1>

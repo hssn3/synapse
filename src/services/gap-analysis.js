@@ -54,12 +54,14 @@ function analyzeGaps(hospitalId, year) {
       m.title,
       m.statement,
       m.patient_safety_flag,
+      m.weight_multiplier,
+      m.measure_level,
       ms.status,
       ms.internal_status,
       ms.external_status,
       ms.na_reason
     FROM accreditation_sections m
-    LEFT JOIN measure_status ms ON m.id = ms.measure_id AND ms.hospital_id = ? AND ms.year = ?
+    LEFT JOIN measure_status ms ON m.id = ms.measure_id AND ms.hospital_id = ? AND CAST(ms.year AS TEXT) = CAST(? AS TEXT)
     WHERE m.level_type = 'measure'
     ORDER BY m.code
   `, [hospitalId, year]).rows;
@@ -111,6 +113,8 @@ function analyzeGaps(hospitalId, year) {
         gap_type: gapType,
         severity: severity,
         is_patient_safety: isPS,
+        weight_multiplier: Number(measure.weight_multiplier) || 1,
+        measure_level: Number(measure.measure_level) || 1,
         suggested_actions: suggestActions(measure, status)
       });
     } else if (status === 'partial') {
@@ -124,6 +128,8 @@ function analyzeGaps(hospitalId, year) {
         gap_type: 'partial_compliance',
         severity: isPS ? 'high' : 'medium',
         is_patient_safety: isPS,
+        weight_multiplier: Number(measure.weight_multiplier) || 1,
+        measure_level: Number(measure.measure_level) || 1,
         suggested_actions: suggestActions(measure, status)
       });
     }
@@ -135,7 +141,7 @@ function analyzeGaps(hospitalId, year) {
     stats: stats,
     gaps: gaps,
     priority_gaps: gaps.filter(g => g.severity === 'critical' || g.is_patient_safety)
-      .sort((a, b) => (b.is_patient_safety ? 1 : 0) - (a.is_patient_safety ? 1 : 0))
+      .sort((a, b) => ((b.is_patient_safety ? 1 : 0) - (a.is_patient_safety ? 1 : 0)) || ((b.weight_multiplier || 1) - (a.weight_multiplier || 1)))
   };
 }
 
@@ -208,7 +214,7 @@ function analyzeTrends(hospitalId, startYear, endYear) {
         SUM(CASE WHEN status IS NULL OR status = 'not_reviewed' THEN 1 ELSE 0 END) as not_reviewed,
         SUM(CASE WHEN status = 'not_applicable' THEN 1 ELSE 0 END) as not_applicable
       FROM accreditation_sections m
-      LEFT JOIN measure_status ms ON m.id = ms.measure_id AND ms.hospital_id = ? AND ms.year = ?
+      LEFT JOIN measure_status ms ON m.id = ms.measure_id AND ms.hospital_id = ? AND CAST(ms.year AS TEXT) = CAST(? AS TEXT)
       WHERE m.level_type = 'measure'
     `, [hospitalId, String(year)]).rows[0];
 

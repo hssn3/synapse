@@ -324,23 +324,46 @@ router.get('/accreditation/scoring', authRequired,
 });
 
 // Accreditation dashboard — همان اتحادِ خانواده‌ی درخت (مصرف‌کننده‌اش همان UI اعتباربخشی است)
+const gen6Scoring = require('../../services/gen6-scoring');
+
 router.get('/accreditation/dashboard', authRequired,
   requireAnyPermission('view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly'),
   hospitalScope, (req, res) => {
   try {
-    const overall = query(`SELECT
-      SUM(CASE WHEN ms.status = 'full_compliant' THEN 1 ELSE 0 END) as full_compliant,
-      SUM(CASE WHEN ms.status = 'partial' THEN 1 ELSE 0 END) as partial,
-      SUM(CASE WHEN ms.status = 'non_compliant' THEN 1 ELSE 0 END) as non_compliant,
-      SUM(CASE WHEN ms.status IS NULL OR ms.status = 'not_reviewed' THEN 1 ELSE 0 END) as not_reviewed,
-      SUM(CASE WHEN ms.status = 'not_applicable' THEN 1 ELSE 0 END) as not_applicable,
-      -- سنجه‌ی غیرقابل ارزیابی در total نمی‌آید: مخرجِ درصد آمادگی باید فقط
-      -- سنجه‌هایی باشد که این مرکز واقعاً می‌تواند رویشان ارزیابی شود.
-      SUM(CASE WHEN ms.status = 'not_applicable' THEN 0 ELSE 1 END) as total
-      FROM accreditation_sections m LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ? AND ms.year = ?
-      WHERE m.level_type = 'measure'`, [req.hospitalId, statusYear(req)]).rows[0];
-    res.json({ overall });
-  } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
+    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, statusYear(req));
+    res.json(report);
+  } catch (err) { console.error('[AccDashboard]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+router.get('/accreditation/readiness-report', authRequired,
+  requireAnyPermission('view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly', 'view_all_dashboards'),
+  hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, yr);
+    const hospital = query('SELECT id, name, subdomain FROM hospitals WHERE id = ?', [req.hospitalId]).rows[0] || {};
+    const profile = query('SELECT hospital_type, beds_count, province, city, ceo_name, quality_manager_name FROM hospital_profiles WHERE hospital_id = ?', [req.hospitalId]).rows[0] || {};
+    const openActions = query("SELECT COUNT(*) AS c FROM measure_corrective_actions WHERE hospital_id = ? AND status NOT IN ('بسته‌شده','closed')", [req.hospitalId]).rows[0]?.c || 0;
+    const evidenceCount = query('SELECT COUNT(*) AS c FROM evidence_files WHERE hospital_id = ?', [req.hospitalId]).rows[0]?.c || 0;
+    res.json({
+      ...report,
+      hospital: { ...hospital, ...profile },
+      summary_counts: { open_corrective_actions: openActions, evidence_files: evidenceCount },
+      generated_at: new Date().toISOString(),
+    });
+  } catch (err) { console.error('[ReadinessReport]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+router.put('/accreditation/hospital-scope', authRequired,
+  requireAnyPermission('manage_documents', 'edit_measure_status', 'approve_measure_status'),
+  hospitalScope, (req, res) => {
+  try {
+    const scope = req.body && req.body.scope === 'psychiatric' ? 'psychiatric' : 'general';
+    const yr = statusYear(req);
+    const result = gen6Scoring.setHospitalScope(req.hospitalId, scope, yr, req.user && req.user.id);
+    const report = gen6Scoring.computeGen6Readiness(req.hospitalId, yr);
+    res.json({ ok: true, ...result, report });
+  } catch (err) { console.error('[HospitalScope]', err); res.status(500).json({ error: 'خطای سرور' }); }
 });
 
 

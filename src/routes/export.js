@@ -23,6 +23,7 @@ const { query } = require('../config/database-sqlite');
 const { authRequired, requireAnyPermission, requirePermission } = require('../middleware/auth');
 const { hospitalScope } = require('../middleware/auth');
 const { buildXlsx } = require('../utils/excel-export');
+const cleanBullet = (v) => (typeof v === 'string' ? v.replace(/[\uf0a7\uf0b7]/g, ' • ') : v);
 // چرا: سال سنجه‌ها شمسی است (۱۴۰۴/۱۴۰۵) — پیش‌فرض میلادی خروجی خالی می‌داد.
 const { todayJalali } = require('../config/jalali');
 
@@ -37,12 +38,12 @@ router.get('/export/measures.xlsx', authRequired,
   try {
     const year = req.query.year || todayJalali().jy;
     const rows = query(`
-      SELECT s.code, s.title, s.responsible_role, s.measure_level,
+      SELECT s.code, s.title, s.responsible_role, s.measure_level, s.weight_multiplier,
              CASE WHEN s.patient_safety_flag = 1 THEN 'بله' ELSE 'خیر' END as safety,
              COALESCE(ms.status, 'not_reviewed') as status,
              ms.internal_status, ms.external_status, ms.na_reason, ms.notes
       FROM accreditation_sections s
-      LEFT JOIN measure_status ms ON s.id = ms.measure_id AND ms.hospital_id = ? AND ms.year = ?
+      LEFT JOIN measure_status ms ON s.id = ms.measure_id AND ms.hospital_id = ? AND CAST(ms.year AS TEXT) = CAST(? AS TEXT)
       WHERE s.level_type = 'measure'
       ORDER BY s.code
     `, [req.hospitalId, year]).rows;
@@ -53,7 +54,15 @@ router.get('/export/measures.xlsx', authRequired,
       'non_compliant': 'عدم تطابق', 'not_reviewed': 'بررسی نشده',
       'not_applicable': 'نامرتبط'
     };
-    rows.forEach(r => { r.status = STATUS_FA[r.status] || r.status; });
+    const cleanText = v => typeof v === 'string' ? v.replace(/\uf0a7|\uf0b7/g, '  ') : v;
+    rows.forEach(r => {
+      r.status = STATUS_FA[r.status] || r.status;
+      r.internal_status = STATUS_FA[r.internal_status] || r.internal_status || '';
+      r.external_status = STATUS_FA[r.external_status] || r.external_status || '';
+      r.title = cleanText(r.title);
+      r.notes = cleanText(r.notes);
+      r.na_reason = cleanText(r.na_reason);
+    });
 
     const buffer = await buildXlsx({
       sheetName: 'سنجه‌ها',

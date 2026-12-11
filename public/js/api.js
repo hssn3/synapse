@@ -84,6 +84,8 @@ const API = {
       { status, notes, na_reason, year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined });
   },
   accDashboard() { return this.get(this.wy('/accreditation/dashboard')); },
+  readinessReport() { return this.get(this.wy('/accreditation/readiness-report')); },
+  setHospitalScope(scope) { return this.put(this.wy('/accreditation/hospital-scope'), { scope }); },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,

@@ -10,7 +10,7 @@ function openSystemCatalogModal(initialIndex = 0) {
     const map = ['hero', 'accreditation', 'clinical-sop', 'safety-never-events', 'intelligence', 'dana-copilot', 'comparison', 'demo'];
     anchor = '#' + (map[initialIndex] || 'hero');
   }
-  const targetUrl = '/catalog.html' + anchor;
+  const targetUrl = (window.__SYNAPSE_BASE__ || '') + '/catalog.html' + anchor;
   try {
     const win = window.open(targetUrl, '_blank');
     if (win && !win.closed && typeof win.closed !== 'undefined') return;
@@ -122,7 +122,7 @@ function renderSystemCatalogModalContent() {
     <!-- نوار هدر بالای کاتالوگ -->
     <div class="cat-booklet-topbar">
       <div class="cat-brand">
-        <img class="syn-lg" src="/img/synapse-header.png" alt="سیناپس" height="38">
+        <img class="syn-lg" src="/synapse/img/synapse-header.png" alt="سیناپس" height="38">
         <div>
           <b style="font-size:14px;color:var(--th)">کاتالوگ رسمی و دیجیتال ابر سامانه بیمارستان</b>
           <div style="font-size:11px;color:var(--tm)">ارائه جامع امکانات، فرآیندها و مقایسه با روش‌های سنتی</div>
@@ -213,7 +213,7 @@ function renderSystemCatalogModalContent() {
 
 function svcBar(hid){
   const pub = PUB_SERVICES.map(s=>`
-    <a class="svcbar-item" href="/public/${s.path}/${encodeURIComponent(hid)}">
+    <a class="svcbar-item" href="/synapse/public/${s.path}/${encodeURIComponent(hid)}">
       <span class="svcbar-ic">${s.ic}</span><span>${s.title}</span>
     </a>`).join('');
   return pub + `

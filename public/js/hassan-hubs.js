@@ -1748,7 +1748,7 @@
   HassanHub.go = function(section) {
     if (section === 'acc' || section === 'user') {
       if (typeof go === 'function') go('acc');
-      else location.href = '/#acc';
+      else location.href = (window.__SYNAPSE_BASE__ || '') + '/#acc';
       return;
     }
     section = section || 'care';
@@ -2915,7 +2915,7 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
               <span>👁️</span> <span>مشاهده و ویرایش سند</span>
             </a>
             ${item.attachment_name ? `
-              <a href="/api/documents/${item.id}/attachment" target="_blank" class="btn btn--ghost btn--sm" style="display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:8px;font-size:12px;color:var(--sn-gold-light);border:1px solid rgba(212,175,90,0.3);" title="دانلود فایل پیوست: ${escapeHtml(item.attachment_name)}">
+              <a href="/synapse/api/documents/${item.id}/attachment" target="_blank" class="btn btn--ghost btn--sm" style="display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:8px;font-size:12px;color:var(--sn-gold-light);border:1px solid rgba(212,175,90,0.3);" title="دانلود فایل پیوست: ${escapeHtml(item.attachment_name)}">
                 📥
               </a>
             ` : ''}
@@ -3015,7 +3015,7 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
               <span>🔍</span> <span>مشاهده شناسنامه و فلوچارت</span>
             </button>
             ${item.file_path ? `
-              <a href="/api/processes/${item.id}/file" target="_blank" class="btn btn--ghost btn--sm" style="display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:8px;font-size:12px;color:var(--sn-gold-light);border:1px solid rgba(212,175,90,0.3);" title="دانلود دیاگرام">
+              <a href="/synapse/api/processes/${item.id}/file" target="_blank" class="btn btn--ghost btn--sm" style="display:inline-flex;align-items:center;justify-content:center;padding:7px 10px;border-radius:8px;font-size:12px;color:var(--sn-gold-light);border:1px solid rgba(212,175,90,0.3);" title="دانلود دیاگرام">
                 📥
               </a>
             ` : ''}
@@ -3058,7 +3058,7 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
           </div>
 
           <div style="display:flex;gap:8px;margin-top:auto;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);">
-            <a href="/api/evidence/${item.id}/download" target="_blank" class="btn btn--primary btn--sm" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:7px 12px;border-radius:8px;">
+            <a href="/synapse/api/evidence/${item.id}/download" target="_blank" class="btn btn--primary btn--sm" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:7px 12px;border-radius:8px;">
               <span>📥</span> <span>دریافت و مشاهده فایل</span>
             </a>
           </div>
@@ -3266,7 +3266,7 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
     type = type || 'policy';
     code = normCode(code);
     const returnUrl = encodeURIComponent(window.location.href);
-    const targetUrl = '/accreditation/policy.html?code=' + encodeURIComponent(code) + '&type=' + encodeURIComponent(type) + '&tab=profile&returnUrl=' + returnUrl;
+    const targetUrl = (window.__SYNAPSE_BASE__ || '') + '/accreditation/policy.html?code=' + encodeURIComponent(code) + '&type=' + encodeURIComponent(type) + '&tab=profile&returnUrl=' + returnUrl;
     window.location.href = targetUrl;
   };
 

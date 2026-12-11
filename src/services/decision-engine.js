@@ -402,7 +402,7 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
         CASE 
           WHEN ms.status = 'non_compliant' THEN 1
           WHEN ms.status = 'not_reviewed' OR ms.status IS NULL THEN 2
-          WHEN ms.status = 'compliant' AND (SELECT COUNT(*) FROM evidence_files ef WHERE ef.entity_type = 'measure' AND ef.entity_id = m.id AND ef.hospital_id = ?) = 0 THEN 3
+          WHEN ms.status = 'full_compliant' AND (SELECT COUNT(*) FROM evidence_files ef WHERE ef.entity_type = 'measure' AND ef.entity_id = m.id AND ef.hospital_id = ?) = 0 THEN 3
           ELSE 4 
         END,
         m.code ASC

@@ -30,7 +30,7 @@ function renderReports(){
       <div class="sub">برای پیگیری از هر نقش</div></div>
       <div style="margin-right:auto;display:flex;gap:8px">
         <button class="btn btn-o btn-sm" onclick="exportCSV()">⤓ خروجی CSV</button>
-        <a class="btn btn-o btn-sm" href="/api/export/measures.xlsx?year=${S.year||todayJalali().jy}" download="measures.xlsx">⤓ خروجی xlsx</a>
+        <a class="btn btn-o btn-sm" href="/synapse/api/export/measures.xlsx?year=${S.year||todayJalali().jy}" download="measures.xlsx">⤓ خروجی xlsx</a>
         <button class="btn btn-g btn-sm" onclick="dpPrint()">⎙ چاپ</button></div></div>
     <div class="pbody"><div class="tbl-wrap"><table>
       <thead><tr><th>نقش مسئول</th><th>سنجه</th><th>تکمیل</th><th>درصد</th><th></th></tr></thead>
@@ -267,7 +267,7 @@ function renderProfile(){
   $('ptitle').textContent='پروفایل من';
   const u=S.user||{};
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
-  const avatarHtml=u.avatar_file?`<img src="/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
+  const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge" style="overflow:hidden;padding:0">${avatarHtml}</div><div><h3>${esc(u.full_name||'')}</h3>

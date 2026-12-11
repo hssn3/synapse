@@ -282,14 +282,17 @@ const FINE_POINTER = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const PREFERS_REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function applyTheme(mode,save){
-  // خواستهٔ صریح کارفرما: تمِ روشن حذف شد — همیشه «تیرهٔ کلاسیک» می‌مانیم و
-  // دکمهٔ تغییر تم همیشه مخفی است. پارامتر mode فقط برای سازگاری امضا نگه داشته
-  // شده و نادیده گرفته می‌شود؛ هیچ مسیری تمِ روشن را فعال نمی‌کند.
-  document.documentElement.setAttribute('data-theme','dark');
-  if(save) writePrefs({theme:'dark'});
-  const btn=$('themeBtn'); if(btn){ btn.style.display='none';
-    btn.setAttribute('aria-pressed','false');
-    btn.setAttribute('aria-label','تغییر تم غیرفعال است'); }
+  const m = (mode==='dark') ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', m);
+  if(save) writePrefs({theme:m});
+  const btn=$('themeBtn');
+  if(btn){
+    btn.style.display='';
+    btn.setAttribute('aria-pressed', String(m==='dark'));
+    btn.setAttribute('aria-label', m==='light' ? '   ' : '    ');
+  }
+  const fab=document.getElementById('synThemeFab');
+  if(fab) fab.innerHTML = m==='light' ? '  ' : '   ';
 }
 function applyAnim(on,save){
   document.documentElement.setAttribute('data-anim', on?'on':'off');

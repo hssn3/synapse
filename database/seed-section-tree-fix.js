@@ -48,6 +48,7 @@ function loadReference() {
   const knownStandards = new Set();
   const orphans = new Map();     // standard_code → { axisCode, measureCodes[] }
   for (const [partCode, part] of Object.entries(data)) {
+    if (!part || typeof part !== 'object' || !part.axes) continue;
     order.push(partCode);
     for (const [axisCode, axis] of Object.entries(part.axes || {})) {
       order.push(axisCode);

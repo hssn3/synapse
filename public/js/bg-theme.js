@@ -18,11 +18,11 @@
   var ASSET_BASE = {
     /* ترتیب مهم است: نسخهٔ لوکال اول، CDN به‌عنوان پشتیبان */
     video: [
-      "/bg/heritage-teal.mp4",
+      "/synapse/bg/heritage-teal.mp4",
       "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260901_122529_931c22c8-8d2d-47c0-ad51-b97f56a91e42.mp4"
     ],
     poster: [
-      "/bg/heritage-teal-poster.png",
+      "/synapse/bg/heritage-teal-poster.png",
       "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/4f690bd1-881a-4192-82f2-d714d34c8fb9.png"
     ],
     type: "video/mp4"
@@ -440,6 +440,7 @@
   }
 
   function init(options) {
+    if (doc.documentElement && doc.documentElement.getAttribute('data-theme') === 'light') return API;
     if (state.booted) return API;
     var opts = options || {};
 

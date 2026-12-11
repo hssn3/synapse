@@ -45,6 +45,20 @@ process.on('uncaughtException', (err) => {
 
 const app = express();
 
+// [SYNAPSE_SUBPATH_MIDDLEWARE]
+const BASE_PATH = (process.env.BASE_PATH || '').replace(/\/+$/, '');
+if (BASE_PATH) {
+  app.use((req, res, next) => {
+    if (req.url === BASE_PATH) {
+      return res.redirect(301, BASE_PATH + '/');
+    }
+    if (req.url.startsWith(BASE_PATH + '/') || req.url.startsWith(BASE_PATH + '?')) {
+      req.url = req.url.slice(BASE_PATH.length) || '/';
+    }
+    next();
+  });
+}
+
 app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));

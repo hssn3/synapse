@@ -321,7 +321,7 @@ function drawBsc(){
       <button class="btn btn-o btn-sm" style="align-self:end;margin-bottom:1px" onclick="printBsc()">${ic('print')} چاپ</button>
       <a class="btn btn-o btn-sm" style="align-self:end;margin-bottom:1px" href="${API.bscExportUrl(d.year)}"
          download="bsc-${d.year}.csv">⤓ خروجی اکسل (CSV)</a>
-      <a class="btn btn-g btn-sm" style="align-self:end;margin-bottom:1px" href="/api/export/bsc.xlsx?year=${d.year}"
+      <a class="btn btn-g btn-sm" style="align-self:end;margin-bottom:1px" href="/synapse/api/export/bsc.xlsx?year=${d.year}"
          download="bsc-${d.year}.xlsx">⤓ خروجی xlsx</a>
     </div>
     <div class="pbody">

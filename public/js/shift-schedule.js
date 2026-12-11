@@ -760,7 +760,7 @@
     return `<div class="ss-print-fit${isLast ? '' : ' ss-page-break'}">
       <div class="ss-print-inner">
         <div class="ss-print-hd">
-          ${(S.user && S.user.hospital_has_logo) ? '<img src="/api/hospital/logo" alt="" onerror="this.remove()">' : ''}
+          ${(S.user && S.user.hospital_has_logo) ? '<img src="/synapse/api/hospital/logo" alt="" onerror="this.remove()">' : ''}
           <div class="ss-print-hd-mid">
             <b>${e(hospitalName)}</b>
             <span>برنامه‌ی ${JM[SS.month - 1]} ماه سال ${F(SS.year)} — بخش/واحد: ${e(sc.ward)}</span>

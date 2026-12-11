@@ -162,7 +162,7 @@ function indDrawList(){
       <button class="btn btn-o btn-sm" style="align-self:end;margin-bottom:1px" onclick="indPrint()">${ic('print')} چاپ</button>
       <a class="btn btn-o btn-sm" style="align-self:end;margin-bottom:1px" href="${API.indicatorsExportUrl()}"
          download="indicators.csv">⤓ خروجی اکسل (CSV)</a>
-      <a class="btn btn-g btn-sm" style="align-self:end;margin-bottom:1px" href="/api/export/indicators.xlsx"
+      <a class="btn btn-g btn-sm" style="align-self:end;margin-bottom:1px" href="/synapse/api/export/indicators.xlsx"
          download="indicators.xlsx">⤓ خروجی xlsx</a>
     </div>
     <div class="pbody">

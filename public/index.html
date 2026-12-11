@@ -1,30 +1,31 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl" data-anim="on" data-snap="off">
 <head>
+<script src="/synapse/js/base-path.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#081222">
-<link rel="icon" href="/img/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#081222">
-<link rel="apple-touch-icon" href="/img/icon-192.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f3b66">
+<link rel="icon" href="/synapse/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/synapse/apple-touch-icon.png">
+<link rel="manifest" href="/synapse/manifest.json">
+<meta name="theme-color" content="#0f3b66">
+<link rel="apple-touch-icon" href="/synapse/img/icon-192.png">
 <title>سیناپس | سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت</title>
-<link rel="preload" href="/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/app.css?v=20260910a">
-<link rel="stylesheet" href="/css/bg-theme.css?v=20260910a">
-<link rel="stylesheet" href="/css/motion.css?v=20260910a">
-<link rel="stylesheet" href="/css/design-system.css?v=20261011c">
-<link rel="stylesheet" href="/css/stitch-luxury.css?v=20260914">
-<link rel="stylesheet" href="/css/acc-stack.css?v=20260916">
-<link rel="stylesheet" href="/css/hassan-clean.css?v=20260917">
-<link rel="stylesheet" href="/css/buttons-system.css?v=20260926">
-  <link rel="stylesheet" href="/css/touch-targets.css?v=20260929">
-  <link rel="stylesheet" href="/css/ui-polish.css?v=20260929d">
-  <link rel="stylesheet" href="/css/enterprise-components.css?v=20261007_unified_chat">
-  <link rel="stylesheet" href="/css/indicator-slides.css?v=20261016_labels">
-  <link rel="stylesheet" href="/css/learning.css?v=20261031_learn2">
+<link rel="preload" href="/synapse/fonts/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/synapse/css/app.css?v=20260910a">
+<link rel="stylesheet" href="/synapse/css/bg-theme.css?v=20260910a">
+<link rel="stylesheet" href="/synapse/css/motion.css?v=20260910a">
+<link rel="stylesheet" href="/synapse/css/design-system.css?v=20261011c">
+<link rel="stylesheet" href="/synapse/css/stitch-luxury.css?v=20260914">
+<link rel="stylesheet" href="/synapse/css/acc-stack.css?v=20260916">
+<link rel="stylesheet" href="/synapse/css/hassan-clean.css?v=20260917">
+<link rel="stylesheet" href="/synapse/css/buttons-system.css?v=20260926">
+  <link rel="stylesheet" href="/synapse/css/touch-targets.css?v=20260929">
+  <link rel="stylesheet" href="/synapse/css/ui-polish.css?v=20260929d">
+  <link rel="stylesheet" href="/synapse/css/enterprise-components.css?v=20261007_unified_chat">
+  <link rel="stylesheet" href="/synapse/css/indicator-slides.css?v=20261016_labels">
+  <link rel="stylesheet" href="/synapse/css/learning.css?v=20261031_learn2">
 <script>
 /* اعمال تم/ترجیحات پیش از رنگ‌آمیزی صفحه تا پرش رنگ (FOUC) رخ ندهد — طبق بخش ۴ مگاپرامپت */
 (function(){try{
@@ -35,7 +36,8 @@
   // تا حتی همین رندر اول (پیش از رسیدن پاسخ سرور) هم روشنش نکند.
   // خواستهٔ صریح کارفرما: تمِ روشن حذف شد — همیشه تیرهٔ کلاسیک می‌مانیم.
   // هیچ شاخهٔ «روشن» (نه از ترجیح کاربر، نه از تم سیستم) باقی نمی‌ماند.
-  d.setAttribute('data-theme','dark');
+  var initTheme=(s.theme==='dark'||s.theme==='light')?s.theme:'light';
+  d.setAttribute('data-theme',initTheme);
   if(s.anim==='off'||window.matchMedia('(prefers-reduced-motion: reduce)').matches) d.setAttribute('data-anim','off');
   if(s.snap==='on') d.setAttribute('data-snap','on');
   if(s.shine!=null) d.style.setProperty('--shine-i', s.shine/100);
@@ -45,19 +47,20 @@
   window.scrollTo(0,0);
 }catch(e){}})();
 </script>
-<link rel="stylesheet" href="/css/print-and-size-polish.css"><script src="/js/views/users/form-filler.js"></script>
-<link rel="stylesheet" href="/css/tokens.css">
-<link rel="stylesheet" href="/css/base.css">
-<link rel="stylesheet" href="/css/layout-modern.css">
-<link rel="stylesheet" href="/css/components.css">
-<link rel="stylesheet" href="/css/pages.css">
-<link rel="stylesheet" href="/css/mobile-system.css?v=20261010_mob">
-<link rel="stylesheet" href="/css/persian-rtl-fix.css?v=20261011_rtl">
-<link rel="stylesheet" href="/css/app-nav.css?v=20261012_appshell2">
-<link rel="stylesheet" href="/css/mobile-fix.css?v=20261013_halfcards6">
-<link rel="stylesheet" href="/css/synapse-theme.css?v=4">
-<link rel="stylesheet" href="/css/mobile-stack.css?v=20261016_stack">
-<link rel="icon" href="/img/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/synapse/css/print-and-size-polish.css"><script src="/synapse/js/views/users/form-filler.js"></script>
+<link rel="stylesheet" href="/synapse/css/tokens.css">
+<link rel="stylesheet" href="/synapse/css/base.css">
+<link rel="stylesheet" href="/synapse/css/layout-modern.css">
+<link rel="stylesheet" href="/synapse/css/components.css">
+<link rel="stylesheet" href="/synapse/css/pages.css">
+<link rel="stylesheet" href="/synapse/css/mobile-system.css?v=20261010_mob">
+<link rel="stylesheet" href="/synapse/css/persian-rtl-fix.css?v=20261011_rtl">
+<link rel="stylesheet" href="/synapse/css/app-nav.css?v=20261012_appshell2">
+<link rel="stylesheet" href="/synapse/css/mobile-fix.css?v=20261013_halfcards6">
+<link rel="stylesheet" href="/synapse/css/synapse-theme.css?v=4">
+<link rel="stylesheet" href="/synapse/css/mobile-stack.css?v=20261016_stack">
+<link rel="stylesheet" href="/synapse/css/clinical-light.css?v=20261127">
+<link rel="icon" href="/synapse/img/favicon-32.png" sizes="32x32">
 </head>
 <body>
 <a class="skip" href="#root">پرش به محتوای اصلی</a>
@@ -72,93 +75,94 @@
 </div>
 <div id="gftr"></div>
 <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-<script src="/js/icons.js?v=20260910a"></script>
-<script src="/js/rich-editor.js?v=20260910a"></script>
-<script src="/js/super-docs.js?v=20261025_v6"></script>
-<script src="/js/super-devchat.js?v=20260910a"></script>
-<script src="/js/shift-schedule.js?v=20260910a"></script>
-<script src="/js/shift-attendance.js?v=20260910a"></script>
-<script src="/js/facility-assets.js?v=20260910a"></script>
-<script src="/js/resource-page.js?v=20260910a"></script>
-<script src="/js/pharmacy.js?v=20260910a"></script>
-<script src="/js/disaster.js?v=20260910a"></script>
-<script src="/js/infection.js?v=20260910a"></script>
-<script src="/js/occupational-health.js?v=20260910a"></script>
-<script src="/js/hr-development.js?v=20260910a"></script>
-<script src="/js/vendors.js?v=20260910a"></script>
-<script src="/js/nursing-supervision.js?v=20260910a"></script>
-<script src="/js/finance.js?v=20260910a"></script>
-<script src="/js/patient-focus.js?v=20260910a"></script>
-<script src="/js/education.js?v=20260910a"></script>
-<script src="/js/blood.js?v=20260910a"></script>
-<script src="/js/lab.js?v=20260910a"></script>
-<script src="/js/imaging.js?v=20260910a"></script>
-<script src="/js/vendor/gsap.min.js?v=20260910a"></script>
-<script src="/js/gsap-anim.js?v=20260910a"></script>
-<script src="/js/flowchart.js?v=20260910a"></script>
-<script src="/js/crm.js?v=20260914_fix"></script>
-<script src="/js/clinical-safety.js?v=20260914_fix"></script>
-<script src="/js/api.js?v=20261007_v4"></script>
-<script src="/js/accreditation-suite.js?v=20260916"></script>
-<script src="/js/accreditation-standards-registry.js?v=20261031_v2"></script>
-<script src="/js/accreditation-measures-registry.js?v=20261031_v2"></script>
-<script src="/js/clinical-hubs.js?v=20260917"></script>
-<script src="/js/hassan-hubs.js?v=20261025_v6"></script>
-<script src="/js/md-modules.js?v=20260926"></script>
-<script src="/js/buttons-system.js?v=20260926"></script>
-  <script src="/js/core/01-roles-permissions.js?v=20261007_unified_chat"></script>
-  <script src="/js/core/02-visual-theme.js?v=20261006_mod"></script>
-  <script src="/js/core/03-datetime-timezone.js?v=20261007_unified_chat"></script>
-  <script src="/js/core/04-floating-assistant.js?v=20261007_unified_chat"></script>
-  <script src="/js/core/05-boot-auth.js?v=20261006_mod"></script>
-  <script src="/js/views/dashboard/catalog-part1.js?v=20261025_v6"></script>
-  <script src="/js/views/dashboard/catalog-part2.js?v=20261006_mod"></script>
-  <script src="/js/views/dashboard/catalog-part3.js?v=20261025_v6b"></script>
-  <script src="/js/views/dashboard/catalog-part4.js?v=20261006_mod"></script>
-  <script src="/js/views/users/superadmin-docs-p1.js?v=20261006_mod"></script>
-  <script src="/js/views/users/superadmin-docs-p2.js?v=20261012_swlogout"></script>
-  <script src="/js/core/06-data-loader.js?v=20261006_mod"></script>
-  <script src="/js/core/07-router-nav.js?v=20261006_mod"></script>
-  <script src="/js/core/08-router-routes.js?v=20261007_v7"></script>
-  <script src="/js/views/dashboard/dashboard-hubs.js?v=20261013_crumb"></script>
-  <script src="/js/views/dashboard/dashboard-analytics.js?v=20261007_v7"></script>
-  <script src="/js/views/dashboard/dashboard-divisions.js?v=20261006_mod"></script>
-  <script src="/js/views/dashboard/dashboard-orgchart.js?v=20261006_mod"></script>
-  <script src="/js/views/accreditation/measures-view.js?v=20261025_v6"></script>
-  <script src="/js/views/accreditation/learning-view.js?v=20261031_learn2"></script>
-  <script src="/js/views/accreditation/evidence-corrective.js?v=20261006_mod"></script>
-  <script src="/js/views/collaboration/search-calendar.js?v=20261006_mod"></script>
-  <script src="/js/views/collaboration/reports-kartabl.js?v=20261006_mod"></script>
-  <script src="/js/views/collaboration/dana-messages.js?v=20261006_mod"></script>
-  <script src="/js/views/collaboration/committees-view.js?v=20261006_mod"></script>
-  <script src="/js/views/collaboration/directives-view.js?v=20261011_dir"></script>
-  <script src="/js/views/documents/controlled-docs.js?v=20261006_mod"></script>
-  <script src="/js/views/documents/bulk-upload.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/fmea-errors.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/certifications-audits.js?v=20261006_mod"></script>
-  <script src="/js/views/documents/processes-flowchart.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/walkarounds-library.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/checklists-bank.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/checklists-submissions.js?v=20261006_mod"></script>
-  <script src="/js/views/users/users-management.js?v=20261006_mod"></script>
-  <script src="/js/views/users/activities-formbuilder.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/improvement-programs.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/training-needs.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/bsc-view.js?v=20261006_mod"></script>
-  <script src="/js/views/clinical/patient-followup.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/indicators-compare.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/indicators-reports.js?v=20261006_mod"></script>
-  <script src="/js/views/quality/indicator-slides-view.js?v=20261016_labels"></script>
-  <script src="/js/views/users/org-structure.js?v=20261006_mod"></script>
-  <script src="/js/views/clinical/head-nurse-dashboard.js?v=20261006_mod"></script>
-<script src="/js/palette.js?v=20260923"></script>
-<script src="/js/bg-theme.js?v=20260914_fix"></script>
-  <script src="/js/ui-polish.js?v=20260929d"></script>
-  <script src="/js/rbac-guard.js?v=20261006"></script>
-  <script src="/js/enterprise-form-engine.js?v=20261006"></script>
-  <script src="/js/enterprise-assistant-panel.js?v=20261016_gold"></script>
-<script src="/js/app-nav.js?v=20261012_appshell2"></script>
-<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js?v=36').catch(() => {}); }); }</script>
-<script src="/js/views/users/admin-form-builder.js?v=1"></script>
+<script src="/synapse/js/icons.js?v=20260910a"></script>
+<script src="/synapse/js/rich-editor.js?v=20260910a"></script>
+<script src="/synapse/js/super-docs.js?v=20261025_v6"></script>
+<script src="/synapse/js/super-devchat.js?v=20260910a"></script>
+<script src="/synapse/js/shift-schedule.js?v=20260910a"></script>
+<script src="/synapse/js/shift-attendance.js?v=20260910a"></script>
+<script src="/synapse/js/facility-assets.js?v=20260910a"></script>
+<script src="/synapse/js/resource-page.js?v=20260910a"></script>
+<script src="/synapse/js/pharmacy.js?v=20260910a"></script>
+<script src="/synapse/js/disaster.js?v=20260910a"></script>
+<script src="/synapse/js/infection.js?v=20260910a"></script>
+<script src="/synapse/js/occupational-health.js?v=20260910a"></script>
+<script src="/synapse/js/hr-development.js?v=20260910a"></script>
+<script src="/synapse/js/vendors.js?v=20260910a"></script>
+<script src="/synapse/js/nursing-supervision.js?v=20260910a"></script>
+<script src="/synapse/js/finance.js?v=20260910a"></script>
+<script src="/synapse/js/patient-focus.js?v=20260910a"></script>
+<script src="/synapse/js/education.js?v=20260910a"></script>
+<script src="/synapse/js/blood.js?v=20260910a"></script>
+<script src="/synapse/js/lab.js?v=20260910a"></script>
+<script src="/synapse/js/imaging.js?v=20260910a"></script>
+<script src="/synapse/js/vendor/gsap.min.js?v=20260910a"></script>
+<script src="/synapse/js/gsap-anim.js?v=20260910a"></script>
+<script src="/synapse/js/flowchart.js?v=20260910a"></script>
+<script src="/synapse/js/crm.js?v=20260914_fix"></script>
+<script src="/synapse/js/clinical-safety.js?v=20260914_fix"></script>
+<script src="/synapse/js/api.js?v=20261007_v4"></script>
+<script src="/synapse/js/accreditation-suite.js?v=20260916"></script>
+<script src="/synapse/js/accreditation-standards-registry.js?v=20261031_v2"></script>
+<script src="/synapse/js/accreditation-measures-registry.js?v=20261031_v2"></script>
+<script src="/synapse/js/clinical-hubs.js?v=20260917"></script>
+<script src="/synapse/js/hassan-hubs.js?v=20261025_v6"></script>
+<script src="/synapse/js/md-modules.js?v=20260926"></script>
+<script src="/synapse/js/buttons-system.js?v=20260926"></script>
+  <script src="/synapse/js/core/01-roles-permissions.js?v=20261007_unified_chat"></script>
+  <script src="/synapse/js/core/02-visual-theme.js?v=20261006_mod"></script>
+  <script src="/synapse/js/core/03-datetime-timezone.js?v=20261007_unified_chat"></script>
+  <script src="/synapse/js/core/04-floating-assistant.js?v=20261007_unified_chat"></script>
+  <script src="/synapse/js/core/05-boot-auth.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/dashboard/catalog-part1.js?v=20261025_v6"></script>
+  <script src="/synapse/js/views/dashboard/catalog-part2.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/dashboard/catalog-part3.js?v=20261025_v6b"></script>
+  <script src="/synapse/js/views/dashboard/catalog-part4.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/users/superadmin-docs-p1.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/users/superadmin-docs-p2.js?v=20261012_swlogout"></script>
+  <script src="/synapse/js/core/06-data-loader.js?v=20261006_mod"></script>
+  <script src="/synapse/js/core/07-router-nav.js?v=20261006_mod"></script>
+  <script src="/synapse/js/core/08-router-routes.js?v=20261007_v7"></script>
+  <script src="/synapse/js/views/dashboard/dashboard-hubs.js?v=20261013_crumb"></script>
+  <script src="/synapse/js/views/dashboard/dashboard-analytics.js?v=20261007_v7"></script>
+<script src="/synapse/js/gen6-executive.js?v=20261127"></script>
+  <script src="/synapse/js/views/dashboard/dashboard-divisions.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/dashboard/dashboard-orgchart.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/accreditation/measures-view.js?v=20261025_v6"></script>
+  <script src="/synapse/js/views/accreditation/learning-view.js?v=20261031_learn2"></script>
+  <script src="/synapse/js/views/accreditation/evidence-corrective.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/collaboration/search-calendar.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/collaboration/reports-kartabl.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/collaboration/dana-messages.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/collaboration/committees-view.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/collaboration/directives-view.js?v=20261011_dir"></script>
+  <script src="/synapse/js/views/documents/controlled-docs.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/documents/bulk-upload.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/fmea-errors.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/certifications-audits.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/documents/processes-flowchart.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/walkarounds-library.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/checklists-bank.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/checklists-submissions.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/users/users-management.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/users/activities-formbuilder.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/improvement-programs.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/training-needs.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/bsc-view.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/clinical/patient-followup.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/indicators-compare.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/indicators-reports.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/quality/indicator-slides-view.js?v=20261016_labels"></script>
+  <script src="/synapse/js/views/users/org-structure.js?v=20261006_mod"></script>
+  <script src="/synapse/js/views/clinical/head-nurse-dashboard.js?v=20261006_mod"></script>
+<script src="/synapse/js/palette.js?v=20260923"></script>
+<script src="/synapse/js/bg-theme.js?v=20260914_fix"></script>
+  <script src="/synapse/js/ui-polish.js?v=20260929d"></script>
+  <script src="/synapse/js/rbac-guard.js?v=20261006"></script>
+  <script src="/synapse/js/enterprise-form-engine.js?v=20261006"></script>
+  <script src="/synapse/js/enterprise-assistant-panel.js?v=20261016_gold"></script>
+<script src="/synapse/js/app-nav.js?v=20261012_appshell2"></script>
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', () => { navigator.serviceWorker.register('/synapse/sw.js?v=36').catch(() => {}); }); }</script>
+<script src="/synapse/js/views/users/admin-form-builder.js?v=1"></script>
 </body>
 </html>

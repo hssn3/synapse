@@ -1,9 +1,9 @@
 'use strict';
 // Service Worker حداقلی PWA
 // فقط پوسته و استاتیک را کش می‌کند؛ API هرگز کش نمی‌شود.
-const CACHE = 'hosp-v36';  // با هر انتشار استاتیک bump کنید تا پوسته به‌روز شود
-const SHELL = ['/', '/index.html', '/manifest.json', '/css/app.css', '/css/ui-polish.css', '/css/mobile-system.css', '/css/mobile-stack.css', '/js/ui-polish.js'];
-const NETWORK_FIRST = [/^\/$/, /^\/index\.html$/, /^\/catalog\.html$/];
+const CACHE = 'hosp-v38-clinical';  // با هر انتشار استاتیک bump کنید تا پوسته به‌روز شود
+const SHELL = ['/synapse/', '/synapse/index.html', '/synapse/manifest.json', '/synapse/js/base-path.js', '/synapse/css/app.css', '/synapse/css/ui-polish.css', '/synapse/css/mobile-system.css', '/synapse/css/mobile-stack.css', '/synapse/js/ui-polish.js'];
+const NETWORK_FIRST = [/^\/synapse\/?$/, /^\/synapse\/index\.html$/, /^\/synapse\/catalog\.html$/, /^\/$/, /^\/index\.html$/, /^\/catalog\.html$/];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -34,7 +34,7 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (url.pathname.startsWith('/api/')) return; // API همیشه شبکه
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/synapse/api/')) return; // API همیشه شبکه
 
   // پوسته: Network-First با کش fallback
   if (NETWORK_FIRST.some((rx) => rx.test(url.pathname))) {

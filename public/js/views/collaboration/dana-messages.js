@@ -99,7 +99,7 @@ async function savePeriod(){
 // ---- امضای الکترونیکی ----
 // نمونه‌ی امضا یا برای یک همکار مشخص است یا «نمونه‌ی فعال بیمارستان» (برای کسانی که امضای شخصی ندارند).
 function sigImgTag(fileName, h){
-  return `<img src="/api/signatures/image/${encodeURIComponent(fileName)}" alt="امضا"
+  return `<img src="/synapse/api/signatures/image/${encodeURIComponent(fileName)}" alt="امضا"
     style="height:${h||34}px;max-width:150px;object-fit:contain;background:#fff;border-radius:4px;padding:2px">`;
 }
 function signaturePanelHtml(sig, col){

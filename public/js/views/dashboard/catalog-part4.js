@@ -284,7 +284,7 @@ function renderSuperHospitalsTab(){
         <div class="sub">کل دیتابیس پلتفرم (همه‌ی بیمارستان‌ها) — عملیاتی پرریسک، با دقت استفاده شود.</div></div></div>
       <div class="pbody">
         <div style="margin-bottom:18px">
-          <a class="btn btn-g btn-sm" href="/api/super/backup/download" target="_blank" rel="noopener">دانلود بکاپ</a>
+          <a class="btn btn-g btn-sm" href="/synapse/api/super/backup/download" target="_blank" rel="noopener">دانلود بکاپ</a>
           <span class="sub" style="display:block;margin-top:6px">یک اسنپ‌شات سازگار و کامل از فایل دیتابیس فعلی دانلود می‌شود.</span>
         </div>
         <div style="border-top:1px solid var(--bd);padding-top:16px">

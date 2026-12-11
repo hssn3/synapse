@@ -8,7 +8,7 @@
    ۳) حرکت مهارشده: ریویل اسکرول، درخشش دنبال‌کنندهٔ نشانگر و تیلت ۲ درجه
    هر حرکت با prefers-reduced-motion خاموش می‌شود.
    ===================================================================== */
-@font-face{font-family:'Vazirmatn';src:url('/fonts/Vazirmatn-Variable.woff2') format('woff2-variations'),url('/fonts/Vazirmatn-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Vazirmatn';src:url('../fonts/Vazirmatn-Variable.woff2') format('woff2-variations'),url('../fonts/Vazirmatn-Variable.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
 
 :root{
   --bg:#060A11; --bg2:#0A111B; --panel:#0E1724; --panel2:#132032;

@@ -358,7 +358,7 @@ async function loadSuperHospitals(){
     $('hospList').innerHTML=`<div class="hgrid">${hospitals.map(h=>`
       <button type="button" class="hcard" onclick="superOpenHospital('${h.id}')">
         <div class="hcard-top">
-          ${h.logo_url?`<img class="hcard-logo" src="/api/super/hospitals/${h.id}/logo?t=${Date.now()}" alt="" onerror="this.remove()">`
+          ${h.logo_url?`<img class="hcard-logo" src="/synapse/api/super/hospitals/${h.id}/logo?t=${Date.now()}" alt="" onerror="this.remove()">`
                       :'<span class="hcard-logo hcard-logo-ph">✦</span>'}
           <span class="hcard-name">${esc(h.name)}</span>
           ${h.is_active?'<span class="bdg b1">فعال</span>':'<span class="bdg b3">غیرفعال</span>'}
@@ -388,7 +388,7 @@ async function superOpenHospital(id){
       <div class="hdet-hd">
         <button type="button" class="btn btn-o btn-sm" onclick="superBackToHospitals()">‹ همه‌ی مراکز</button>
         <div class="hdet-title">
-          ${h.logo_url?`<img class="hcard-logo" src="/api/super/hospitals/${h.id}/logo?t=${Date.now()}" alt="" onerror="this.remove()">`
+          ${h.logo_url?`<img class="hcard-logo" src="/synapse/api/super/hospitals/${h.id}/logo?t=${Date.now()}" alt="" onerror="this.remove()">`
                       :'<span class="hcard-logo hcard-logo-ph">✦</span>'}
           <span id="hname_${h.id}">${esc(h.name)}</span>
           <a href="javascript:void(0)" title="ویرایش نام" onclick="superEditName('${h.id}')" style="color:var(--gdl)">✎</a>
@@ -408,7 +408,7 @@ async function superOpenHospital(id){
         <button class="btn btn-o btn-sm" onclick="superAssistantForm('${h.id}','${nameJs}')">تنظیمات دستیار «دانا»</button>
         <button class="btn btn-o btn-sm" onclick="superAssistantLog('${h.id}','${nameJs}')">لاگ گفت‌وگوهای «دانا»</button>
         <button class="btn btn-o btn-sm" onclick="superPickLogo('${h.id}')">${h.logo_url?'تعویض لوگو':'بارگذاری لوگو'}</button>
-        <a class="btn btn-o btn-sm" href="/public/services/${h.id}" target="_blank" rel="noopener"
+        <a class="btn btn-o btn-sm" href="/synapse/public/services/${h.id}" target="_blank" rel="noopener"
            title="نشانی قابل اشتراک‌گذاری/QR فرم‌های همگانی این مرکز">درگاه همگانی ↗</a>
       </div>
       <div id="superSub" style="margin-top:16px"></div>

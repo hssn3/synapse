@@ -3,7 +3,7 @@
    دو چشمی باز و یکنواخت، و بازه‌ی وزن ۱۰۰..۹۰۰ در یک فایل متغیر.
    قبلاً --sf روی 'Noto Serif' بود که هیچ گلیف فارسی ندارد؛ یعنی همه‌ی
    تیترهای فارسی در عمل به تاهوما/فونت سیستم می‌افتادند. */
-@font-face{font-family:'Vazirmatn';src:url('/fonts/Vazirmatn-Variable.woff2') format('woff2-variations'),url('/fonts/Vazirmatn-Variable.woff2') format('woff2');
+@font-face{font-family:'Vazirmatn';src:url('../fonts/Vazirmatn-Variable.woff2') format('woff2-variations'),url('../fonts/Vazirmatn-Variable.woff2') format('woff2');
 font-weight:100 900;font-style:normal;font-display:swap}
 
 :root{

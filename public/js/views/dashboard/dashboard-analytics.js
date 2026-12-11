@@ -302,6 +302,7 @@ function renderAccHub(){
   `;
 
   // بارگذاری داده‌های موتور تصمیم‌گیرنده
+  if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
   loadAccDecisionEngine();
 
   // شمارش واقعی خطاهای باز برای بج (در صورت داشتن مجوز)

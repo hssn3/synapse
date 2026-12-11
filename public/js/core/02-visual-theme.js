@@ -291,7 +291,7 @@ function docLetterhead(subtitle){
   // (hospital_has_logo در /me و /session). قبلاً این تصویر بی‌قید درخواست می‌شد و برای
   // بیمارستانِ بدونِ‌لوگو هر صفحه‌ی چاپی یک ۴۰۴ در کنسول مرورگر می‌گذاشت؛ رویه‌ی فعلی
   // (نبودِ تصویر = حالتی که onerror با remove() می‌ساخت) عیناً حفظ می‌شود.
-  const logo = (S.user && S.user.hospital_has_logo) ? '<img src="/api/hospital/logo" alt="" onerror="this.remove()">' : '';
+  const logo = (S.user && S.user.hospital_has_logo) ? '<img src="/synapse/api/hospital/logo" alt="" onerror="this.remove()">' : '';
   return `<div class="docletterhead">
     ${logo}
     <div><b>${esc((S.user&&S.user.hospital_name)||'')}</b>

@@ -1,10 +1,14 @@
+node_modules
 node_modules/
+tmp/
 .env
 *.sqlite
 *.sqlite3
 *.db
 *.db-shm
 *.db-wal
+*.bak
+*.bak_*
 backups/
 uploads/
 
