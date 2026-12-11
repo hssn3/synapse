@@ -118,6 +118,11 @@ const API = {
   kpiCommitteeBridge() { return this.get(this.wy('/accreditation/kpi-committee-bridge')); },
   serviceProfile() { return this.get(this.wy('/accreditation/service-profile')); },
   saveServiceProfile(services) { return this.put(this.wy('/accreditation/service-profile'), { services: services || {} }); },
+  auditDayPackageUrl(mode) {
+    const q = mode ? ('?mode=' + encodeURIComponent(mode)) : '';
+    const rel = '/api' + this.wy('/export/audit-day-package.xlsx' + q);
+    return typeof window.__synUrl === 'function' ? window.__synUrl(rel) : rel;
+  },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,

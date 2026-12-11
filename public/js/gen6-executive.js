@@ -174,6 +174,7 @@
             '<button type="button" class="gen6-tool-btn" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="downloadGen6AuditPackage(this)">📦 اکسل روز ممیزی</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
           '</div>' +
         '</div>' +
@@ -1048,6 +1049,27 @@
         showMsg(scope === 'general' ? 'بیمارستان عمومی فعال شد (۱۷ سنجه روان‌پزشکی غیرقابل ارزیابی)' : 'بیمارستان روان‌پزشکی فعال شد (هر ۳۹۵ سنجه فعال)');
       }
     } catch (e) { showMsg(e.message || 'تغییر نوع بیمارستان نیاز به مجوز مدیریت دارد', true); }
+  };
+
+  window.downloadGen6AuditPackage = function (btnEl) {
+    try {
+      var url = API.auditDayPackageUrl(_scoreMode);
+      if (btnEl) {
+        var orig = btnEl.textContent;
+        btnEl.disabled = true;
+        btnEl.textContent = 'در حال تولید اکسل…';
+        setTimeout(function () { btnEl.disabled = false; btnEl.textContent = orig; }, 3500);
+      }
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'audit-day-package-gen6.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { a.remove(); }, 500);
+      showMsg('بسته جامع ۷ شیت اکسل روز ممیزی در حال دانلود است');
+    } catch (e) {
+      showMsg(e.message || 'خطا در دانلود بسته روز ممیزی', true);
+    }
   };
 
   window.printGen6BoardReport = function () {

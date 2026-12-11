@@ -65,7 +65,47 @@ app.get('/sw.js', (req, res) => {
   res.type('application/javascript');
   res.sendFile(path.join(__dirname, '../public/sw.js'));
 });
-app.use(express.static(path.join(__dirname, '../public')));
+
+// Phase 9: ساخت و همگام‌سازی خودکار باندل‌های CSS/JS (تبدیل ۱۱۱ درخواست به ۳ فایل فشرده)
+const frontendBundler = require('./services/frontend-bundler');
+let bundleManifest = null;
+try {
+  bundleManifest = frontendBundler.ensureBundles();
+} catch (err) {
+  console.error('[Bundler] ❌ خطا در ساخت باندل فرانت‌اند:', err && err.message ? err.message : err);
+}
+
+const INDEX_HTML_PATH = path.join(__dirname, '../public/index.html');
+function sendBundledIndex(req, res) {
+  try {
+    const m = bundleManifest || frontendBundler.getManifest();
+    let html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+    html = html
+      .replace(/__CSS_HASH__/g, (m && m.hashes && m.hashes.css) || 'p9')
+      .replace(/__MOD_HASH__/g, (m && m.hashes && m.hashes.modules) || 'p9')
+      .replace(/__APP_HASH__/g, (m && m.hashes && m.hashes.app) || 'p9');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
+    res.type('text/html; charset=utf-8').send(html);
+  } catch (err) {
+    res.sendFile(INDEX_HTML_PATH);
+  }
+}
+
+app.get(['/', '/index.html'], sendBundledIndex);
+
+app.use(express.static(path.join(__dirname, '../public'), {
+  etag: true,
+  lastModified: true,
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html') || filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (/[\\/](dist|fonts|img|bg)[\\/]/.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  },
+}));
 
 const uploadDir = path.resolve(config.upload.dir);
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
@@ -214,7 +254,7 @@ app.get('*', (req, res, next) => {
   if (STATIC_ASSET_EXT.test(req.path)) {
     return res.status(404).type('text/plain; charset=utf-8').send('یافت نشد');
   }
-  res.sendFile(path.join(__dirname, '../public/index.html'));
+  sendBundledIndex(req, res);
 });
 
 app.use((req, res) => res.status(404).json({ error: 'یافت نشد' }));

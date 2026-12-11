@@ -2,7 +2,7 @@
   var BASE = '/synapse';
   window.__SYNAPSE_BASE__ = BASE;
 
-  var APP_ROOT_RE = /^\/(api|img|bg|fonts|css|js|public|accreditation|uploads|admin313|healthz|catalog\.html|index\.html|sw\.js|manifest\.json|apple-touch-icon\.png)(?:[/?#]|$)/;
+  var APP_ROOT_RE = /^\/(api|img|bg|fonts|css|js|dist|public|accreditation|uploads|admin313|healthz|catalog\.html|index\.html|sw\.js|manifest\.json|apple-touch-icon\.png)(?:[/?#]|$)/;
 
   function withBase(url) {
     if (typeof url !== 'string' || !url) return url;

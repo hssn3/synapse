@@ -5,6 +5,7 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
+    "build:frontend": "node scripts/build-bundles.js --force",
     "serve:live": "node scripts/boot.js",
     "dev": "nodemon src/app.js",
     "migrate": "node database/migrate.js",
@@ -66,7 +67,8 @@
     "assistant:key": "node database/seed-assistant-key.js",
     "seed-form-acl": "node database/seed-form-permissions.js",
     "test:rbac-matrix": "node --test tests/rbac-endpoint-matrix.test.js",
-    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js"
+    "test:gen6": "node --test tests/gen6-phases.test.js",
+    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js tests/gen6-phases.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.122.0",
