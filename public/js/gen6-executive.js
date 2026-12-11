@@ -170,6 +170,8 @@
             '</div>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6KpiCommModal(\'kpi\')">📈 شاخص‌ها و کمیته‌ها</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
@@ -455,6 +457,175 @@
           '<div class="gen6-items-list" style="max-height:190px;overflow-y:auto">' + discRows + '</div>' +
           '<div class="gen6-sim-h">📎 سنجه‌های ایمنی بیمار با ادعای «انطباق کامل» بدون فایل مدرک شاهد (اولویت بارگذاری):</div>' +
           '<div class="gen6-items-list" style="max-height:220px;overflow-y:auto">' + evRows + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ===== مودال پل شاخص‌های عملکردی (KPI) و کمیته‌های بیمارستانی (Phase 8) ===== */
+  var _kpiCommState = { tab: 'kpi', data: null };
+
+  window.openGen6KpiCommModal = async function (tab) {
+    _kpiCommState.tab = tab || _kpiCommState.tab || 'kpi';
+    var modal = ensureModal('gen6KpiCommModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>📈 در حال تحلیل شاخص‌های عملکردی و وضعیت کمیته‌ها…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      _kpiCommState.data = await API.kpiCommitteeBridge();
+      renderKpiCommModal(modal);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت گزارش شاخص‌ها و کمیته‌ها', true);
+    }
+  };
+
+  window.switchKpiCommTab = function (tab) {
+    _kpiCommState.tab = tab;
+    var modal = document.getElementById('gen6KpiCommModal');
+    if (modal) renderKpiCommModal(modal);
+  };
+
+  function renderKpiCommModal(modal) {
+    var d = _kpiCommState.data || {};
+    var ks = d.kpi_summary || {};
+    var cs = d.committee_summary || {};
+    var tab = _kpiCommState.tab || 'kpi';
+    var bodyHtml = '';
+
+    if (tab === 'kpi') {
+      var offRows = (d.off_target_kpis || []).slice(0, 50).map(function (k) {
+        var secCode = String(k.axis_code || '').split('-')[0];
+        return '<div class="gen6-item-row">' +
+          '<div class="gen6-item-main">' +
+            '<b><span class="gen6-axis-code">' + escHtml(k.axis_code) + '</span> ' + escHtml(k.title) + '</b>' +
+            '<div class="gen6-item-meta">' +
+              '<span class="gen6-tag ' + (k.status === 'critical' ? 'crit' : 'warn') + '">' + (k.status === 'critical' ? 'انحراف بحرانی' : 'نیازمند پایش') + '</span>' +
+              (k.safety_related ? '<span class="gen6-tag crit">★ مرتبط با ایمنی</span>' : '') +
+              '<span>مقدار فعلی: <b>' + faNum(k.latest_value) + ' ' + escHtml(k.unit) + '</b></span>' +
+              '<span>حد هدف: <b>' + faNum(k.target_value) + '</b> (' + escHtml(k.desirability) + ')</span>' +
+              (k.latest_period ? ('<span>دوره: ' + escHtml(k.latest_period) + '</span>') : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="document.getElementById(\'gen6KpiCommModal\').remove(); openSection(\'' + escHtml(secCode) + '\')">محور ◀</button></div>' +
+        '</div>';
+      }).join('');
+
+      bodyHtml =
+        '<div class="gen6-summary-bar">' +
+          'کل شاخص‌های فعال: <b>' + faNum(ks.total_active || 0) + '</b> · ' +
+          'در محدوده هدف: <b style="color:#059669">' + faNum(ks.on_target || 0) + ' (' + faNum(ks.compliance_pct || 0) + '٪)</b> · ' +
+          'انحراف بحرانی: <b style="color:#dc2626">' + faNum(ks.critical || 0) + '</b> · ' +
+          'نیازمند پایش: <b style="color:#d97706">' + faNum(ks.warning || 0) + '</b>' +
+        '</div>' +
+        '<div class="gen6-sim-h">🚨 شاخص‌های خارج از حد هدف متصل به محورهای نسل ششم (اولویت با شاخص‌های ایمنی):</div>' +
+        '<div class="gen6-items-list" style="max-height:360px;overflow-y:auto">' + (offRows || '<div class="gen6-empty">تمام شاخص‌های عملکردی در محدوده هدف قرار دارند.</div>') + '</div>';
+    } else {
+      var cRows = (d.committees || []).map(function (c) {
+        var bCls = c.cadence_status === 'compliant' ? 'ok' : (c.cadence_status === 'overdue' ? 'warn' : 'crit');
+        var bLbl = c.cadence_status === 'compliant' ? 'منظم' : (c.cadence_status === 'overdue' ? ('تاخیر (' + faNum(c.days_since_last) + ' روز)') : 'بدون صورت‌جلسه');
+        return '<div class="gen6-item-row">' +
+          '<div class="gen6-item-main">' +
+            '<b>' + escHtml(c.name) + '</b>' +
+            '<div class="gen6-item-meta">' +
+              '<span class="gen6-tag ' + bCls + '">' + bLbl + '</span>' +
+              '<span>تواتر: ' + escHtml(c.meeting_frequency) + '</span>' +
+              '<span>صورت‌جلسات: <b>' + faNum(c.minutes_count) + '</b></span>' +
+              '<span>محور: <b>' + escHtml((c.linked_axes || []).join('، ')) + '</b></span>' +
+              (c.overdue_decisions > 0 ? ('<span class="gen6-tag crit">' + faNum(c.overdue_decisions) + ' مصوبه معوق</span>') : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="document.getElementById(\'gen6KpiCommModal\').remove(); if(typeof go===\'function\') go(\'committees\')">کمیته‌ها ◀</button></div>' +
+        '</div>';
+      }).join('');
+
+      bodyHtml =
+        '<div class="gen6-summary-bar">' +
+          'کل کمیته‌ها: <b>' + faNum(cs.total || 0) + '</b> · ' +
+          'منظم: <b style="color:#059669">' + faNum(cs.compliant || 0) + '</b> · ' +
+          'دارای تأخیر: <b style="color:#d97706">' + faNum(cs.overdue || 0) + '</b> · ' +
+          'بدون جلسه ثبت‌شده: <b style="color:#dc2626">' + faNum(cs.never_held || 0) + '</b> · ' +
+          'مصوبات معوق: <b style="color:#dc2626">' + faNum(cs.overdue_resolutions || 0) + '</b>' +
+        '</div>' +
+        '<div class="gen6-sim-h">🏛️ پایش نظم برگزاری ۲۴ کمیته بیمارستانی و اتصال به محورهای نسل ششم:</div>' +
+        '<div class="gen6-items-list" style="max-height:360px;overflow-y:auto">' + cRows + '</div>';
+    }
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>📈 پیوند شاخص‌های عملکردی (KPI) و کمیته‌های بیمارستانی با اعتباربخشی نسل ششم</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-tabs">' +
+          '<button type="button" class="' + (tab === 'kpi' ? 'active' : '') + '" onclick="switchKpiCommTab(\'kpi\')">📈 شاخص‌های خارج از هدف (' + faNum(ks.off_target_total || 0) + ')</button>' +
+          '<button type="button" class="' + (tab === 'committees' ? 'active' : '') + '" onclick="switchKpiCommTab(\'committees\')">🏛️ وضعیت ۲۴ کمیته و مصوبات (' + faNum((cs.overdue || 0) + (cs.never_held || 0)) + ' هشدار)</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' + bodyHtml + '</div>' +
+      '</div>';
+  }
+
+  /* ===== مودال پروفایل خدمات تخصصی بیمارستان و NA هوشمند (Phase 8) ===== */
+  var _srvProfileState = {};
+
+  window.openGen6ServiceProfileModal = async function () {
+    var modal = ensureModal('gen6SrvProfileModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🏥 در حال بارگذاری پروفایل خدمات تخصصی بیمارستان…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var prof = await API.serviceProfile();
+      _srvProfileState = {};
+      (prof.packs || []).forEach(function (p) { _srvProfileState[p.key] = !!p.enabled; });
+      renderServiceProfileModal(modal, prof);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت پروفایل خدمات', true);
+    }
+  };
+
+  window.toggleSrvPackLocal = function (key, checked) {
+    _srvProfileState[key] = !!checked;
+    var row = document.getElementById('srvpack_' + key);
+    if (row) row.classList.toggle('checked', !!checked);
+  };
+
+  window.saveGen6ServiceProfile = async function (btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'در حال اعمال و بازمحاسبه نمره…'; }
+    try {
+      var res = await API.saveServiceProfile(_srvProfileState);
+      refreshFromResponse(res);
+      if (typeof loadStatuses === 'function') { try { await loadStatuses(); } catch (e) {} }
+      showMsg('پروفایل خدمات ذخیره شد · ' + faNum((res && res.marked_na) || 0) + ' سنجه غیرقابل ارزیابی و ' + faNum((res && res.restored_active) || 0) + ' سنجه فعال شد');
+      var modal = document.getElementById('gen6SrvProfileModal');
+      if (modal) modal.remove();
+    } catch (e) {
+      showMsg(e.message || 'ذخیره پروفایل خدمات نیاز به مجوز مدیریت دارد', true);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '💾 اعمال پروفایل و بازمحاسبه نمره نسل ششم'; }
+    }
+  };
+
+  function renderServiceProfileModal(modal, prof) {
+    var packs = prof.packs || [];
+    var rows = packs.map(function (p) {
+      var on = !!_srvProfileState[p.key];
+      return '<label id="srvpack_' + escHtml(p.key) + '" class="gen6-sim-row' + (on ? ' checked' : '') + '">' +
+        '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="toggleSrvPackLocal(\'' + escHtml(p.key) + '\', this.checked)" />' +
+        '<span class="gen6-axis-code">' + escHtml(p.axis) + '</span>' +
+        '<span class="gen6-sim-stmt"><b>' + escHtml(p.title) + '</b><br><small style="color:var(--td)">در صورت غیرفعال بودن: ' + escHtml(p.na_reason) + '</small></span>' +
+        '<span class="gen6-tag ' + (on ? 'ok' : 'warn') + '">' + faNum(p.measures_count) + ' سنجه</span>' +
+      '</label>';
+    }).join('');
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>🏥 پروفایل خدمات تخصصی بیمارستان (مدیریت هوشمند غیرقابل ارزیابی / NA)</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' +
+          '<div class="gen6-summary-bar">' +
+            'تیکِ خدماتی که <b>در بیمارستان شما ارائه نمی‌شود</b> را بردارید تا سنجه‌های متناظر آن‌ها به‌صورت خودکار با دلیل رسمی قابل ممیزی در وضعیت «غیرقابل ارزیابی» قرار گرفته و از مخرج امتیاز نسل ششم خارج شوند.' +
+          '</div>' +
+          '<div class="gen6-sim-list" style="max-height:360px">' + rows + '</div>' +
+          '<div style="display:flex;justify-content:flex-end;gap:8px;padding-top:6px">' +
+            '<button type="button" class="gen6-primary-btn" onclick="saveGen6ServiceProfile(this)">💾 اعمال پروفایل و بازمحاسبه نمره نسل ششم</button>' +
+          '</div>' +
         '</div>' +
       '</div>';
   }

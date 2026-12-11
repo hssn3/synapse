@@ -7,4 +7,5 @@ router.use(require('./overrides.routes'));
 router.use(require('./timeline.routes'));
 router.use(require('./gap-analysis.routes'));
 router.use(require('./safety-signals.routes'));
+router.use(require('./kpi-committee-profile.routes'));
 module.exports = router;

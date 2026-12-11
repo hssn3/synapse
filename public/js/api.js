@@ -115,6 +115,9 @@ const API = {
   sopReviewHealth() { return this.get('/accreditation/sop-review-health'); },
   renewSopReview(docId, body) { return this.post('/accreditation/sop-review-health/renew/' + encodeURIComponent(docId), body || {}); },
   scheduleMissingSops() { return this.post('/accreditation/sop-review-health/schedule-missing', {}); },
+  kpiCommitteeBridge() { return this.get(this.wy('/accreditation/kpi-committee-bridge')); },
+  serviceProfile() { return this.get(this.wy('/accreditation/service-profile')); },
+  saveServiceProfile(services) { return this.put(this.wy('/accreditation/service-profile'), { services: services || {} }); },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,

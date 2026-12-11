@@ -156,6 +156,7 @@ const BOOT_STEPS = [
   { name: '135_seed_gen6_governance', load: () => require('./seed-gen6-governance').runMigration },
   { name: '136_seed_measure_steps_progress', load: () => require('./seed-measure-steps-progress').runMigration },
   { name: '137_seed_redistribute_roles_v6', load: () => require('./seed-redistribute-roles-v6').runMigration },
+  { name: '138_seed_phase8_psych_and_kpis', load: () => require('./seed-phase8-psych-and-kpis').runMigration },
 ];
 
 function ensureMigrationsTable() {
