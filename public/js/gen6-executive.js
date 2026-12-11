@@ -169,6 +169,7 @@
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
             '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
           '</div>' +
@@ -445,6 +446,148 @@
           '<div class="gen6-items-list" style="max-height:190px;overflow-y:auto">' + discRows + '</div>' +
           '<div class="gen6-sim-h">📎 سنجه‌های ایمنی بیمار با ادعای «انطباق کامل» بدون فایل مدرک شاهد (اولویت بارگذاری):</div>' +
           '<div class="gen6-items-list" style="max-height:220px;overflow-y:auto">' + evRows + '</div>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ===== مودال تحلیل شکاف وزنی نسل ششم و تبدیل خودکار به CAPA (Phase 6) ===== */
+  var _gapModalData = null;
+  var _gapFilter = 'all';
+
+  window.openGen6GapCapaModal = async function (filter) {
+    if (filter) _gapFilter = filter;
+    var modal = ensureModal('gen6GapModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🎯 در حال تحلیل شکاف ۳۹۵ سنجه و پوشش CAPA…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var d = await API.gapAnalysisReport(_scoreMode);
+      _gapModalData = d;
+      renderGapCapaModal(modal, d);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت تحلیل شکاف', true);
+    }
+  };
+
+  window.setGapModalFilter = function (f) {
+    _gapFilter = f || 'all';
+    var modal = document.getElementById('gen6GapModal');
+    if (modal && _gapModalData) renderGapCapaModal(modal, _gapModalData);
+  };
+
+  window.createSingleGapCapa = async function (measureId, btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'در حال ثبت…'; }
+    try {
+      var res = await API.gapAnalysisCreateCapa({ mode: 'selected', measure_ids: [measureId], skip_existing_open: true });
+      if (res && res.created_count > 0) {
+        showMsg('اقدام اصلاحی (CAPA) با تعیین خودکار مسئول و مهلت ثبت شد');
+        window.loadGen6ExecutivePanel(_scoreMode);
+        window.openGen6GapCapaModal(_gapFilter);
+      } else {
+        showMsg('برای این سنجه از قبل اقدام اصلاحی باز وجود دارد');
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '✓ CAPA باز'; }
+      }
+    } catch (e) {
+      showMsg(e.message || 'خطا در ثبت اقدام اصلاحی', true);
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '+ ساخت CAPA'; }
+    }
+  };
+
+  window.createBatchGapCapa = async function (mode, btnEl) {
+    if (btnEl) { btnEl.disabled = true; }
+    try {
+      var res = await API.gapAnalysisCreateCapa({ mode: mode, limit: 25, skip_existing_open: true });
+      var c = (res && res.created_count) || 0;
+      var sk = (res && res.skipped_existing) || 0;
+      showMsg(c > 0
+        ? (faNum(c) + ' اقدام اصلاحی (CAPA) جدید ایجاد شد' + (sk ? (' · ' + faNum(sk) + ' مورد از قبل باز بود') : ''))
+        : 'همه شکاف‌های این دسته از قبل اقدام اصلاحی باز دارند');
+      window.loadGen6ExecutivePanel(_scoreMode);
+      window.openGen6GapCapaModal(_gapFilter);
+    } catch (e) {
+      showMsg(e.message || 'خطا در ایجاد گروهی CAPA', true);
+      if (btnEl) btnEl.disabled = false;
+    }
+  };
+
+  window.saveGapSnapshot = async function (btnEl) {
+    if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'در حال ذخیره…'; }
+    try {
+      var res = await API.gapAnalysisSave();
+      showMsg('گزارش ممیزی تحلیل شکاف ذخیره شد (آمادگی وزنی: ' + faNum(res.readiness_rate) + '٪)');
+    } catch (e) {
+      showMsg(e.message || 'خطا در ذخیره گزارش', true);
+    } finally {
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '💾 ذخیره گزارش ممیزی'; }
+    }
+  };
+
+  function renderGapCapaModal(modal, d) {
+    var st = d.summary || {};
+    var allGaps = d.gaps || d.priority_gaps || [];
+    var recs = d.recommendations || [];
+    var filtered = allGaps.filter(function (g) {
+      if (_gapFilter === 'safety') return g.is_patient_safety;
+      if (_gapFilter === 'blocking') return g.in_blocking_axis;
+      if (_gapFilter === 'no_capa') return !g.has_open_capa;
+      return true;
+    });
+    var stFa = { non_compliant: 'عدم انطباق', partial: 'انطباق نسبی', not_reviewed: 'بررسی‌نشده' };
+    var roleFaMap = (typeof ROLE_FA === 'object' && ROLE_FA) ? ROLE_FA : {};
+
+    var recHtml = recs.map(function (r) {
+      var cls = r.priority === 'critical' ? 'crit' : (r.priority === 'high' ? 'warn' : 'ok');
+      return '<div style="display:flex;align-items:center;gap:8px;font-size:12px"><span class="gen6-tag ' + cls + '">' + (r.priority === 'critical' ? 'بحرانی' : (r.priority === 'high' ? 'مهم' : 'توصیه')) + '</span><span>' + escHtml(r.message) + '</span></div>';
+    }).join('');
+
+    var rowsHtml = filtered.slice(0, 60).map(function (g) {
+      var rLabel = roleFaMap[g.responsible_role] || g.responsible_role || '—';
+      var actionBtn = g.has_open_capa
+        ? '<span class="gen6-tag ok">✓ CAPA فعال (' + faNum(g.open_capa_count) + ')</span>'
+        : '<button type="button" class="gen6-mini-btn" onclick="createSingleGapCapa(\'' + escHtml(g.measure_id) + '\', this)">+ ساخت CAPA</button>';
+      return '<div class="gen6-item-row">' +
+        '<div class="gen6-item-main">' +
+          '<b><span class="gen6-axis-code">' + escHtml(g.measure_code) + '</span> ' + escHtml(g.measure_title) + '</b>' +
+          '<div class="gen6-item-meta">' +
+            '<span class="gen6-tag ' + (g.current_status === 'non_compliant' ? 'crit' : 'warn') + '">' + escHtml(stFa[g.current_status] || g.current_status) + '</span>' +
+            (g.is_patient_safety ? '<span class="gen6-tag crit">★ ایمنی بیمار</span>' : '') +
+            (g.in_blocking_axis ? '<span class="gen6-tag warn">محور مانع</span>' : '') +
+            '<span>مسئول: <b>' + escHtml(rLabel) + '</b></span>' +
+            '<span>اثر بر نمره: <b>+' + faNum(g.impact_pct) + '٪</b></span>' +
+            '<span>مهلت پیشنهادی: ' + faNum(g.recommended_due_days) + ' روز</span>' +
+          '</div>' +
+          (g.suggested_actions && g.suggested_actions.length ? ('<div class="gen6-item-sub">پیشنهاد: ' + escHtml(g.suggested_actions.slice(0, 2).join(' · ')) + '</div>') : '') +
+        '</div>' +
+        '<div class="gen6-item-acts">' + actionBtn + '</div>' +
+      '</div>';
+    }).join('');
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>🎯 تحلیل شکاف وزنی نسل ششم و ایجاد خودکار اقدام اصلاحی (CAPA)</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' +
+          '<div class="gen6-summary-bar">' +
+            'آمادگی وزنی رسمی: <b>' + faNum(st.weighted_pct || 0) + '٪</b> · ' +
+            'کل شکاف‌ها: <b>' + faNum(allGaps.length) + '</b> · ' +
+            'شکاف ایمنی بیمار (★): <b style="color:#dc2626">' + faNum(st.patient_safety_gaps || 0) + '</b> · ' +
+            'فاقد CAPA باز: <b style="color:#d97706">' + faNum(st.gaps_without_capa || 0) + '</b>' +
+          '</div>' +
+          (recHtml ? ('<div style="display:flex;flex-direction:column;gap:5px">' + recHtml + '</div>') : '') +
+          '<div class="gen6-sim-controls" style="justify-content:space-between">' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'all' ? 'border-color:#0d9488;color:#0d9488' : '') + '" onclick="setGapModalFilter(\'all\')">همه (' + faNum(allGaps.length) + ')</button>' +
+              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'safety' ? 'border-color:#dc2626;color:#dc2626' : '') + '" onclick="setGapModalFilter(\'safety\')">★ ایمنی بیمار (' + faNum(st.patient_safety_gaps || 0) + ')</button>' +
+              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'blocking' ? 'border-color:#d97706;color:#d97706' : '') + '" onclick="setGapModalFilter(\'blocking\')">محورهای مانع (' + faNum(st.blocking_axis_gaps || 0) + ')</button>' +
+              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'no_capa' ? 'border-color:#0f3b66;color:#0f3b66' : '') + '" onclick="setGapModalFilter(\'no_capa\')">فاقد CAPA (' + faNum(st.gaps_without_capa || 0) + ')</button>' +
+            '</div>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button type="button" class="gen6-primary-btn" onclick="createBatchGapCapa(\'safety_critical\', this)">⚡ ساخت CAPA برای شکاف‌های ایمنی</button>' +
+              '<button type="button" class="gen6-mini-btn" onclick="saveGapSnapshot(this)">💾 ذخیره گزارش ممیزی</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="gen6-items-list" style="max-height:330px;overflow-y:auto">' + (rowsHtml || '<div class="gen6-empty">در این فیلتر هیچ شکافی وجود ندارد.</div>') + '</div>' +
         '</div>' +
       '</div>';
   }

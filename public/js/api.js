@@ -104,6 +104,13 @@ const API = {
     return this.put('/accreditation/steps-progress/' + encodeURIComponent(measureId) + '/' + encodeURIComponent(stepIndex),
       { completed: !!completed, note: note || undefined, year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined });
   },
+  gapAnalysisReport(mode) { return this.get(this.wy('/gap-analysis/report' + (mode ? ('?mode=' + encodeURIComponent(mode)) : ''))); },
+  gapAnalysisSave() { return this.post(this.wy('/gap-analysis/save'), { year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined }); },
+  gapAnalysisHistory() { return this.get('/gap-analysis/history'); },
+  gapAnalysisCreateCapa(body) {
+    const payload = Object.assign({ year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined }, body || {});
+    return this.post('/gap-analysis/create-capa', payload);
+  },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,
