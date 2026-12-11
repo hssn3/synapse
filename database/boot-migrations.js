@@ -154,6 +154,7 @@ const BOOT_STEPS = [
   { name: '133_seed_rbac_nist_sync', load: () => require('./seed-rbac-nist-sync').runMigration },
   { name: '134_migrate_form_submission_client_token', load: () => require('./migrate-form-submission-client-token').runMigration },
   { name: '135_seed_gen6_governance', load: () => require('./seed-gen6-governance').runMigration },
+  { name: '136_seed_measure_steps_progress', load: () => require('./seed-measure-steps-progress').runMigration },
 ];
 
 function ensureMigrationsTable() {

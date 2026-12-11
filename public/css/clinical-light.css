@@ -725,6 +725,23 @@ html[data-theme="dark"] .gen6-tool-btn { color: #5eead4; background: rgba(20, 18
 .gen6-sim-row.checked { border-color: #0d9488; background: rgba(13, 148, 136, 0.07); }
 .gen6-sim-stmt { flex: 1; line-height: 1.5; }
 
+/* Phase 4: Interactive Measure Steps Checklist & Evidence Badges */
+.b-ev-ok { background: rgba(5, 150, 105, 0.14) !important; color: #059669 !important; border: 1px solid rgba(5, 150, 105, 0.35) !important; }
+.b-ev-warn { background: rgba(217, 119, 6, 0.16) !important; color: #b45309 !important; border: 1px solid rgba(217, 119, 6, 0.35) !important; }
+.b-ev-crit { background: rgba(220, 38, 38, 0.14) !important; color: #dc2626 !important; border: 1px solid rgba(220, 38, 38, 0.4) !important; font-weight: 800; }
+.b-steps-prog { background: rgba(15, 59, 102, 0.1) !important; color: #0f3b66 !important; border: 1px solid rgba(15, 59, 102, 0.25) !important; }
+html[data-theme="dark"] .b-steps-prog { background: rgba(56, 189, 248, 0.15) !important; color: #7dd3fc !important; }
+.mstep-progress-wrap { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px 0; font-size: 11.5px; color: var(--tm, #475569); }
+.mstep-bar { flex: 1; height: 7px; border-radius: 99px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+.mstep-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0d9488, #059669); transition: width 0.2s; }
+.acts-checklist { list-style: none !important; padding-right: 0 !important; }
+.acts-checklist li { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 7px; padding: 7px 10px; border-radius: 8px; margin-bottom: 6px; border: 1px solid rgba(148, 163, 184, 0.22); transition: background 0.15s; }
+.acts-checklist li.step-done { background: rgba(5, 150, 105, 0.08); border-color: rgba(5, 150, 105, 0.35); }
+.acts-checklist li.step-done .mstep-text { text-decoration: line-through; opacity: 0.78; }
+.mstep-chk { width: 16px; height: 16px; margin-top: 3px; accent-color: #059669; cursor: pointer; flex-shrink: 0; }
+.mstep-ro { font-weight: 800; color: #059669; min-width: 16px; }
+.mstep-text { flex: 1; min-width: 220px; line-height: 1.7; }
+
 @media print {
   .syn-theme-fab, .gen6-exec-actions, .gen6-gov-cta { display: none !important; }
 }

@@ -82,17 +82,24 @@
   };
 
   var _lastReport = null;
+  var _scoreMode = 'self';
   var _simState = { target_rank: 'excellent', selected: {}, extra_advantages: 0, resolve_regulatory: false, data: null };
 
-  window.loadGen6ExecutivePanel = async function () {
+  window.loadGen6ExecutivePanel = async function (mode) {
     var box = document.getElementById('gen6ExecPanel');
     if (!box) return;
+    if (mode) _scoreMode = mode;
     try {
-      var data = await API.readinessReport();
+      var data = await API.readinessReport(_scoreMode);
       if (!data || !data.scoring) { box.style.display = 'none'; return; }
       _lastReport = data;
       renderGen6Panel(box, data);
     } catch (e) { box.style.display = 'none'; }
+  };
+
+  window.switchGen6ScoreMode = function (mode) {
+    _scoreMode = ['self', 'internal', 'external'].includes(mode) ? mode : 'self';
+    window.loadGen6ExecutivePanel(_scoreMode);
   };
 
   function barClass(pct) { return pct >= 80 ? '' : (pct >= 70 ? 'warn' : 'crit'); }
@@ -141,20 +148,28 @@
 
     var advOk = (gov.advantages_approved || 0) >= 5;
     var regOk = (gov.active_regulatory_count || 0) === 0;
+    var modeLabelMap = { self: 'خودارزیابی', internal: 'ارزیابی داخلی دانشگاه', external: 'ارزیابی بیرونی وزارت' };
+    var curMode = d.score_mode || _scoreMode || 'self';
 
     box.innerHTML =
       '<div class="gen6-exec-wrap">' +
         '<div class="gen6-exec-top">' +
           '<div>' +
-            '<div class="gen6-exec-title">🏆 کارنامه اجرایی آمادگی اعتباربخشی — ویرایش ششم (' + faNum(d.year || 1405) + ')</div>' +
+            '<div class="gen6-exec-title">🏆 کارنامه اجرایی آمادگی اعتباربخشی — ویرایش ششم (' + faNum(d.year || 1405) + ') · <small style="color:#0d9488">' + escHtml(modeLabelMap[curMode] || 'خودارزیابی') + '</small></div>' +
             '<div class="gen6-exec-sub">محاسبه دقیق وزنی (۱ / ۱.۵ / ۲) + کف ۱۸ محور + ۵ مزیت منحصر‌به‌فرد + سوابق نظارتی · ' + faNum(ov.total || 378) + ' سنجه قابل ارزیابی</div>' +
           '</div>' +
           '<div class="gen6-exec-actions">' +
+            '<div class="gen6-scope-pill" role="group" aria-label="لایه ارزیابی">' +
+              '<button type="button" class="gen6-scope-btn' + (curMode === 'self' ? ' active' : '') + '" onclick="switchGen6ScoreMode(\'self\')">خودارزیابی</button>' +
+              '<button type="button" class="gen6-scope-btn' + (curMode === 'internal' ? ' active' : '') + '" onclick="switchGen6ScoreMode(\'internal\')">داخلی</button>' +
+              '<button type="button" class="gen6-scope-btn' + (curMode === 'external' ? ' active' : '') + '" onclick="switchGen6ScoreMode(\'external\')">بیرونی</button>' +
+            '</div>' +
             '<div class="gen6-scope-pill" role="group" aria-label="نوع بیمارستان">' +
               '<button type="button" class="gen6-scope-btn' + (scope === 'general' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'general\')">عمومی (' + faNum(378) + ')</button>' +
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز ارتقای رتبه</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
+            '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
             '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
           '</div>' +
         '</div>' +
@@ -352,6 +367,87 @@
       openGen6GovernanceModal('regulatory');
     } catch (e) { showMsg(e.message || 'خطا در حذف رکورد', true); }
   };
+
+  /* ===== مودال گزارش تطبیق ۳ لایه ارزیابی و ممیزی شواهد ایمنی (Phase 4) ===== */
+  window.openGen6ThreeLayerModal = async function () {
+    var modal = ensureModal('gen6ThreeLayerModal');
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>📊 در حال تحلیل مقایسه ۳ لایه ارزیابی و شواهد…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    try {
+      var d = await API.threeLayerSummary();
+      renderThreeLayerModal(modal, d);
+    } catch (e) {
+      modal.remove();
+      showMsg(e.message || 'خطا در دریافت گزارش تطبیق ۳ لایه', true);
+    }
+  };
+
+  function renderThreeLayerModal(modal, d) {
+    var L = d.layers || {};
+    var drift = d.audit_drift || {};
+    var evA = d.evidence_audit || {};
+    var stP = d.steps_progress || {};
+    var stFa = { full_compliant: 'انطباق کامل', partial: 'انطباق نسبی', non_compliant: 'عدم انطباق', not_reviewed: 'بررسی‌نشده', not_applicable: 'غیرقابل ارزیابی' };
+
+    var layerCards = ['self', 'internal', 'external'].map(function (k) {
+      var x = L[k] || {};
+      return '<div class="gen6-sim-box">' +
+        '<small>' + escHtml(x.label || k) + '</small>' +
+        '<b>' + faNum(x.weighted_pct || 0) + '٪ <small style="display:inline;color:#0d9488">(' + escHtml((x.rank && x.rank.title_fa) || '—') + ')</small></b>' +
+        '<span>ایمنی بیمار: ' + faNum(x.safety_pct || 0) + '٪ · کف محور: ' + faNum(x.min_axis_pct || 0) + '٪</span>' +
+        '<div class="gen6-item-sub">ارزیابی‌شده: ' + faNum(x.scored_count || 0) + ' از ' + faNum(x.total_applicable || 0) + ' سنجه</div>' +
+      '</div>';
+    }).join('');
+
+    var discRows = (drift.discrepancies || []).length
+      ? (drift.discrepancies || []).map(function (g) {
+          var isOver = g.direction === 'over';
+          return '<div class="gen6-item-row">' +
+            '<div class="gen6-item-main">' +
+              '<b><span class="gen6-axis-code">' + escHtml(g.code) + '</span> ' + escHtml(g.statement) + '</b>' +
+              '<div class="gen6-item-meta">' +
+                '<span class="gen6-tag ' + (isOver ? 'crit' : 'ok') + '">' + (isOver ? 'خوداظهاری خوش‌بینانه‌تر از ارزیاب' : 'نمره ارزیاب بالاتر') + '</span>' +
+                '<span>خودارزیابی: <b>' + escHtml(stFa[g.self_status] || g.self_status) + '</b></span>' +
+                '<span>' + (g.review_kind === 'external' ? 'بیرونی' : 'داخلی') + ': <b>' + escHtml(stFa[g.review_status] || g.review_status) + '</b></span>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('')
+      : '<div class="gen6-empty">اختلافی بین خودارزیابی و نمره ارزیابان ثبت نشده است (برای مقایسه، نمره داخلی/بیرونی را روی کارت سنجه‌ها وارد کنید).</div>';
+
+    var evRows = (evA.safety_missing_list || []).length
+      ? (evA.safety_missing_list || []).map(function (m) {
+          var secCode = String(m.code || '').split('-')[0];
+          return '<div class="gen6-item-row">' +
+            '<div class="gen6-item-main">' +
+              '<b><span class="gen6-axis-code">' + escHtml(m.code) + '</span> ' + escHtml(m.statement) + '</b>' +
+              '<div class="gen6-item-meta"><span class="gen6-tag crit">★ ایمنی بیمار · فاقد فایل شاهد</span><span>وزن: ' + faNum(m.weight_multiplier || 1) + '</span></div>' +
+            '</div>' +
+            '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="document.getElementById(\'gen6ThreeLayerModal\').remove(); openSection(\'' + escHtml(secCode) + '\')">ثبت شاهد ◀</button></div>' +
+          '</div>';
+        }).join('')
+      : '<div class="gen6-empty">تمامی سنجه‌های ایمنی بیمار دارای انطباق کامل، مستند به فایل شاهد الکترونیکی هستند.</div>';
+
+    modal.innerHTML =
+      '<div class="gen6-modal gen6-modal-lg">' +
+        '<div class="gen6-modal-h">' +
+          '<b>📊 تطبیق سه‌لایه ارزیابی، شواهد ایمنی بیمار و پیشرفت گام‌ها (' + faNum(d.year || 1405) + ')</b>' +
+          '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
+        '</div>' +
+        '<div class="gen6-modal-b">' +
+          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + layerCards + '</div>' +
+          '<div class="gen6-summary-bar">' +
+            'هم‌نظر با ارزیاب: <b>' + faNum(drift.agreed || 0) + '</b> · ' +
+            'خوداظهاری بالاتر (ریسک کسر نمره): <b style="color:#dc2626">' + faNum(drift.over_claimed || 0) + '</b> · ' +
+            'سنجه‌های ایمنی کامل بدون فایل شاهد: <b style="color:#d97706">' + faNum(evA.safety_without_evidence_count || 0) + '</b> (از کل ' + faNum(evA.full_without_evidence_count || 0) + ') · ' +
+            'گام‌های اجرایی تیک‌خورده: <b>' + faNum(stP.completed_steps_count || 0) + '</b>' +
+          '</div>' +
+          '<div class="gen6-sim-h">⚖️ اختلاف‌های نمره‌دهی (خودارزیابی در برابر ممیز داخلی/بیرونی):</div>' +
+          '<div class="gen6-items-list" style="max-height:190px;overflow-y:auto">' + discRows + '</div>' +
+          '<div class="gen6-sim-h">📎 سنجه‌های ایمنی بیمار با ادعای «انطباق کامل» بدون فایل مدرک شاهد (اولویت بارگذاری):</div>' +
+          '<div class="gen6-items-list" style="max-height:220px;overflow-y:auto">' + evRows + '</div>' +
+        '</div>' +
+      '</div>';
+  }
 
   /* ===== مودال شبیه‌ساز هوشمند ارتقای رتبه (What-If Simulator) ===== */
   window.openGen6SimulatorModal = async function (targetRank) {

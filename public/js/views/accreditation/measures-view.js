@@ -272,15 +272,22 @@ function renderMeasures(){
 let __detailBusy = false;
 async function ensureMeasureDetails(list){
   if(__detailBusy) return;
-  const ids=(list||[]).filter(m=>m.detail_text===undefined).map(m=>m.id).slice(0,60);
-  if(!ids.length) return;
+  const needDetails = (list||[]).filter(m=>m.detail_text===undefined).map(m=>m.id).slice(0,60);
+  S.stepsMap = S.stepsMap || {};
+  const needSteps = (list||[]).filter(m=>S.stepsMap[m.id]===undefined).map(m=>m.id).slice(0,60);
+  if(!needDetails.length && !needSteps.length) return;
   __detailBusy=true;
   try{
-    const r=await API.measureDetails(ids);
+    const [r, sp] = await Promise.all([
+      needDetails.length ? API.measureDetails(needDetails) : Promise.resolve({measures:[]}),
+      needSteps.length ? API.stepsProgress(needSteps).catch(()=>({progress:{}})) : Promise.resolve({progress:{}})
+    ]);
     // merge باید روی خودِ آبجکتهای ax.measures هم اعمال شود — آنها کپی هستند نه
     // ارجاع به S.byId (بازتولید: پس از واکشی، کارتها همچنان — نشان میدادند).
     const dm={}; (r.measures||[]).forEach(row=>{ dm[row.id]=row; const bn=S.byId[row.id]; if(bn){ bn.detail_text=row.detail_text; bn.step_owners=row.step_owners; } });
     (list||[]).forEach(m=>{ const row=dm[m.id]; if(row){ m.detail_text=row.detail_text; m.step_owners=row.step_owners; } });
+    const prog = (sp && sp.progress) || {};
+    needSteps.forEach(id => { S.stepsMap[id] = Array.isArray(prog[id]) ? prog[id] : []; });
     const open=[...document.querySelectorAll('.drop.on')].map(d=>d.id);
     renderMeasures();
     open.forEach(id=>{ const el=$(id); if(el) el.classList.add('on'); });
@@ -404,12 +411,21 @@ async function uploadEvidence(type, id){
   const fi=$('evf_'+type+'_'+id);
   if(!fi||!fi.files||!fi.files[0]) return toast('ابتدا فایل را انتخاب کنید', true);
   const title = $('nt_'+id) ? $('nt_'+id).value.slice(0,120) : '';
-  try{ await API.uploadEvidenceFile(type, id, fi.files[0], title); fi.value=''; toast('مدرک بارگذاری شد'); loadEvidence(type,id); }
+  try{
+    await API.uploadEvidenceFile(type, id, fi.files[0], title);
+    fi.value='';
+    if(type==='measure'){ S.evCountMap = S.evCountMap || {}; S.evCountMap[id] = (S.evCountMap[id]||0) + 1; if(typeof updateMeasureEvBadge==='function') updateMeasureEvBadge(id); }
+    toast('مدرک بارگذاری شد'); loadEvidence(type,id);
+  }
   catch(e){ toast(e.message,true); }
 }
 async function deleteEvidence(type, id, fileId){
   if(!await BTN.confirmDanger('این فایل مدرک حذف شود؟')) return;
-  try{ await API.deleteEvidenceFile(fileId); toast('فایل حذف شد'); loadEvidence(type,id); }
+  try{
+    await API.deleteEvidenceFile(fileId);
+    if(type==='measure'){ S.evCountMap = S.evCountMap || {}; S.evCountMap[id] = Math.max(0, (S.evCountMap[id]||0) - 1); if(typeof updateMeasureEvBadge==='function') updateMeasureEvBadge(id); }
+    toast('فایل حذف شد'); loadEvidence(type,id);
+  }
   catch(e){ toast(e.message,true); }
 }
 

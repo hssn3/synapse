@@ -366,10 +366,17 @@ router.get('/accreditation/status', authRequired,
   hospitalScope, (req, res) => {
   try {
     const year = statusYear(req);
-    const result = query(`SELECT ms.*, m.code as measure_code, u.full_name as reviewer_name
+    const result = query(`SELECT ms.*, m.code as measure_code, u.full_name as reviewer_name,
+        COALESCE(ev.cnt, 0) as evidence_count
       FROM measure_status ms JOIN accreditation_sections m ON ms.measure_id = m.id
       LEFT JOIN users u ON ms.last_reviewed_by = u.id
-      WHERE ms.hospital_id = ? AND ms.year = ? ORDER BY m.code`, [req.hospitalId, year]);
+      LEFT JOIN (
+        SELECT entity_id, COUNT(*) AS cnt
+        FROM evidence_files
+        WHERE hospital_id = ? AND entity_type = 'measure'
+        GROUP BY entity_id
+      ) ev ON ev.entity_id = ms.measure_id
+      WHERE ms.hospital_id = ? AND ms.year = ? ORDER BY m.code`, [req.hospitalId, req.hospitalId, year]);
     res.json({ year, statuses: result.rows });
   } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
 });
@@ -390,13 +397,33 @@ router.put('/accreditation/status/:measureId', authRequired, requirePermission('
   try {
     // پیش از این هیچ بررسی دامنه‌ای اینجا نبود: هر نقشی با مجوز edit_measure_status می‌توانست
     // وضعیت *هر* سنجه‌ای را تغییر دهد، حتی خارج از محورهای نقشش. حالا همان قاعده‌ی درخت اعمال می‌شود.
-    const m = query('SELECT id, code FROM accreditation_sections WHERE id = ?', [req.params.measureId]).rows[0];
+    const m = query('SELECT id, code, patient_safety_flag FROM accreditation_sections WHERE id = ?', [req.params.measureId]).rows[0];
     if (!m) return res.status(404).json({ error: 'سنجه یافت نشد' });
     const scope = scopeFor(req.user.role_code, req.user.permissions);
     if (!measureAllowed(scope, m, loadOverrides(req.user.id))) {
       return res.status(403).json({ error: 'این سنجه خارج از دامنه دسترسی شماست' });
     }
     const year = statusYear(req);
+
+    // بررسی سیاست مدرک شاهد هنگام ثبت «انطباق کامل» (Phase 4)
+    const evCount = query(
+      "SELECT COUNT(*) AS c FROM evidence_files WHERE hospital_id = ? AND entity_type = 'measure' AND entity_id = ?",
+      [req.hospitalId, req.params.measureId]
+    ).rows[0]?.c || 0;
+    let strictSafetyEv = false;
+    try {
+      const cfgRow = query("SELECT value FROM platform_settings WHERE key = 'require_evidence_for_full_safety'").rows[0];
+      strictSafetyEv = !!(cfgRow && cfgRow.value === '1');
+    } catch (e) {}
+    if (status === 'full_compliant' && strictSafetyEv && m.patient_safety_flag && evCount === 0 && !req.body.force_without_evidence) {
+      return res.status(400).json({
+        error: 'برای ثبت «انطباق کامل» در سنجه‌های ایمنی بیمار، بارگذاری دست‌کم یک فایل مدرک شاهد الزامی است.',
+        code: 'EVIDENCE_REQUIRED',
+        evidence_count: 0,
+        patient_safety_flag: 1,
+      });
+    }
+
     const existing = query('SELECT id, status FROM measure_status WHERE hospital_id = ? AND measure_id = ? AND year = ?',
       [req.hospitalId, req.params.measureId, year]);
     if (existing.rows.length > 0) {
@@ -421,7 +448,18 @@ router.put('/accreditation/status/:measureId', authRequired, requirePermission('
           [uuid(), req.params.measureId, req.hospitalId, year, null, status, req.user.id, (notes||'').slice(0,500) || null]);
       } catch (e) { console.error('[MeasureHistory-log]', e.message); }
     }
-    res.json({ status: 'updated', year });
+    const evidenceWarning = (status === 'full_compliant' && evCount === 0)
+      ? (m.patient_safety_flag
+        ? 'هشدار ایمنی بیمار: این سنجه دارای پرچم ایمنی است و هنوز هیچ فایل مدرک شاهدی برای آن بارگذاری نشده است.'
+        : 'توجه: هنوز هیچ فایل مدرک شاهدی برای این سنجه بارگذاری نشده است.')
+      : null;
+    res.json({
+      status: 'updated',
+      year,
+      evidence_count: evCount,
+      evidence_warning: evidenceWarning,
+      patient_safety_flag: !!m.patient_safety_flag,
+    });
   } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
 });
 
@@ -513,6 +551,228 @@ router.get('/accreditation/review-gaps', authRequired,
       || b.patient_safety_flag - a.patient_safety_flag);
     res.json({ year, reviewed, agreed, gaps });
   } catch (err) { console.error('[ReviewGaps]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+/* ===== Phase 4: پیگیری گام‌های اجرایی ۳۹۵ سنجه (۱٬۷۴۰ گام کتاب نسل ششم) ===== */
+router.get('/accreditation/steps-progress', authRequired,
+  requireAnyPermission('view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly'),
+  hospitalScope, (req, res) => {
+  try {
+    const year = statusYear(req);
+    const idsRaw = String(req.query.ids || '').trim();
+    let rows;
+    if (idsRaw) {
+      const ids = idsRaw.split(',').map(s => s.trim()).filter(Boolean).slice(0, 100);
+      if (!ids.length) return res.json({ year, progress: {} });
+      const ph = ids.map(() => '?').join(',');
+      rows = query(
+        `SELECT measure_id, step_index, completed, completed_at, note
+         FROM measure_step_progress
+         WHERE hospital_id = ? AND CAST(year AS TEXT) = ? AND measure_id IN (${ph}) AND completed = 1
+         ORDER BY step_index`,
+        [req.hospitalId, String(year), ...ids]
+      ).rows;
+    } else {
+      rows = query(
+        `SELECT measure_id, step_index, completed, completed_at, note
+         FROM measure_step_progress
+         WHERE hospital_id = ? AND CAST(year AS TEXT) = ? AND completed = 1
+         ORDER BY measure_id, step_index`,
+        [req.hospitalId, String(year)]
+      ).rows;
+    }
+    const progress = {};
+    for (const r of rows) {
+      if (!progress[r.measure_id]) progress[r.measure_id] = [];
+      progress[r.measure_id].push(Number(r.step_index));
+    }
+    res.json({ year, progress });
+  } catch (err) { console.error('[StepsProgressGet]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+router.put('/accreditation/steps-progress/:measureId/:stepIndex', authRequired,
+  requirePermission('edit_measure_status'), hospitalScope, (req, res) => {
+  try {
+    const stepIndex = Number(req.params.stepIndex);
+    if (!Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex > 50) {
+      return res.status(400).json({ error: 'شماره گام نامعتبر است' });
+    }
+    const m = query('SELECT id, code FROM accreditation_sections WHERE id = ?', [req.params.measureId]).rows[0];
+    if (!m) return res.status(404).json({ error: 'سنجه یافت نشد' });
+    const scope = scopeFor(req.user.role_code, req.user.permissions);
+    if (!measureAllowed(scope, m, loadOverrides(req.user.id))) {
+      return res.status(403).json({ error: 'این سنجه خارج از دامنه دسترسی شماست' });
+    }
+    const year = String(statusYear(req));
+    const completed = req.body && (req.body.completed === true || req.body.completed === 1 || req.body.completed === '1') ? 1 : 0;
+    const note = req.body && req.body.note !== undefined ? String(req.body.note || '').trim().slice(0, 500) : null;
+    const now = new Date().toISOString();
+
+    const existing = query(
+      `SELECT id FROM measure_step_progress
+       WHERE hospital_id = ? AND measure_id = ? AND CAST(year AS TEXT) = ? AND step_index = ?`,
+      [req.hospitalId, req.params.measureId, year, stepIndex]
+    ).rows[0];
+
+    if (existing) {
+      query(
+        `UPDATE measure_step_progress
+         SET completed = ?, completed_by = ?, completed_at = ?, note = COALESCE(?, note)
+         WHERE id = ?`,
+        [completed, completed ? req.user.id : null, completed ? now : null, note, existing.id]
+      );
+    } else {
+      query(
+        `INSERT INTO measure_step_progress (id, hospital_id, measure_id, year, step_index, completed, completed_by, completed_at, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [uuid(), req.hospitalId, req.params.measureId, year, stepIndex, completed, completed ? req.user.id : null, completed ? now : null, note]
+      );
+    }
+
+    const doneRows = query(
+      `SELECT step_index FROM measure_step_progress
+       WHERE hospital_id = ? AND measure_id = ? AND CAST(year AS TEXT) = ? AND completed = 1
+       ORDER BY step_index`,
+      [req.hospitalId, req.params.measureId, year]
+    ).rows;
+
+    res.json({
+      ok: true,
+      year,
+      measure_id: req.params.measureId,
+      step_index: stepIndex,
+      completed: !!completed,
+      completed_indices: doneRows.map(r => Number(r.step_index)),
+    });
+  } catch (err) { console.error('[StepsProgressPut]', err); res.status(500).json({ error: 'خطای سرور' }); }
+});
+
+/* ===== Phase 4: مقایسه ۳ لایه ارزیابی (خودارزیابی / داخلی / بیرونی) + وضعیت شواهد ایمنی ===== */
+const gen6Scoring = require('../../services/gen6-scoring');
+router.get('/accreditation/three-layer-summary', authRequired,
+  requireAnyPermission('view_accreditation_full_tree', 'edit_measure_status', 'view_measure_status_readonly', 'view_all_dashboards', 'approve_measure_status'),
+  hospitalScope, (req, res) => {
+  try {
+    const yr = statusYear(req);
+    const selfRep = gen6Scoring.computeGen6Readiness(req.hospitalId, yr, { score_mode: 'self' });
+    const intRep = gen6Scoring.computeGen6Readiness(req.hospitalId, yr, { score_mode: 'internal' });
+    const extRep = gen6Scoring.computeGen6Readiness(req.hospitalId, yr, { score_mode: 'external' });
+
+    const reviewStats = query(`
+      SELECT
+        SUM(CASE WHEN ms.internal_status IS NOT NULL THEN 1 ELSE 0 END) AS internal_scored,
+        SUM(CASE WHEN ms.external_status IS NOT NULL THEN 1 ELSE 0 END) AS external_scored
+      FROM measure_status ms
+      WHERE ms.hospital_id = ? AND CAST(ms.year AS TEXT) = ?
+    `, [req.hospitalId, String(yr)]).rows[0] || {};
+
+    // سنجه‌های انطباق کامل بدون فایل مدرک شاهد (اولویت با ایمنی بیمار)
+    const missingEvRows = query(`
+      SELECT m.id, m.code, COALESCE(m.statement, m.title) AS statement,
+             m.patient_safety_flag, m.weight_multiplier, m.responsible_role
+      FROM measure_status ms
+      JOIN accreditation_sections m ON m.id = ms.measure_id
+      LEFT JOIN (
+        SELECT entity_id, COUNT(*) AS cnt
+        FROM evidence_files
+        WHERE hospital_id = ? AND entity_type = 'measure'
+        GROUP BY entity_id
+      ) ev ON ev.entity_id = m.id
+      WHERE ms.hospital_id = ? AND CAST(ms.year AS TEXT) = ?
+        AND ms.status = 'full_compliant'
+        AND COALESCE(ev.cnt, 0) = 0
+      ORDER BY m.patient_safety_flag DESC, m.weight_multiplier DESC, m.code ASC
+    `, [req.hospitalId, req.hospitalId, String(yr)]).rows;
+
+    const safetyMissingEv = missingEvRows.filter(r => r.patient_safety_flag);
+
+    // محاسبه پیشرفت تیک‌زدن گام‌ها در کل بیمارستان
+    const stepsDoneCount = query(
+      `SELECT COUNT(*) AS c FROM measure_step_progress WHERE hospital_id = ? AND CAST(year AS TEXT) = ? AND completed = 1`,
+      [req.hospitalId, String(yr)]
+    ).rows[0]?.c || 0;
+
+    // اختلاف‌های خودارزیابی با ممیز
+    const gapRows = query(`
+      SELECT ms.measure_id, ms.status, ms.internal_status, ms.external_status,
+             m.code, COALESCE(m.statement, m.title) AS statement, m.patient_safety_flag
+      FROM measure_status ms
+      JOIN accreditation_sections m ON m.id = ms.measure_id
+      WHERE ms.hospital_id = ? AND CAST(ms.year AS TEXT) = ?
+        AND (ms.internal_status IS NOT NULL OR ms.external_status IS NOT NULL)
+    `, [req.hospitalId, String(yr)]).rows;
+
+    let overClaimed = 0, underClaimed = 0, agreed = 0;
+    const discrepancies = [];
+    for (const r of gapRows) {
+      const sRank = SCORE_RANK[r.status];
+      const kind = r.external_status ? 'external' : 'internal';
+      const oStatus = kind === 'external' ? r.external_status : r.internal_status;
+      const oRank = SCORE_RANK[oStatus];
+      if (sRank === undefined || oRank === undefined) continue;
+      if (sRank === oRank) { agreed++; continue; }
+      const dir = sRank > oRank ? 'over' : 'under';
+      if (dir === 'over') overClaimed++; else underClaimed++;
+      discrepancies.push({
+        measure_id: r.measure_id,
+        code: r.code,
+        statement: r.statement,
+        patient_safety_flag: !!r.patient_safety_flag,
+        self_status: r.status,
+        review_kind: kind,
+        review_status: oStatus,
+        direction: dir,
+      });
+    }
+    discrepancies.sort((a, b) => (b.direction === 'over') - (a.direction === 'over') || (b.patient_safety_flag ? 1 : 0) - (a.patient_safety_flag ? 1 : 0));
+
+    res.json({
+      year: yr,
+      layers: {
+        self: {
+          label: 'خودارزیابی بیمارستان',
+          weighted_pct: selfRep.scoring.weighted_pct,
+          safety_pct: selfRep.patient_safety.weighted_pct,
+          min_axis_pct: selfRep.scoring.min_axis_pct,
+          rank: selfRep.predicted_rank,
+          scored_count: selfRep.overall.total - selfRep.overall.not_reviewed,
+          total_applicable: selfRep.overall.total,
+        },
+        internal: {
+          label: 'ارزیابی داخلی دانشگاه',
+          weighted_pct: intRep.scoring.weighted_pct,
+          safety_pct: intRep.patient_safety.weighted_pct,
+          min_axis_pct: intRep.scoring.min_axis_pct,
+          rank: intRep.predicted_rank,
+          scored_count: Number(reviewStats.internal_scored || 0),
+          total_applicable: intRep.overall.total,
+        },
+        external: {
+          label: 'ارزیابی بیرونی وزارت',
+          weighted_pct: extRep.scoring.weighted_pct,
+          safety_pct: extRep.patient_safety.weighted_pct,
+          min_axis_pct: extRep.scoring.min_axis_pct,
+          rank: extRep.predicted_rank,
+          scored_count: Number(reviewStats.external_scored || 0),
+          total_applicable: extRep.overall.total,
+        },
+      },
+      audit_drift: {
+        agreed,
+        over_claimed: overClaimed,
+        under_claimed: underClaimed,
+        discrepancies: discrepancies.slice(0, 30),
+      },
+      evidence_audit: {
+        full_without_evidence_count: missingEvRows.length,
+        safety_without_evidence_count: safetyMissingEv.length,
+        safety_missing_list: safetyMissingEv.slice(0, 25),
+      },
+      steps_progress: {
+        completed_steps_count: stepsDoneCount,
+      },
+    });
+  } catch (err) { console.error('[ThreeLayerSummary]', err); res.status(500).json({ error: 'خطای سرور' }); }
 });
 
 module.exports = router;

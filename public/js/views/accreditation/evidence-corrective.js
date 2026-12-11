@@ -65,10 +65,61 @@ function stepOwnersOf(m){
   try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
 }
 
+function measureEvBadgeHtml(m){
+  const evCnt = Number((S.evCountMap && S.evCountMap[m.id]) || 0);
+  const st = statusOf(m.id);
+  if (evCnt > 0) {
+    return `<span class="bdg b-ev-ok" id="evbdg_${m.id}" title="تعداد فایل‌های مدرک شاهد بارگذاری‌شده">📎 ${fa(evCnt)} شاهد</span>`;
+  }
+  if (st === 'full_compliant') {
+    return `<span class="bdg ${m.patient_safety_flag ? 'b-ev-crit' : 'b-ev-warn'}" id="evbdg_${m.id}" title="این سنجه انطباق کامل ثبت شده اما هنوز فایل شاهد ندارد">⚠ بدون شاهد</span>`;
+  }
+  return `<span class="bdg b-ev-empty" id="evbdg_${m.id}" style="display:none"></span>`;
+}
+function updateMeasureEvBadge(id){
+  const el = $('evbdg_'+id);
+  const m = (S.byId && S.byId[id]) || { id, patient_safety_flag: 0 };
+  if (!el) return;
+  const tmp = document.createElement('div');
+  tmp.innerHTML = measureEvBadgeHtml(m);
+  if (tmp.firstElementChild) el.replaceWith(tmp.firstElementChild);
+}
+async function toggleMeasureStep(measureId, stepIndex, checked, cbEl){
+  S.stepsMap = S.stepsMap || {};
+  const prev = Array.isArray(S.stepsMap[measureId]) ? [...S.stepsMap[measureId]] : [];
+  const nextSet = new Set(prev);
+  if (checked) nextSet.add(stepIndex); else nextSet.delete(stepIndex);
+  S.stepsMap[measureId] = Array.from(nextSet).sort((a,b)=>a-b);
+  const row = cbEl && cbEl.closest('li');
+  if (row) row.classList.toggle('step-done', !!checked);
+  const progEl = $('stprog_' + measureId);
+  const totalSteps = Number((progEl && progEl.dataset.total) || 0);
+  const doneNow = S.stepsMap[measureId].length;
+  if (progEl && totalSteps > 0) {
+    const pct = Math.round((doneNow / totalSteps) * 100);
+    progEl.textContent = `گام‌ها: ${fa(doneNow)}/${fa(totalSteps)} (${fa(pct)}٪)`;
+  }
+  const barEl = $('stbar_' + measureId);
+  if (barEl && totalSteps > 0) barEl.style.width = Math.round((doneNow / totalSteps) * 100) + '%';
+  try {
+    const res = await API.toggleStepProgress(measureId, stepIndex, checked);
+    if (res && Array.isArray(res.completed_indices)) S.stepsMap[measureId] = res.completed_indices;
+  } catch (e) {
+    S.stepsMap[measureId] = prev;
+    if (cbEl) cbEl.checked = !checked;
+    if (row) row.classList.toggle('step-done', !checked);
+    toast(e.message || 'خطا در ثبت گام اجرایی', true);
+  }
+}
+
 function mCard(m, editable){
   const s=statusOf(m.id), lvl=m.measure_level||1;
   const {acts,note}=parseGuide(m.detail_text||'');
   const stepOwners=stepOwnersOf(m);
+  const doneSteps = new Set((S.stepsMap && Array.isArray(S.stepsMap[m.id])) ? S.stepsMap[m.id] : []);
+  const stepsTotal = acts.length;
+  const stepsDone = acts.reduce((acc, _, idx) => acc + (doneSteps.has(idx) ? 1 : 0), 0);
+  const stepsPct = stepsTotal ? Math.round((stepsDone / stepsTotal) * 100) : 0;
   const ev=evidenceOf((m.statement||'')+' '+(m.detail_text||''));
   const sel={full_compliant:'s-f',partial:'s-p',non_compliant:'s-n',not_applicable:'s-na'}[s]||'';
   const role=ROLE_FA[m.responsible_role]||'—';
@@ -82,6 +133,8 @@ function mCard(m, editable){
         <span class="bdg b${lvl}">سطح ${fa(lvl)}</span>${help('level')}
         ${m.patient_safety_flag?`<span class="bdg bsf">✦ ایمنی بیمار</span>`:''}
         <span class="bdg brole">${esc(role)}</span>${help('role')}
+        ${measureEvBadgeHtml(m)}
+        ${stepsTotal?`<span class="bdg b-steps-prog" id="stprog_${m.id}" data-total="${stepsTotal}">گام‌ها: ${fa(stepsDone)}/${fa(stepsTotal)} (${fa(stepsPct)}٪)</span>`:''}
       </div>
       <div class="mcard-ref-cluster">
         <span class="acc-book-pill">📖 کتاب استانداردهای ملی اعتباربخشی <b>صفحه ${pageNum}</b></span>
@@ -157,13 +210,17 @@ function mCard(m, editable){
 
     <!-- بخش‌های بازشونده (Drops) -->
     <div class="drop" id="g_${m.id}"><div class="dsec guide">
-      <div class="dl">◈ اقدامات و مدارک الزامی طبق کتاب ملی اعتباربخشی ${help('evidence')} <span class="acc-book-page-pill" style="float:left">ص. ${pageNum}</span></div>
-      ${acts.length?`<ul class="acts">${acts.map((a,i)=>`<li>
+      <div class="dl">◈ چک‌لیست گام‌های اجرایی و مدارک الزامی کتاب ${help('evidence')} <span class="acc-book-page-pill" style="float:left">ص. ${pageNum}</span></div>
+      ${acts.length?`<div class="mstep-progress-wrap"><div class="mstep-bar"><i id="stbar_${m.id}" style="width:${stepsPct}%"></i></div><span>پیشرفت اجرایی گام‌ها: ${fa(stepsDone)} از ${fa(stepsTotal)} (${fa(stepsPct)}٪)</span></div>
+      <ul class="acts acts-checklist">${acts.map((a,i)=>{ const isDone = doneSteps.has(i); return `<li class="${isDone?'step-done':''}">
+        ${editable
+          ? `<input type="checkbox" class="mstep-chk" ${isDone?'checked':''} onchange="toggleMeasureStep('${m.id}',${i},this.checked,this)" aria-label="تکمیل گام ${i+1}">`
+          : `<span class="mstep-ro">${isDone?'✓':'○'}</span>`}
         <span class="acc-doc-type-badge ${detectDocType(a)}">${docTypeLabel(a)}</span>
-        <span>${esc(a)}</span>
+        <span class="mstep-text">${esc(a)}</span>
         ${stepOwners[i]?`<span class="bdg brole" style="font-size:10px" title="مسئول رسمی این گام در کتاب">مسئول: ${esc(stepOwners[i])}</span>`:''}
         <span style="font-size:10px;color:var(--gd);margin-right:8px">【مستند کتاب: ص. ${pageNum}】</span>
-      </li>`).join('')}</ul>`
+      </li>`; }).join('')}</ul>`
         :'<div style="font-size:11.5px;color:var(--td)">فهرست اقدام مجزا ثبت نشده — به متن اصلی کتاب مراجعه کنید.</div>'}
       ${note?`<div style="margin-top:11px;padding-top:10px;border-top:1px dashed rgba(63,172,191,.25)">
         <div style="font-size:10px;color:var(--ok);font-weight:700;margin-bottom:6px">شرط احراز — توضیح تکمیلی کتاب (ص. ${pageNum})</div>
@@ -393,10 +450,17 @@ async function setSt(id, v, el){
     if(box && !box.classList.contains('on')){ togNote(id); $('nt_'+id)?.focus(); }
   }
   try{
-    await API.setStatus(id, v, S.notesMap[id]||null, reason);
+    const res = await API.setStatus(id, v, S.notesMap[id]||null, reason);
     if(v==='not_applicable') S.naMap[id]=reason; else delete S.naMap[id];
+    if(res && typeof res.evidence_count === 'number'){ S.evCountMap = S.evCountMap || {}; S.evCountMap[id] = res.evidence_count; }
     renderTree(); renderMeasures();
-    toast(v==='not_applicable' ? 'غیرقابل ارزیابی ثبت شد — از مخرج امتیاز کنار گذاشته می‌شود' : 'وضعیت ثبت شد');
+    if(res && res.evidence_warning){
+      toast(res.evidence_warning, !!res.patient_safety_flag);
+      const box=$('n_'+id);
+      if(box && !box.classList.contains('on')) togNote(id);
+    } else {
+      toast(v==='not_applicable' ? 'غیرقابل ارزیابی ثبت شد — از مخرج امتیاز کنار گذاشته می‌شود' : 'وضعیت ثبت شد');
+    }
   }
   catch(e){ S.statusMap[id]=prev; toast(e.message,true); renderMeasures(); }
 }

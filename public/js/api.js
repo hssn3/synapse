@@ -95,6 +95,15 @@ const API = {
   gen6DeleteRegulatory(id) { return this.req(this.wy('/accreditation/gen6/regulatory/' + encodeURIComponent(id)), { method: 'DELETE' }); },
   gen6Simulator(targetRank) { return this.get(this.wy('/accreditation/gen6/simulator' + (targetRank ? ('?target_rank=' + encodeURIComponent(targetRank)) : ''))); },
   gen6Simulate(body) { return this.post(this.wy('/accreditation/gen6/simulate'), body); },
+  threeLayerSummary() { return this.get(this.wy('/accreditation/three-layer-summary')); },
+  stepsProgress(ids) {
+    const q = Array.isArray(ids) && ids.length ? ('?ids=' + encodeURIComponent(ids.join(','))) : '';
+    return this.get(this.wy('/accreditation/steps-progress' + q));
+  },
+  toggleStepProgress(measureId, stepIndex, completed, note) {
+    return this.put('/accreditation/steps-progress/' + encodeURIComponent(measureId) + '/' + encodeURIComponent(stepIndex),
+      { completed: !!completed, note: note || undefined, year: (typeof S !== 'undefined' && S && S.year) ? S.year : undefined });
+  },
   // نمره‌ی ارزیاب داخلی/بیرونی — جدا از خودارزیابی
   setReview(kind, measureId, status, note) {
     return this.put('/accreditation/review/' + kind + '/' + measureId,
