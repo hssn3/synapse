@@ -175,7 +175,7 @@ const ROLES = [
     code: 'it_manager',
     title_fa: 'مدیر فناوری اطلاعات (IT)',
     slot: 'مدیر فناوری اطلاعات',
-    permissions: [...BASE, 'view_measure_status_readonly', 'manage_documents', 'view_audit_log']
+    permissions: [...BASE, 'view_measure_status_readonly', 'edit_measure_status', 'manage_documents', 'view_audit_log']
   },
   {
     code: 'medical_records_manager',
@@ -187,13 +187,13 @@ const ROLES = [
     code: 'social_worker',
     title_fa: 'مددکار اجتماعی',
     slot: 'مددکار اجتماعی',
-    permissions: [...BASE, 'view_patientfocus', 'submit_medical_error_report']
+    permissions: [...BASE, 'view_measure_status_readonly', 'edit_measure_status', 'view_patientfocus', 'submit_medical_error_report']
   },
   {
     code: 'logistics_manager',
     title_fa: 'مدیر خدمات پشتیبانی',
     slot: 'مدیر پشتیبانی',
-    permissions: [...BASE, 'view_measure_status_readonly', 'manage_documents', 'view_vendors', 'manage_vendors', 'view_waste_tracking']
+    permissions: [...BASE, 'view_measure_status_readonly', 'edit_measure_status', 'manage_documents', 'view_vendors', 'manage_vendors', 'view_waste_tracking']
   }
 ];
 

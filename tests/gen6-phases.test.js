@@ -234,4 +234,18 @@ describe('Phase 10: Beginner-to-Audit Academy, 26-role guides, Glossary, Quiz & 
     assert.ok(sandbox.SynapseAcademy.ACADEMY_GLOSSARY.length >= 35);
     assert.equal(sandbox.SynapseAcademy.AUDITOR_QUIZ.length, 10);
   });
+
+  it('operational roles have expected accreditation tree permissions (Phase 10.1)', () => {
+    const check = (code, perm) => {
+      const r = query('SELECT permissions FROM roles WHERE code = ?', [code]).rows[0];
+      assert.ok(r, `role ${code} must exist`);
+      const list = JSON.parse(r.permissions || '[]');
+      assert.ok(list.includes(perm), `role ${code} must include ${perm}`);
+    };
+    check('social_worker', 'edit_measure_status');
+    check('it_manager', 'edit_measure_status');
+    check('logistics_manager', 'edit_measure_status');
+    check('nursing_office_assistant', 'view_measure_status_readonly');
+    check('head_nurse', 'view_measure_status_readonly');
+  });
 });

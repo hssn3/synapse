@@ -74,7 +74,7 @@ const ROLE_PERMS = {
 const NEW_ROLE = {
   code: 'nursing_office_assistant',
   title_fa: 'مسئول دفتر پرستاری',
-  permissions: ['view_own_dashboard', 'view_own_tasks', 'view_calendar', 'submit_staff_suggestion'],
+  permissions: ['view_own_dashboard', 'view_own_tasks', 'view_calendar', 'submit_staff_suggestion', 'view_measure_status_readonly'],
 };
 
 const uid = () => crypto.randomUUID();

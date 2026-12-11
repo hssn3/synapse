@@ -158,6 +158,7 @@ const BOOT_STEPS = [
   { name: '137_seed_redistribute_roles_v6', load: () => require('./seed-redistribute-roles-v6').runMigration },
   { name: '138_seed_phase8_psych_and_kpis', load: () => require('./seed-phase8-psych-and-kpis').runMigration },
   { name: '139_seed_learning_progress', load: () => require('./seed-learning-progress').runMigration },
+  { name: '140_seed_phase10_role_perms', load: () => require('./seed-phase10-role-perms').runMigration },
 ];
 
 function ensureMigrationsTable() {
