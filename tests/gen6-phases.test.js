@@ -170,7 +170,7 @@ describe('Phase 9: Frontend bundles, media cleanup, routes & 7-sheet Audit Day E
     const mp4Path = path.resolve(__dirname, '../public/bg/heritage-teal.mp4');
     assert.equal(fs.existsSync(mp4Path), false, 'heritage-teal.mp4 should be deleted');
     const manifest = frontendBundler.ensureBundles();
-    assert.equal(manifest.file_count, 115);
+    assert.equal(manifest.file_count, 116);
     assert.ok(manifest.hashes.css && manifest.hashes.modules && manifest.hashes.app);
     const html = fs.readFileSync(path.resolve(__dirname, '../public/index.html'), 'utf8');
     assert.ok(html.includes('__CSS_HASH__') && html.includes('__MOD_HASH__') && html.includes('__APP_HASH__'));
@@ -191,5 +191,47 @@ describe('Phase 9: Frontend bundles, media cleanup, routes & 7-sheet Audit Day E
     assert.ok(buf && buf.length > 3000);
     assert.equal(buf[0], 0x50); // 'P'
     assert.equal(buf[1], 0x4b); // 'K' (ZIP/XLSX magic)
+  });
+});
+
+describe('Phase 10: Beginner-to-Audit Academy, 26-role guides, Glossary, Quiz & DB Learning Sync', () => {
+  it('learning progress & academy state tables exist in SQLite', () => {
+    const t1 = query("SELECT name FROM sqlite_master WHERE type='table' AND name='user_learning_progress'").rows;
+    const t2 = query("SELECT name FROM sqlite_master WHERE type='table' AND name='user_academy_state'").rows;
+    assert.equal(t1.length, 1);
+    assert.equal(t2.length, 1);
+  });
+
+  it('assistant explain_rule covers Gen6 beginner glossary (CAPA, SOP, NA, FMEA, SBAR, 5 advantages)', async () => {
+    const { TOOLS, GEN6_KNOWLEDGE_RULES } = require('../src/modules/assistant/assistant.tools');
+    assert.ok(GEN6_KNOWLEDGE_RULES.length >= 16);
+    for (const q of ['CAPA چیست', 'SOP یعنی چه', 'NA چیه', 'FMEA چیست', '۵ مزیت', 'ارزیاب در روز ممیزی']) {
+      const r = await TOOLS.explain_rule({ topic: q });
+      assert.equal(r.matched, true, `Expected explain_rule match for: ${q}`);
+      assert.ok(r.explanation.length > 40);
+    }
+  });
+
+  it('ROLE_GUIDES covers every active role in the roles table (zero fallback to _default)', () => {
+    const roles = query('SELECT code FROM roles').rows.map((r) => r.code);
+    const src = fs.readFileSync(path.resolve(__dirname, '../public/js/views/users/users-management.js'), 'utf8');
+    const missing = roles.filter((code) => {
+      const keyRx = new RegExp(`(^|\\n)\\s*${code}\\s*:\\s*\\{`);
+      const aliasRx = new RegExp(`ROLE_GUIDES\\.${code}\\s*=`);
+      return !keyRx.test(src) && !aliasRx.test(src);
+    });
+    assert.deepEqual(missing, [], `Roles missing dedicated ROLE_GUIDES entry: ${missing.join(', ')}`);
+  });
+
+  it('academy-guide.js defines 6 basics lessons, 36 glossary terms & 10 auditor quiz scenarios', () => {
+    const vm = require('vm');
+    const code = fs.readFileSync(path.resolve(__dirname, '../public/js/views/accreditation/academy-guide.js'), 'utf8');
+    const sandbox = { window: {}, localStorage: { getItem: () => null, setItem: () => {} }, document: { getElementById: () => null } };
+    sandbox.window = sandbox;
+    vm.runInNewContext(code, sandbox);
+    assert.ok(sandbox.SynapseAcademy);
+    assert.equal(sandbox.SynapseAcademy.ACADEMY_BASICS.length, 6);
+    assert.ok(sandbox.SynapseAcademy.ACADEMY_GLOSSARY.length >= 35);
+    assert.equal(sandbox.SynapseAcademy.AUDITOR_QUIZ.length, 10);
   });
 });

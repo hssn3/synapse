@@ -79,10 +79,12 @@ function renderDash(){
   const mine=myAxes(); const ms=[]; mine.forEach(({ax})=>ax.measures.forEach(m=>ms.push(m)));
   const st=calc(ms);
   let rank='عدم احراز', rc='var(--dn)';
-  if(st.wpct>=90){rank='درجه یک عالی';rc='var(--ok)';}
-  else if(st.wpct>=75){rank='درجه یک';rc='var(--ok)';}
-  else if(st.wpct>=60){rank='درجه دو';rc='var(--wr)';}
-  else if(st.wpct>=45){rank='درجه سه';rc='var(--wr)';}
+  if(st.wpct>=85){rank='درجه عالی (عددی)';rc='var(--ok)';}
+  else if(st.wpct>=75){rank='درجه برتر (عددی)';rc='var(--ok)';}
+  else if(st.wpct>=65){rank='درجه سطح یک';rc='var(--ok)';}
+  else if(st.wpct>=55){rank='درجه سطح دو';rc='var(--wr)';}
+  else if(st.wpct>=45){rank='درجه سطح سه';rc='var(--wr)';}
+  else if(st.wpct>=30){rank='درجه سطح چهار';rc='var(--dn)';}
   const byAxis=mine.map(({ax})=>{ const s=calc(ax.measures); return {code:ax.code,name:ax.title,pct:s.pct,f:s.f,total:ax.measures.length}; })
                    .sort((a,b)=>b.pct-a.pct);
   const T=st.total||1;
@@ -97,6 +99,8 @@ function renderDash(){
   // نقش، جزئیاتِ بیشتر).
   $('content').innerHTML=`
   <div id="periodBanner"></div>
+  <div id="beginnerStartCard"></div>
+  <div id="gen6ExecPanel"></div>
   <div class="kpi-grid">
     <div class="kpi-card kpi-success" role="button" tabindex="0" onclick="go('measures')" title="مشاهده سنجه‌های اعتباربخشی">
       <div class="kpi-header">
@@ -118,7 +122,7 @@ function renderDash(){
       </div>
       <div class="kpi-value">${fa(sfPct)}٪</div>
       <div class="kpi-footer">
-        <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT||123)}</span>
+        <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT||121)}</span>
         <span>سنجه‌های الزامی</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
@@ -206,6 +210,10 @@ function renderDash(){
     </div>
   </div>`;
   loadPeriodBanner();
+  if (window.SynapseAcademy && typeof SynapseAcademy.mountBeginnerStartCard === 'function') {
+    SynapseAcademy.mountBeginnerStartCard();
+  }
+  if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
   loadRoleSectionPanel();
   loadDashResolutions();
 }

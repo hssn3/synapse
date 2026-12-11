@@ -72,6 +72,17 @@ const API = {
   // مسیر آموزشی نقش‌محور سنجه‌های نسل ششم (فقط خواندنی؛ وضعیت رسمی سنجه را تغییر نمی‌دهد)
   learningPath() { return this.get('/accreditation/learning/path'); },
   learningMeasure(id) { return this.get('/accreditation/learning/measure/' + encodeURIComponent(id)); },
+  learningProgress() { return this.get('/accreditation/learning/progress'); },
+  saveLearningMeasureProgress(measureId, record) {
+    return this.put('/accreditation/learning/progress/' + encodeURIComponent(measureId), { record });
+  },
+  syncLearningProgress(measures) {
+    return this.post('/accreditation/learning/progress/sync', { measures: measures || {} });
+  },
+  saveAcademyState(patch) {
+    return this.put('/accreditation/learning/academy-state', patch || {});
+  },
+  learningTeamReport() { return this.get('/accreditation/learning/team-report'); },
   // متن کامل کتاب سنجههای مشخص — واکشی تنبل پس از درخت سبک
   measureDetails(ids) { return this.get('/accreditation/measures-full?ids=' + encodeURIComponent(ids.join(','))); },
   // اقلام و زیرمنوهای تکمیل‌شده و مرتبط با هر سنجه (خط‌مشی، روش اجرایی، چک‌لیست، فلوچارت و شواهد)

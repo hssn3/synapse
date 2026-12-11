@@ -228,6 +228,12 @@ function renderAccHub(){
         </div>
       </div>
 
+      <!-- کارت شروع سریع برای تازه‌کارها (فاز ۱۰ — قابل بستن) -->
+      <div id="beginnerStartCard"></div>
+
+      <!-- کارنامه اجرایی اعتباربخشی نسل ششم (فاز ۳ تا ۹) -->
+      <div id="gen6ExecPanel"></div>
+
       <!-- موتور هوشمند تصمیم‌گیرنده اعتباربخشی -->
       <div id="accDecisionEngine" class="acc-decision-box">
         <div style="color:#94a3b8;font-size:0.9rem;text-align:center;padding:12px">در حال تحلیل سنجه‌ها و تولید برنامه هوشمند…</div>
@@ -301,7 +307,10 @@ function renderAccHub(){
     </div>
   `;
 
-  // بارگذاری داده‌های موتور تصمیم‌گیرنده
+  // بارگذاری کارت شروع سریع، کارنامه اجرایی و موتور تصمیم‌گیرنده
+  if (window.SynapseAcademy && typeof SynapseAcademy.mountBeginnerStartCard === 'function') {
+    SynapseAcademy.mountBeginnerStartCard();
+  }
   if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
   loadAccDecisionEngine();
 

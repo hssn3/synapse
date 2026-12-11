@@ -168,14 +168,15 @@
               '<button type="button" class="gen6-scope-btn' + (scope === 'general' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'general\')">عمومی (' + faNum(378) + ')</button>' +
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6KpiCommModal(\'kpi\')">📈 شاخص‌ها و کمیته‌ها</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
-            '<button type="button" class="gen6-tool-btn" onclick="downloadGen6AuditPackage(this)">📦 اکسل روز ممیزی</button>' +
-            '<button type="button" class="gen6-print-btn" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
+            '<button type="button" class="gen6-tool-btn" title="مقایسه نمره خودارزیابی بخش‌ها با ممیزی داخلی و ارزیابی بیرونی و کشف سنجه‌های بدون فایل شاهد" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
+            '<button type="button" class="gen6-tool-btn" title="پایش ۱۲۱ سنجه ایمنی بیمار (★) با داده‌های زنده بخش‌ها و کنترل تاریخ بازنگری خط‌مشی‌ها و SOPها" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
+            '<button type="button" class="gen6-tool-btn" title="شاخص‌های عملکردی (KPI) خارج از حد هدف و وضعیت جلسات و مصوبات معوق ۲۴ کمیته بیمارستانی" onclick="openGen6KpiCommModal(\'kpi\')">📈 شاخص‌ها و کمیته‌ها</button>' +
+            '<button type="button" class="gen6-tool-btn" title="انتخاب خدماتی که در بیمارستان شما وجود ندارد (مثل روان‌پزشکی یا رادیوتراپی) تا به‌صورت خودکار غیرقابل ارزیابی (NA) شوند" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
+            '<button type="button" class="gen6-tool-btn" title="فهرست سنجه‌های ناقص به ترتیب اثر روی امتیاز و ساخت خودکار اقدام اصلاحی (CAPA) با یک کلیک" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
+            '<button type="button" class="gen6-tool-btn" title="شبیه‌سازی اینکه با تکمیل کدام سنجه‌ها یا ۵ مزیت، درجه بیمارستان سریع‌تر ارتقا پیدا می‌کند" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
+            '<button type="button" class="gen6-tool-btn" title="دانلود فایل اکسل جامع ۷ شیت آماده تحویل به تیم ارزیاب وزارت بهداشت در روز ممیزی" onclick="downloadGen6AuditPackage(this)">📦 اکسل روز ممیزی</button>' +
+            '<button type="button" class="gen6-tool-btn" title="راهنمای ساده برای تازه‌کارها: الفبای ۵ دقیقه‌ای اعتباربخشی و واژه‌نامه ۳۶ اصطلاح (CAPA، SOP، NA، FMEA و...)" onclick="if(typeof openQuickGlossaryModal===\'function\') openQuickGlossaryModal(\'glossary\'); else go(\'learn\')">🎓 راهنما و واژه‌نامه</button>' +
+            '<button type="button" class="gen6-print-btn" title="چاپ کارنامه خلاصه مدیریتی برای ارائه به ریاست و هیئت‌مدیره" onclick="printGen6BoardReport()">🖨️ گزارش هیئت‌مدیره</button>' +
           '</div>' +
         '</div>' +
         '<div class="gen6-kpi-grid">' +

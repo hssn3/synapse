@@ -111,6 +111,7 @@ const APP_JS_FILES = [
   'js/views/dashboard/dashboard-divisions.js',
   'js/views/dashboard/dashboard-orgchart.js',
   'js/views/accreditation/measures-view.js',
+  'js/views/accreditation/academy-guide.js',
   'js/views/accreditation/learning-view.js',
   'js/views/accreditation/evidence-corrective.js',
   'js/views/collaboration/search-calendar.js',

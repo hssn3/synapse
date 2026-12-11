@@ -89,6 +89,17 @@ class AssistantService {
       if (kpiRes.citation) citations.push(kpiRes.citation);
     }
 
+    // بررسی پرسش‌های آموزشی و واژه‌نامه‌ای مبتدیان (Phase 10)
+    const isBeginnerExplainQuery = /یعنی چه|چیست|چیه|مخفف|توضیح|چطور کار|روز ممیزی|ارزیاب/.test(text);
+    if (isBeginnerExplainQuery && !responseText) {
+      const ruleRes = await TOOLS.explain_rule({ topic: text }, user);
+      if (ruleRes && ruleRes.matched) {
+        toolCalls.push({ tool: 'explain_rule', result: ruleRes });
+        citations.push(ruleRes.citation);
+        responseText = `${ruleRes.explanation}\n\n💡 برای مشاهده مثال‌های بیشتر و تمرین سوالات روز ممیزی، می‌توانید به بخش «آموزش سنجه‌ها» (تب الفبای ۵ دقیقه‌ای و واژه‌نامه) مراجعه کنید.`;
+      }
+    }
+
     // ۳. تولید پاسخ بر اساس پرسونای تخصصی
     if (!responseText) {
       if (text.includes('برنامه ماهانه') || text.includes('شیفت')) {
@@ -115,7 +126,7 @@ class AssistantService {
           if (chatRes && chatRes.reply) {
             responseText = chatRes.reply;
             if (chatRes.providerTimeout) guardrailStatus = 'provider_timeout';
-            citations.push('پایگاه دانش سنجه‌ها و اعتباربخشی ملی (نسخه ۵)');
+            citations.push('پایگاه دانش سنجه‌ها و اعتباربخشی ملی (ویرایش ششم)');
             citations.push(`سامانه جامع کیفیت بیمارستان — ${persona.title}`);
           }
         } catch (e) {

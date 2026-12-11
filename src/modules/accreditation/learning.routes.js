@@ -545,4 +545,258 @@ router.get('/accreditation/learning/measure/:id', authRequired, (req, res) => {
   }
 });
 
+/* ===== Phase 10: ذخیره همگام پیشرفت یادگیری و آکادمی در دیتابیس (بین تمام دستگاه‌ها) ===== */
+function safeParseJson(raw, fallback) {
+  try {
+    const v = JSON.parse(raw);
+    return v && typeof v === 'object' ? v : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function sanitizeLearningRecord(rec) {
+  const r = rec && typeof rec === 'object' ? rec : {};
+  return {
+    steps: (r.steps && typeof r.steps === 'object' && !Array.isArray(r.steps)) ? r.steps : {},
+    done_steps: (r.done_steps && typeof r.done_steps === 'object' && !Array.isArray(r.done_steps)) ? r.done_steps : {},
+    statement_read: !!r.statement_read,
+    extras_read: !!r.extras_read,
+    confidence: Math.max(0, Math.min(5, Number(r.confidence) || 0)),
+    note: String(r.note || '').slice(0, 2000),
+    visited_at: r.visited_at ? String(r.visited_at).slice(0, 40) : null,
+    completed_at: r.completed_at ? String(r.completed_at).slice(0, 40) : null,
+  };
+}
+
+function readAcademyState(userId) {
+  const row = query(
+    `SELECT basics_completed_json, quiz_best_score, quiz_attempts, quick_start_dismissed, updated_at
+     FROM user_academy_state WHERE user_id = ?`,
+    [userId]
+  ).rows[0];
+  if (!row) {
+    return {
+      basics_completed: [],
+      quiz_best_score: 0,
+      quiz_attempts: 0,
+      quick_start_dismissed: false,
+      updated_at: null,
+    };
+  }
+  const arr = safeParseJson(row.basics_completed_json, []);
+  return {
+    basics_completed: Array.isArray(arr) ? arr : [],
+    quiz_best_score: Number(row.quiz_best_score) || 0,
+    quiz_attempts: Number(row.quiz_attempts) || 0,
+    quick_start_dismissed: !!row.quick_start_dismissed,
+    updated_at: row.updated_at || null,
+  };
+}
+
+router.get('/accreditation/learning/progress', authRequired, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const rows = query(
+      `SELECT measure_id, progress_json, completed, confidence, updated_at
+       FROM user_learning_progress
+       WHERE user_id = ?`,
+      [userId]
+    ).rows;
+
+    const measures = {};
+    for (const r of rows) {
+      measures[r.measure_id] = sanitizeLearningRecord(safeParseJson(r.progress_json, {}));
+    }
+
+    res.json({
+      measures,
+      academy: readAcademyState(userId),
+      synced_count: rows.length,
+    });
+  } catch (err) {
+    console.error('[LearningProgressGet]', err);
+    res.status(500).json({ error: 'خطا در خواندن پیشرفت یادگیری' });
+  }
+});
+
+router.put('/accreditation/learning/progress/:measureId', authRequired, (req, res) => {
+  try {
+    const measureId = String(req.params.measureId || '').trim();
+    if (!measureId) return res.status(400).json({ error: 'شناسه سنجه نامعتبر است' });
+
+    const userId = req.user.id;
+    const hospitalId = req.hospitalId || req.user.hospital_id || '';
+    const clean = sanitizeLearningRecord(req.body && (req.body.record || req.body));
+    const completed = clean.completed_at ? 1 : 0;
+
+    query(
+      `INSERT INTO user_learning_progress (user_id, hospital_id, measure_id, progress_json, completed, confidence, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+       ON CONFLICT(user_id, measure_id) DO UPDATE SET
+         hospital_id = excluded.hospital_id,
+         progress_json = excluded.progress_json,
+         completed = excluded.completed,
+         confidence = excluded.confidence,
+         updated_at = datetime('now')`,
+      [userId, hospitalId, measureId, JSON.stringify(clean), completed, clean.confidence]
+    );
+
+    res.json({ ok: true, measure_id: measureId, completed: !!completed });
+  } catch (err) {
+    console.error('[LearningProgressPut]', err);
+    res.status(500).json({ error: 'خطا در ذخیره پیشرفت یادگیری' });
+  }
+});
+
+router.post('/accreditation/learning/progress/sync', authRequired, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const hospitalId = req.hospitalId || req.user.hospital_id || '';
+    const incoming = (req.body && req.body.measures && typeof req.body.measures === 'object')
+      ? req.body.measures
+      : {};
+
+    const existingRows = query(
+      `SELECT measure_id, progress_json FROM user_learning_progress WHERE user_id = ?`,
+      [userId]
+    ).rows;
+    const merged = {};
+    for (const r of existingRows) {
+      merged[r.measure_id] = sanitizeLearningRecord(safeParseJson(r.progress_json, {}));
+    }
+
+    let upserted = 0;
+    const keys = Object.keys(incoming).slice(0, 420);
+    for (const mid of keys) {
+      const inc = sanitizeLearningRecord(incoming[mid]);
+      const prev = merged[mid];
+      const next = prev
+        ? {
+            steps: { ...prev.steps, ...inc.steps },
+            done_steps: { ...prev.done_steps, ...inc.done_steps },
+            statement_read: prev.statement_read || inc.statement_read,
+            extras_read: prev.extras_read || inc.extras_read,
+            confidence: Math.max(prev.confidence || 0, inc.confidence || 0),
+            note: inc.note || prev.note || '',
+            visited_at: prev.visited_at || inc.visited_at || null,
+            completed_at: prev.completed_at || inc.completed_at || null,
+          }
+        : inc;
+
+      merged[mid] = next;
+      query(
+        `INSERT INTO user_learning_progress (user_id, hospital_id, measure_id, progress_json, completed, confidence, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+         ON CONFLICT(user_id, measure_id) DO UPDATE SET
+           hospital_id = excluded.hospital_id,
+           progress_json = excluded.progress_json,
+           completed = excluded.completed,
+           confidence = excluded.confidence,
+           updated_at = datetime('now')`,
+        [userId, hospitalId, mid, JSON.stringify(next), next.completed_at ? 1 : 0, next.confidence || 0]
+      );
+      upserted++;
+    }
+
+    res.json({ ok: true, upserted, measures: merged, academy: readAcademyState(userId) });
+  } catch (err) {
+    console.error('[LearningProgressSync]', err);
+    res.status(500).json({ error: 'خطا در همگام‌سازی پیشرفت یادگیری' });
+  }
+});
+
+router.put('/accreditation/learning/academy-state', authRequired, (req, res) => {
+  try {
+    const userId = req.user.id;
+    const hospitalId = req.hospitalId || req.user.hospital_id || '';
+    const cur = readAcademyState(userId);
+    const b = req.body || {};
+
+    let basics = cur.basics_completed;
+    if (Array.isArray(b.basics_completed)) {
+      basics = Array.from(new Set(b.basics_completed.map(x => String(x).slice(0, 40)))).slice(0, 20);
+    }
+    const quizScore = b.quiz_score !== undefined ? Math.max(0, Math.min(100, Number(b.quiz_score) || 0)) : null;
+    const quizBest = quizScore !== null ? Math.max(cur.quiz_best_score, quizScore) : cur.quiz_best_score;
+    const quizAttempts = quizScore !== null ? (cur.quiz_attempts + 1) : cur.quiz_attempts;
+    const dismissed = b.quick_start_dismissed !== undefined
+      ? (b.quick_start_dismissed ? 1 : 0)
+      : (cur.quick_start_dismissed ? 1 : 0);
+
+    query(
+      `INSERT INTO user_academy_state
+        (user_id, hospital_id, basics_completed_json, quiz_best_score, quiz_attempts, quick_start_dismissed, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+       ON CONFLICT(user_id) DO UPDATE SET
+         hospital_id = excluded.hospital_id,
+         basics_completed_json = excluded.basics_completed_json,
+         quiz_best_score = excluded.quiz_best_score,
+         quiz_attempts = excluded.quiz_attempts,
+         quick_start_dismissed = excluded.quick_start_dismissed,
+         updated_at = datetime('now')`,
+      [userId, hospitalId, JSON.stringify(basics), quizBest, quizAttempts, dismissed]
+    );
+
+    res.json({ ok: true, academy: readAcademyState(userId) });
+  } catch (err) {
+    console.error('[AcademyStatePut]', err);
+    res.status(500).json({ error: 'خطا در ذخیره وضعیت آکادمی' });
+  }
+});
+
+router.get('/accreditation/learning/team-report', authRequired, (req, res) => {
+  try {
+    const perms = Array.isArray(req.user.permissions) ? req.user.permissions : [];
+    const allowed = perms.includes('view_all_dashboards') || perms.includes('approve_training') || perms.includes('manage_users') || perms.includes('manage_documents');
+    if (!allowed) return res.status(403).json({ error: 'مشاهده گزارش یادگیری کارکنان مخصوص مدیران و آموزش است' });
+
+    const hospitalId = req.hospitalId || req.user.hospital_id || '';
+    const rows = query(`
+      SELECT u.id, u.full_name, r.title_fa AS role_title, r.code AS role_code,
+             COALESCE(lp.started_cnt, 0) AS started_measures,
+             COALESCE(lp.done_cnt, 0) AS completed_measures,
+             COALESCE(ac.basics_completed_json, '[]') AS basics_completed_json,
+             COALESCE(ac.quiz_best_score, 0) AS quiz_best_score,
+             COALESCE(ac.quiz_attempts, 0) AS quiz_attempts
+      FROM users u
+      LEFT JOIN roles r ON r.id = u.role_id
+      LEFT JOIN (
+        SELECT user_id, COUNT(*) AS started_cnt, SUM(completed) AS done_cnt
+        FROM user_learning_progress
+        WHERE hospital_id = ?
+        GROUP BY user_id
+      ) lp ON lp.user_id = u.id
+      LEFT JOIN user_academy_state ac ON ac.user_id = u.id
+      WHERE u.hospital_id = ? AND COALESCE(u.is_active, 1) = 1
+      ORDER BY completed_measures DESC, quiz_best_score DESC, u.full_name ASC
+      LIMIT 200
+    `, [hospitalId, hospitalId]).rows;
+
+    const staff = rows.map(r => {
+      const bArr = safeParseJson(r.basics_completed_json, []);
+      return {
+        id: r.id,
+        full_name: r.full_name,
+        role_title: r.role_title,
+        role_code: r.role_code,
+        started_measures: Number(r.started_measures) || 0,
+        completed_measures: Number(r.completed_measures) || 0,
+        basics_done: Array.isArray(bArr) ? bArr.length : 0,
+        quiz_best_score: Number(r.quiz_best_score) || 0,
+        quiz_attempts: Number(r.quiz_attempts) || 0,
+      };
+    });
+
+    res.json({
+      total_staff: staff.length,
+      active_learners: staff.filter(s => s.started_measures > 0 || s.basics_done > 0 || s.quiz_attempts > 0).length,
+      staff,
+    });
+  } catch (err) {
+    console.error('[LearningTeamReport]', err);
+    res.status(500).json({ error: 'خطا در گزارش یادگیری کارکنان' });
+  }
+});
+
 module.exports = router;

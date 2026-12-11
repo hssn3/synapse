@@ -76,10 +76,38 @@ function lrnRecord(id, create) {
   return rec;
 }
 
+let __lrnSyncedUser = '';
+const __lrnPushTimers = {};
+
+function lrnPushServer(id, rec) {
+  if (!id || typeof API === 'undefined' || typeof API.saveLearningMeasureProgress !== 'function') return;
+  if (!(typeof S !== 'undefined' && S.user && S.user.id)) return;
+  clearTimeout(__lrnPushTimers[id]);
+  __lrnPushTimers[id] = setTimeout(() => {
+    API.saveLearningMeasureProgress(id, rec).catch(() => {});
+  }, 450);
+}
+
+async function lrnEnsureServerSync() {
+  const uid = (typeof S !== 'undefined' && S.user && S.user.id) || '';
+  if (!uid || __lrnSyncedUser === uid) return;
+  if (typeof API === 'undefined' || typeof API.syncLearningProgress !== 'function') return;
+  __lrnSyncedUser = uid;
+  try {
+    const local = lrnReadStore();
+    const res = await API.syncLearningProgress(local.measures || {});
+    if (res && res.measures && typeof res.measures === 'object') {
+      lrnWriteStore({ measures: res.measures });
+    }
+  } catch (e) { /* در حالت آفلاین با حافظه مرورگر ادامه می‌دهد */ }
+}
+
 function lrnSaveRecord(id, rec) {
   const store = lrnReadStore();
   store.measures[id] = rec;
-  return lrnWriteStore(store);
+  const ok = lrnWriteStore(store);
+  lrnPushServer(id, rec);
+  return ok;
 }
 
 function lrnTouch(id) {
@@ -93,6 +121,7 @@ function lrnTouch(id) {
     rec.visited_at = new Date().toISOString();
     store.measures[id] = rec;
     lrnWriteStore(store);
+    lrnPushServer(id, rec);
   }
 }
 
@@ -278,23 +307,39 @@ async function lrnEnsurePath() {
 async function renderMeasureLearning() {
   const box = $('content');
   if (!box) return;
-  $('ptitle').textContent = 'آموزش سنجه‌های نسل ششم';
+  $('ptitle').textContent = 'آموزش و آکادمی اعتباربخشی نسل ششم';
 
   if (LRN.view === 'lesson' && LRN.measureId) {
+    await lrnEnsureServerSync();
     await lrnRenderLesson();
     return;
   }
 
+  const acd = typeof window !== 'undefined' ? window.SynapseAcademy : null;
+  if (acd && typeof acd.ensureAcademyLoaded === 'function') {
+    await acd.ensureAcademyLoaded();
+  }
+  await lrnEnsureServerSync();
+
+  const activeTab = (acd && acd.ACD && acd.ACD.tab) || 'measures';
+  if (acd && activeTab !== 'measures') {
+    const bodyHtml = activeTab === 'basics'
+      ? acd.renderBasicsHtml()
+      : (activeTab === 'glossary' ? acd.renderGlossaryHtml() : acd.renderQuizHtml());
+    box.innerHTML = `<div class="lrn-page">${acd.academyTabsBarHtml(activeTab)}<div id="acdTabContent">${bodyHtml}</div></div>`;
+    return;
+  }
+
   if (!LRN.path || LRN.pathKey !== lrnUserKey()) {
-    box.innerHTML = lrnLoadingHtml();
+    box.innerHTML = (acd ? `<div class="lrn-page">${acd.academyTabsBarHtml('measures')}</div>` : '') + lrnLoadingHtml();
     const ok = await lrnEnsurePath();
     if (S.page !== 'learn') return;
     if (!ok) {
-      box.innerHTML = lrnPathErrorHtml();
+      box.innerHTML = (acd ? `<div class="lrn-page">${acd.academyTabsBarHtml('measures')}</div>` : '') + lrnPathErrorHtml();
       return;
     }
   }
-  box.innerHTML = lrnCatalogHtml();
+  box.innerHTML = (acd ? acd.academyTabsBarHtml('measures') : '') + lrnCatalogHtml();
   lrnRenderList();
 }
 
@@ -378,7 +423,7 @@ function lrnCatalogHtml() {
       <div>${esc(sc.note || 'این مسیر از محورهای سمت شما ساخته شده است.')}
       ${unitCount ? ` در ${fa(unitCount)} سنجه، گام‌هایی هست که کتاب صریحاً به واحد شما داده است.` : ''}
       ${teamCount ? ` در ${fa(teamCount)} سنجه، گام‌هایی به تیم پرستاری نسبت داده شده است.` : ''}
-      <br>پیشرفت مطالعه فقط در همین مرورگر ذخیره می‌شود و وضعیت رسمی سنجه را تغییر نمی‌دهد.</div>
+      <br>پیشرفت مطالعه به‌صورت خودکار در حساب کاربری شما (دیتابیس سرور) همگام‌سازی می‌شود و وضعیت رسمی سنجه را تغییر نمی‌دهد.</div>
     </div>
 
     <div class="lrn-toolbar" role="search">
@@ -529,13 +574,23 @@ function lrnOpenMeasure(id) {
   go('learn');
 }
 
-function openLearning() {
+function openLearning(preferredTab) {
   LRN.view = 'catalog';
   LRN.measureId = null;
   LRN.lesson = null;
   LRN.lessonKey = '';
   LRN.lessonError = null;
   LRN.stage = 0;
+  if (typeof window !== 'undefined' && window.SynapseAcademy && window.SynapseAcademy.ACD) {
+    if (preferredTab) {
+      window.SynapseAcademy.ACD.tab = preferredTab;
+    } else {
+      const doneBasics = (window.SynapseAcademy.ACD.state && window.SynapseAcademy.ACD.state.basics_completed || []).length;
+      const localCount = Object.keys((lrnReadStore().measures || {})).length;
+      // اگر کاربر تازه‌کار است و هنوز مطالعه‌ای نداشته، ابتدا الفبای ۵ دقیقه‌ای را نشان بده
+      window.SynapseAcademy.ACD.tab = (doneBasics >= 3 || localCount > 0) ? 'measures' : 'basics';
+    }
+  }
   go('learn');
 }
 
