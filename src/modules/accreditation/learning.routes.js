@@ -37,7 +37,9 @@ const LEARNING_EXTRA_AXES = {
   logistics_manager: ['الف-2', 'الف-6', 'ج-1'],
   nursing_office_assistant: ['الف-3', 'الف-4', 'ب-1'],
   nurse: ['ب-1', 'ب-5'],
+  staff_nurse: ['ب-1', 'ب-5'],
   supervisor_clinical: ['ب-1', 'ب-2', 'ب-3', 'ب-8', 'ب-9'],
+  clinical_supervisor: ['ب-1', 'ب-2', 'ب-3', 'ب-8', 'ب-9'],
 };
 
 // مالک گام‌ها در کتاب با عنوان واحد/سمت نوشته شده است، نه با کد نقش.

@@ -70,16 +70,16 @@ const TOOLS = {
   // ۵. استعلام شاخص‌های عملکردی کلان
   query_kpi: async ({ metric }, user) => {
     const roleCode = user.role_code || user.role;
-    if (roleCode === 'nurse') {
+    if (roleCode === 'nurse' || roleCode === 'staff_nurse') {
       return { error: 'دسترسی به شاخص‌های کلیدی کلان فقط برای سرپرستاران و مدیران مجاز است.' };
     }
-    const measuresTotal = db.prepare('SELECT COUNT(*) c FROM measure_status WHERE hospital_id = ?').get(user.hospital_id)?.c || 395; // نسل۶
-    const measuresDone = db.prepare("SELECT COUNT(*) c FROM measure_status WHERE hospital_id = ? AND status = 'compliant'").get(user.hospital_id)?.c || 391;
+    const measuresTotal = db.prepare("SELECT COUNT(*) c FROM measure_status WHERE hospital_id = ? AND status <> 'not_applicable'").get(user.hospital_id)?.c || 395; // نسل۶
+    const measuresDone = db.prepare("SELECT COUNT(*) c FROM measure_status WHERE hospital_id = ? AND status = 'full_compliant'").get(user.hospital_id)?.c || 0;
     return {
       metric: metric || 'accreditation_compliance',
       total_measures: measuresTotal,
       compliant_measures: measuresDone,
-      compliance_rate: `${Math.round((measuresDone / measuresTotal) * 100)}%`,
+      compliance_rate: `${measuresTotal > 0 ? Math.round((measuresDone / measuresTotal) * 100) : 0}%`,
       citation: 'داشبورد رسمی ارزیابی اعتباربخشی بیمارستان'
     };
   }

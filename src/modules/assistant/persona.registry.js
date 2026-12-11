@@ -38,24 +38,33 @@ const DEFAULT_PERSONAS = {
   }
 };
 
+const PERSONA_ALIASES = {
+  staff_nurse: 'nurse',
+  clinical_supervisor: 'supervisor_clinical',
+};
+
 function getPersonaForRole(roleCode) {
+  const candidates = [roleCode, PERSONA_ALIASES[roleCode]].filter(Boolean);
   // ۱. جستجو در دیتابیس
   try {
-    const row = db.prepare('SELECT * FROM assistant_personas WHERE role_code = ?').get(roleCode);
-    if (row) {
-      return {
-        role_code: row.role_code,
-        title: row.title_fa,
-        system_prompt: row.system_prompt,
-        allowed_tools: JSON.parse(row.allowed_tools_json || '[]')
-      };
+    for (const code of candidates) {
+      const row = db.prepare('SELECT * FROM assistant_personas WHERE role_code = ?').get(code);
+      if (row) {
+        return {
+          role_code: roleCode,
+          title: row.title_fa,
+          system_prompt: row.system_prompt,
+          allowed_tools: JSON.parse(row.allowed_tools_json || '[]')
+        };
+      }
     }
   } catch (e) {
     console.error('[PersonaRegistry] DB read error:', e.message);
   }
 
   // ۲. استفاده از پیش‌فرض رجیستری
-  return DEFAULT_PERSONAS[roleCode] || {
+  const fallback = DEFAULT_PERSONAS[roleCode] || DEFAULT_PERSONAS[PERSONA_ALIASES[roleCode]];
+  return fallback || {
     role_code: roleCode,
     title: 'دستیار سیناپس',
     system_prompt: 'شما دستیار رسمی پرسنل بیمارستان در سامانه سیناپس هستید. با رعایت حریم دسترسی کاربر پاسخ دهید.',

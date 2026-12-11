@@ -170,11 +170,11 @@ function seedCorePermissions() {
     insertPerm.run(uuid(), p.key, p.domain, p.resource, p.action, p.title_fa, p.title_fa);
   });
 
-  // ۱. اطمینان از وجود نقش‌های استاندارد در جدول roles
+  // ۱. اطمینان از وجود نقش‌های استاندارد در جدول roles (بدون ساخت ردیف تکراری برای nurse/supervisor_clinical)
   const ensureRoles = [
     { code: 'head_nurse', title_fa: 'سرپرستار' },
-    { code: 'nurse', title_fa: 'پرستار' },
-    { code: 'supervisor_clinical', title_fa: 'سوپروایزر بالینی' }
+    { code: 'staff_nurse', title_fa: 'پرستار' },
+    { code: 'clinical_supervisor', title_fa: 'سوپروایزر بالینی' }
   ];
   ensureRoles.forEach(r => {
     db.prepare(`INSERT OR IGNORE INTO roles (id, code, title_fa) VALUES (?, ?, ?)`).run(uuid(), r.code, r.title_fa);
