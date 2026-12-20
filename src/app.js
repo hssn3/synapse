@@ -59,13 +59,23 @@ setupSecurity(app);
 
 // MCP مستقیم روی همین دامنه (بدون تونل): پروکسی به سرور MCP محلی روی 8765.
 // قبل از body parser ثبت می‌شود تا بدنه خام JSON-RPC دست‌نخورده برسد.
-// احراز هویت Bearer داخل خود سرور MCP انجام می‌شود.
-app.all('/mcp', (req, res) => {
+// احراز هویت OAuth 2.1 داخل خود سرور MCP انجام می‌شود؛ مسیرهای کشف و
+// ثبت/مجوز/توکن OAuth هم به همان سرور محلی پروکسی می‌شوند.
+app.all([
+  '/mcp',
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+  '/.well-known/oauth-authorization-server',
+  '/.well-known/openid-configuration',
+  '/oauth/register',
+  '/oauth/authorize',
+  '/oauth/token',
+], (req, res) => {
   const http = require('http');
   const headers = { ...req.headers, host: 'hssn.kdns.fr' };
   delete headers['content-length'];
   const upstream = http.request(
-    { host: '127.0.0.1', port: 8765, path: '/mcp', method: req.method, headers },
+    { host: '127.0.0.1', port: 8765, path: req.originalUrl, method: req.method, headers },
     (up) => {
       res.writeHead(up.statusCode, up.headers);
       up.pipe(res);
