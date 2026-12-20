@@ -5,13 +5,25 @@ Single source of truth: ../data/synapse-unified-registry.json (no siloed copies)
 Test records: Persian name must contain the word for test and must not
 contain the forbidden word. Print preview and SMS are never invoked.
 """
+import hmac
 import json
 import os
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
-mcp = FastMCP("synapse", host=os.environ.get("MCP_HOST", "127.0.0.1"), port=int(os.environ.get("MCP_PORT", "8765")))
+_allowed_hosts = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "127.0.0.1:*,localhost:*").split(",") if h.strip()]
+mcp = FastMCP(
+    "synapse",
+    host=os.environ.get("MCP_HOST", "127.0.0.1"),
+    port=int(os.environ.get("MCP_PORT", "8765")),
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=_allowed_hosts,
+        allowed_origins=[f"https://{h}" for h in _allowed_hosts],
+    ),
+)
 BASE_URL = os.environ.get("SYNAPSE_BASE_URL", "").rstrip("/")
 TOKEN = os.environ.get("SYNAPSE_API_TOKEN", "")
 ALLOW_WRITES = os.environ.get("MCP_ALLOW_WRITES", "0") == "1"
@@ -112,5 +124,33 @@ def synapse_backup_status() -> dict:
     }
 
 
+class BearerAuthMiddleware:
+    """Require Authorization: Bearer <MCP_BEARER_TOKEN> when token is set."""
+
+    def __init__(self, app):
+        self.app = app
+        self.expected = os.environ.get("MCP_BEARER_TOKEN", "")
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http" and self.expected:
+            headers = dict(scope.get("headers") or [])
+            provided = headers.get(b"authorization", b"").decode("latin-1")
+            if not hmac.compare_digest(provided, f"Bearer {self.expected}"):
+                body = b'{"error":"unauthorized"}'
+                await send({"type": "http.response.start", "status": 401,
+                            "headers": [(b"content-type", b"application/json"),
+                                        (b"content-length", str(len(body)).encode())]})
+                await send({"type": "http.response.body", "body": body})
+                return
+        await self.app(scope, receive, send)
+
+
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    import uvicorn
+
+    uvicorn.run(
+        BearerAuthMiddleware(mcp.streamable_http_app()),
+        host=os.environ.get("MCP_HOST", "127.0.0.1"),
+        port=int(os.environ.get("MCP_PORT", "8765")),
+        log_level="info",
+    )

@@ -57,6 +57,27 @@ app.set('views', path.join(__dirname, '../views'));
 app.use(cookieParser());
 setupSecurity(app);
 
+// MCP مستقیم روی همین دامنه (بدون تونل): پروکسی به سرور MCP محلی روی 8765.
+// قبل از body parser ثبت می‌شود تا بدنه خام JSON-RPC دست‌نخورده برسد.
+// احراز هویت Bearer داخل خود سرور MCP انجام می‌شود.
+app.all('/mcp', (req, res) => {
+  const http = require('http');
+  const headers = { ...req.headers, host: 'hssn.kdns.fr' };
+  delete headers['content-length'];
+  const upstream = http.request(
+    { host: '127.0.0.1', port: 8765, path: '/mcp', method: req.method, headers },
+    (up) => {
+      res.writeHead(up.statusCode, up.headers);
+      up.pipe(res);
+    }
+  );
+  upstream.on('error', () => {
+    if (!res.headersSent) res.status(502).json({ error: 'MCP در دسترس نیست' });
+    else res.end();
+  });
+  req.pipe(upstream);
+});
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
