@@ -1,6 +1,61 @@
 /**
  * Generic Form Filler UI using EnterpriseFormEngine
  */
+
+/**
+ * کاتالوگ «فرم‌های من»: وقتی شناسه فرم در آدرس نیست، به‌جای پیام خطا فهرست فرم‌های مجاز همین سمت نشان داده می‌شود.
+ * سرور فهرست را بر اساس دسترسی همین کاربر فیلتر می‌کند؛ جست‌وجو فقط
+ * روی همان فهرست مجاز و سمت کاربر است.
+ */
+async function renderFormCatalog() {
+  $('content').innerHTML = '<div class="panel g"><div class="empty">در حال بارگذاری فهرست فرم‌ها...</div></div>';
+  try {
+    const forms = await API.get('/forms');
+    const list = Array.isArray(forms) ? forms : [];
+    const card = (f) => `
+      <div class="panel g" data-form-card="${esc(f.slug)}" style="margin:0">
+        <div class="pbody">
+          <h4 style="margin:0 0 6px">${esc(f.title || f.slug)}</h4>
+          <div class="sub">${esc(f.description || '')}</div>
+          <div class="sub" style="margin-top:6px">نسخه ${fa(f.current_version || f.version_no || 1)}${f.can_fill ? ' · قابل پرکردن' : ' · فقط مشاهده'}${f.can_approve ? ' · تأییدکننده' : ''}</div>
+          <button class="btn btn-g btn-sm" data-open-form="${esc(f.slug)}" style="margin-top:10px">${f.can_fill ? 'پرکردن فرم' : 'مشاهده فرم'}</button>
+        </div>
+      </div>`;
+    $('content').innerHTML = `
+      <div class="panel g">
+        <div class="phd"><div style="flex:1"><h3>فرم‌های من</h3>
+        <div class="sub">فقط فرم‌هایی که سمت شما اجازه دیدن یا پرکردنشان را دارد.</div></div></div>
+        <div class="pbody">
+          <input id="formCatalogSearch" type="search" placeholder="جست‌وجو در عنوان یا توضیح فرم..." aria-label="جست‌وجو در فرم‌ها" style="width:100%;box-sizing:border-box;margin-bottom:12px">
+          <div id="formCatalogGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:12px">
+            ${list.length ? list.map(card).join('') : '<div class="empty">برای سمت شما فرمی تعریف نشده است.</div>'}
+          </div>
+          <div id="formCatalogEmpty" class="empty" style="display:none">فرمی با این جست‌وجو پیدا نشد.</div>
+        </div>
+      </div>`;
+    const grid = document.getElementById('formCatalogGrid');
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-open-form]');
+      if (btn) renderFormFiller(btn.getAttribute('data-open-form'));
+    });
+    const search = document.getElementById('formCatalogSearch');
+    search.addEventListener('input', () => {
+      const q = search.value.trim();
+      let visible = 0;
+      list.forEach((f) => {
+        const el = grid.querySelector(`[data-form-card="${CSS.escape(f.slug)}"]`);
+        if (!el) return;
+        const hit = !q || `${f.title || ''} ${f.description || ''} ${f.category || ''}`.includes(q);
+        el.style.display = hit ? '' : 'none';
+        if (hit) visible++;
+      });
+      document.getElementById('formCatalogEmpty').style.display = (list.length && !visible) ? '' : 'none';
+    });
+  } catch (err) {
+    $('content').innerHTML = '<div class="panel g"><div class="empty">خطا در بارگذاری فهرست فرم‌ها: ' + esc(err.message) + '</div></div>';
+  }
+}
+
 async function renderFormFiller(paramSlug) {
   $('content').innerHTML = '<div class="panel g"><div class="empty">در حال بارگذاری فرم...</div></div>';
   
@@ -11,8 +66,7 @@ async function renderFormFiller(paramSlug) {
   const slug = paramSlug || (r && r.params && r.params.slug) || (r && r.subPath) || (match ? match[1] : null) || window.currentFormSlug;
 
   if (!slug) {
-    $('content').innerHTML = '<div class="panel g"><div class="empty">خطا: شناسه فرم نامشخص است.</div></div>';
-    return;
+    return renderFormCatalog();
   }
 
   try {
@@ -25,6 +79,7 @@ async function renderFormFiller(paramSlug) {
             <h3>${esc(formDef.title)}</h3>
             <div class="sub">${esc(formDef.description || '')} · نسخه ${fa(formDef.version_no || 1)} · ${typeof revisionBadge === 'function' ? revisionBadge(formDef.revision_no || 0) : 'نسخه اولیه'}</div>
           </div>
+          <button class="btn btn-o btn-sm" onclick="renderFormCatalog()">فهرست فرم‌ها</button>
           <button class="btn btn-o btn-sm" onclick="window.print()">${ic('print')} چاپ فرم</button>
         </div>
         <div class="pbody">

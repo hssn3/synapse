@@ -2,6 +2,7 @@
  * Form Engine Service — Business Logic & Schema Validation (Ajv)
  */
 const formRepo = require('./form.repository');
+const { evaluatePolicy } = require('../rbac/policy-engine');
 const Ajv = require('ajv');
 const { parseJalaliDateStr } = require('../../config/jalali');
 // strict: false — چرا (۱۴۰۵/۰۸/۱۶): اسکیماهای فرم از کلیدهای مخصوصِ رابط کاربری
@@ -61,8 +62,20 @@ function duplicateResult(row, formId) {
 }
 
 class FormService {
-  async listForms(hospitalId) {
-    return formRepo.findFormsByHospital(hospitalId);
+  // کاتالوگ فرم‌ها: فقط فرم‌هایی که همین کاربر اجازه دیدن یا پرکردنشان را دارد.
+  // قبلاً همه فرم‌های بیمارستان بدون فیلتر برمی‌گشت و عنوان/توضیح فرم‌های
+  // بدون دسترسی هم به هر کاربر واردشده نشت می‌کرد. همان evaluatePolicy
+  // مسیرهای تکی فرم ملاک است تا کاتالوگ و API تکی از هم جدا نیفتند.
+  async listForms(hospitalId, user) {
+    if (!user || !user.id) return [];
+    return formRepo.findFormsByHospital(hospitalId)
+      .map((form) => ({
+        ...form,
+        can_view: evaluatePolicy(user, form.slug, 'view').allowed,
+        can_fill: evaluatePolicy(user, form.slug, 'fill').allowed,
+        can_approve: evaluatePolicy(user, form.slug, 'approve').allowed,
+      }))
+      .filter((form) => form.can_view || form.can_fill);
   }
 
   async getFormDetails(hospitalId, idOrSlug) {
