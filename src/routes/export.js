@@ -30,6 +30,7 @@ const kpiCommitteeBridge = require('../services/kpi-committee-bridge');
 const cleanBullet = (v) => (typeof v === 'string' ? v.replace(/[\uf0a7\uf0b7]/g, ' • ') : v);
 // چرا: سال سنجه‌ها شمسی است (۱۴۰۴/۱۴۰۵) — پیش‌فرض میلادی خروجی خالی می‌داد.
 const { todayJalali, toJalali } = require('../config/jalali');
+const { canonicalRole } = require('../config/role-registry');
 
 const ROLE_FA = {
   admin: 'مدیر سیستم / ادمین',
@@ -89,7 +90,8 @@ function roleLabel(code, roleMap) {
     .split(/[,،/|]+/)
     .map((part) => {
       const k = part.trim();
-      return map[k] || ROLE_FA[k] || k;
+      const canon = canonicalRole(k);
+      return map[k] || ROLE_FA[k] || (canon && (map[canon] || ROLE_FA[canon])) || k;
     })
     .filter(Boolean)
     .join('، ') || '—';

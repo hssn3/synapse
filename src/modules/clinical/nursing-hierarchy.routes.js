@@ -5,6 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const common = require('../common');
+const { canonicalRole } = require('../../config/role-registry');
 const {
   query, db, authRequired, requirePermission, requireAnyPermission,
   hospitalScope, requireFeature, scopeFor, axisCodeOf, measureAllowed,
@@ -175,7 +176,7 @@ router.put('/nursing/cross-cover/:userId', authRequired, requirePermission('mana
       `SELECT u.id, r.code as role_code FROM users u JOIN roles r ON r.id = u.role_id
        WHERE u.id = ? AND u.hospital_id = ?`, [req.params.userId, req.hospitalId]).rows[0];
     if (!u) return res.status(404).json({ error: 'کاربر یافت نشد' });
-    if (!['education_supervisor', 'infection_control_supervisor'].includes(u.role_code)) {
+    if (!['education_supervisor', 'infection_control_supervisor'].includes(canonicalRole(u.role_code))) {
       return res.status(400).json({ error: 'این پرچم فقط برای سوپروایزر آموزشی یا کنترل عفونت است' });
     }
     const b = req.body || {};
