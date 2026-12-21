@@ -214,8 +214,10 @@ let SRV_SYNCED = false;
 async function syncServerTime(){
   try{
     const t0=Date.now();
-    const r=await fetch('/api/server-time',{cache:'no-store'});
+    const r=await fetch('/api/server-time',{cache:'no-store',headers:{'Accept':'application/json'}});
     if(!r.ok) throw new Error('HTTP '+r.status);
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(ct.indexOf('application/json')===-1) throw new Error('پاسخ ساعت سرور JSON نیست ('+(ct||'بدون نوع')+')');
     const d=await r.json();
     const t1=Date.now();
     const srv=Date.parse(d.utc);
