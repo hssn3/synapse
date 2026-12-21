@@ -94,6 +94,7 @@ const DOC_STATUSES = ['draft', 'approved', 'active', 'archived'];
 const SIGNOFF_ROLES = ['preparer', 'approver', 'ratifier'];
 // فیلدهای متنی قابل ویرایش سند — یک منبع واحد برای INSERT/UPDATE/اسنپ‌شات نسخه
 const docCodes = require('../../services/doc-codes');
+const { canonicalRole } = require('../../config/role-registry');
 
 /**
  * ویرایش فرم‌ها: یا مجوز کاملِ manage_documents، یا دسترسی موردیِ
@@ -105,7 +106,7 @@ function canEditDocuments(req, res, next) {
   const perms = (req.user && req.user.permissions) || [];
   const scope = scopeFor(req.user.role_code, perms);
   // مدیران کلان با دسترسی کامل به همه‌ی محورها
-  if (scope === "*" || perms.includes("view_all_dashboards") || req.user.role_code === "admin") {
+  if (scope === "*" || perms.includes("view_all_dashboards") || canonicalRole(req.user.role_code) === "admin") {
     return next();
   }
   // بررسی ویرایشگرهای موردی منتصب
@@ -214,7 +215,7 @@ router.get('/documents/:id', authRequired, requireAnyPermission('view_documents'
 router.post('/documents', authRequired, hospitalScope, async (req, res) => {
   const perms = (req.user && req.user.permissions) || [];
   const scope = scopeFor(req.user.role_code, perms);
-  const isGlobalManager = scope === "*" || perms.includes("view_all_dashboards") || req.user.role_code === "admin";
+  const isGlobalManager = scope === "*" || perms.includes("view_all_dashboards") || canonicalRole(req.user.role_code) === "admin";
 
   if (!isGlobalManager) {
     if (!perms.includes("manage_documents") && !perms.includes("edit_measure_status")) {
