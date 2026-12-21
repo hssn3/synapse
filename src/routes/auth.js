@@ -168,10 +168,18 @@ router.get('/super-me', superAdminRequired, (req, res) => {
 });
 
 // ===== ورود سریع بدون رمز (فقط توسعه) =====
-// فقط برای تست محلی؛ تدابیر امنیتی نهایی بعداً روی این مسیر اعمال می‌شود.
-// در production این مسیرها اصلاً پاسخ نمی‌دهند.
+// فقط برای تست محلی. پیش‌فرض بسته است (fail-closed): گیت قبلی فقط
+// NODE_ENV=production را می‌بست، پس روی هاستی که NODE_ENV تنظیم نشده
+// (مثلاً هاست اشتراکی بعد از کوچ) ورود بدون رمز برای همه باز می‌ماند.
+// حالا فقط با opt-in صریح ENABLE_DEV_LOGIN=1 و هرگز در production باز است؛
+// DISABLE_DEV_LOGIN=1 همچنان بر همه‌چیز مقدم است.
+function devLoginEnabled() {
+  return process.env.ENABLE_DEV_LOGIN === '1'
+    && process.env.DISABLE_DEV_LOGIN !== '1'
+    && !config.isProduction;
+}
 router.get('/dev-users', (req, res) => {
-  if (config.isProduction || process.env.DISABLE_DEV_LOGIN === '1') return res.status(404).end();
+  if (!devLoginEnabled()) return res.status(404).end();
   try {
     const result = query(
       `SELECT u.username, u.full_name, r.code as role_code, r.title_fa as role_title,
@@ -186,7 +194,7 @@ router.get('/dev-users', (req, res) => {
 });
 
 router.post('/dev-login', [body('username').trim().notEmpty()], async (req, res) => {
-  if (config.isProduction || process.env.DISABLE_DEV_LOGIN === '1') return res.status(404).end();
+  if (!devLoginEnabled()) return res.status(404).end();
   const errors = validationResult(req);
   if (!errors.isEmpty()) return res.status(400).json({ error: 'نام کاربری الزامی است' });
   try {
