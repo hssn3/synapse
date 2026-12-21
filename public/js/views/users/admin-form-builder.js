@@ -69,7 +69,7 @@ async function fbSaveForm() {
     schema.properties[f.id] = { type: propType, title: f.title };
     
     if (f.type === 'textarea') uiSchema[f.id] = { 'ui:widget': 'textarea' };
-    if (f.type === 'jalali-date') uiSchema[f.id] = { 'ui:widget': 'jalali-date' };
+    if (f.type === 'jalali-date') { uiSchema[f.id] = { 'ui:widget': 'jalali-date' }; schema.properties[f.id].format = 'jalali-date'; }
     if (f.type === 'select') {
       schema.properties[f.id].enum = ['گزینه ۱', 'گزینه ۲', 'گزینه ۳'];
       uiSchema[f.id] = { 'ui:widget': 'select' };

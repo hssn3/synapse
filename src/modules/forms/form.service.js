@@ -3,6 +3,7 @@
  */
 const formRepo = require('./form.repository');
 const Ajv = require('ajv');
+const { parseJalaliDateStr } = require('../../config/jalali');
 // strict: false — چرا (۱۴۰۵/۰۸/۱۶): اسکیماهای فرم از کلیدهای مخصوصِ رابط کاربری
 // مثل «show_if» استفاده می‌کنند که کلیدویژه‌ی استاندارد JSON Schema نیستند. در ajv 6
 // این‌ها بی‌صدا نادیده گرفته می‌شدند؛ از ajv 8 حالت strict پیش‌فرض است و کامپایل
@@ -236,6 +237,16 @@ class FormService {
           ...effectiveSchema,
           required: effectiveSchema.required.filter(f => !hiddenByCondition.includes(f))
         };
+      }
+    }
+
+    // ۲٫۷. فیلد تاریخ شمسی (format: jalali-date از فرم‌ساز): مقدار نامعتبر ذخیره
+    // نمی‌شود و مقدار معتبر با ارقام لاتین و قالب یکدست YYYY/MM/DD می‌نشیند.
+    for (const [fieldName, def] of Object.entries(props)) {
+      if (def && def.format === 'jalali-date' && data[fieldName] !== undefined && data[fieldName] !== '') {
+        const parsed = parseJalaliDateStr(data[fieldName]);
+        if (!parsed) throw new Error(`تاریخ شمسی فیلد «${def.title || fieldName}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`);
+        data[fieldName] = parsed;
       }
     }
 

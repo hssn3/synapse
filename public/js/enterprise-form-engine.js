@@ -128,6 +128,13 @@
       if (def.minLength !== undefined) inputEl.minLength = def.minLength;
       if (def.maxLength !== undefined && inputEl.tagName !== 'SELECT') inputEl.maxLength = def.maxLength;
       if (def.pattern) inputEl.pattern = def.pattern;
+      if (EnterpriseFormEngine.isJalaliField(def, ui)) {
+        inputEl.setAttribute('inputmode', 'numeric');
+        inputEl.setAttribute('dir', 'ltr');
+        inputEl.style.textAlign = 'center';
+        if (!inputEl.placeholder) inputEl.placeholder = '۱۴۰۵/۰۱/۰۱';
+        inputEl.maxLength = 10;
+      }
       if (isRequired && !isReadOnly) inputEl.required = true;
       if (isReadOnly) {
         inputEl.setAttribute('disabled', 'true');
@@ -206,6 +213,8 @@
             const num = def.type === 'integer' ? parseInt(raw, 10) : Number(raw);
             data[name] = Number.isNaN(num) ? el.value : num;
           }
+        } else if (EnterpriseFormEngine.isJalaliField(def, this.uiSchema[name] || {})) {
+          data[name] = EnterpriseFormEngine.parseJalaliDate(el.value) || el.value;
         } else {
           data[name] = el.value;
         }
@@ -233,11 +242,39 @@
       for (const [name, def] of Object.entries(this.schema.properties || {})) {
         if (!this.isFieldVisible(name)) continue;
         if (this.fieldRules[name] === 'read_only' || this.fieldRules[name] === 'hidden') continue;
-        const err = EnterpriseFormEngine.validateValue(def, data[name], required.has(name));
+        const err = EnterpriseFormEngine.validateValue({ ...def, 'ui:widget': (this.uiSchema[name] || {})['ui:widget'] }, data[name], required.has(name));
         if (err) { this.showFieldError(name, err); return; }
         this.clearFieldError(name);
       }
       this.onSubmit(data);
+    }
+    static isJalaliField(def, ui) {
+      return !!def && (def.format === 'jalali-date' || (ui && ui['ui:widget'] === 'jalali-date') || def['ui:widget'] === 'jalali-date');
+    }
+    static isLeapJalali(jy) {
+      const breaks = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+      const div = (a, b) => ~~(a / b);
+      let jp = breaks[0], jump = 0;
+      for (let i = 1; i < breaks.length; i += 1) {
+        const jm = breaks[i]; jump = jm - jp;
+        if (jy < jm) break;
+        jp = jm;
+      }
+      let n = jy - jp;
+      if ((jump - n) < 6) n = n - jump + div(jump + 4, 33) * 33;
+      let leap = (((n + 1) % 33) - 1) % 4;
+      if (leap === -1) leap = 4;
+      return leap === 0;
+    }
+    static parseJalaliDate(v) {
+      if (typeof v !== 'string') return null;
+      const m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/.exec(EnterpriseFormEngine.normalizeDigits(v.trim()));
+      if (!m) return null;
+      const jy = +m[1], jm = +m[2], jd = +m[3];
+      if (jy < 1200 || jy > 1600 || jm < 1 || jm > 12 || jd < 1) return null;
+      const dim = jm <= 6 ? 31 : jm <= 11 ? 30 : (EnterpriseFormEngine.isLeapJalali(jy) ? 30 : 29);
+      if (jd > dim) return null;
+      return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
     }
     static normalizeDigits(str) {
       return String(str == null ? '' : str)
@@ -261,6 +298,7 @@
         if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
         if (def.maxLength !== undefined && val.length > def.maxLength) return `«${title}» حداکثر ${def.maxLength} نویسه باشد.`;
         if (def.pattern && !(new RegExp('^(?:' + def.pattern + ')$')).test(val)) return `قالب «${title}» درست نیست.`;
+        if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
         if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
       }
       if (def.enum && !def.enum.includes(val)) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
