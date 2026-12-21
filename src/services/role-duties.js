@@ -26,6 +26,7 @@
  * کارِ نکرده، که دقیقاً همان چیزی است که این محصول باید جلویش را بگیرد.
  */
 const { query } = require('../config/database-sqlite');
+const { canonicalRole } = require('../config/role-registry');
 const { todayJalali, jalaliYearRange, jalaliMonthRange, tehranNow, tehranTodayStr } = require('./../config/jalali');
 
 // ---------- کمک‌تابع‌های شمارش (همه با hospital_id محدود می‌شوند) ----------
@@ -432,7 +433,7 @@ const DUTIES = {
  * بتواند بدون تبدیل اضافه، هر دو منبع را کنار هم نشان دهد.
  */
 function dutiesFor(roleCode, hospitalId, userId) {
-  const list = [...(DUTIES[roleCode] || []), ...COMMON];
+  const list = [...(DUTIES[canonicalRole(roleCode) || roleCode] || []), ...COMMON];
   return list.map((d) => {
     const since = periodStart(d.cadence);
     const ctx = { hospitalId, userId, since };
