@@ -8,7 +8,7 @@ function printSatisfaction(){
   const retTotal=(d.would_return.yes||0)+(d.would_return.no||0);
   const meta=[['میانگین کلی رضایت', (d.overall_average!=null?d.overall_average:'—')+' از ۵'],
     ['تعداد پاسخ‌ها', String(d.total)],
-    ['انتخاب مجدد بیمارستان', retTotal?Math.round(d.would_return.yes/retTotal*100)+'٪':'—']];
+    ['انتخاب مجدد بیمارستان', retTotal?fa(Math.round(d.would_return.yes/retTotal*100))+'٪':'—']];
   // میانگین محورها از همان منبعی که صفحه استفاده می‌کند (SURVEY_SECTIONS)، تا
   // ترتیب و عنوان‌ها روی کاغذ با آنچه کاربر دیده یکی باشد
   for(const sec of (typeof SURVEY_SECTIONS!=='undefined'?SURVEY_SECTIONS:[])){
