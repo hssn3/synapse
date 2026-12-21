@@ -51,4 +51,11 @@ function canonicalRole(code) {
   return ROLE_ALIASES[code] || null;
 }
 
-module.exports = { CANONICAL_ROLES, ROLE_ALIASES, ROLE_TITLES_FA, canonicalRole };
+/** همه کدهایی که به یک نقش اصلی حل می‌شوند: خود نقش + نام‌های مستعارش.
+ * برای پرس‌وجوهای SQL که باید هر دو شکل کد را بگیرند/حذف کنند. */
+function codesForCanonical(canonical) {
+  if (!CANONICAL_ROLES.includes(canonical)) return [];
+  return [canonical, ...Object.keys(ROLE_ALIASES).filter(a => ROLE_ALIASES[a] === canonical)];
+}
+
+module.exports = { CANONICAL_ROLES, ROLE_ALIASES, ROLE_TITLES_FA, canonicalRole, codesForCanonical };
