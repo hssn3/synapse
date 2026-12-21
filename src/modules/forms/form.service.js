@@ -301,10 +301,16 @@ class FormService {
     };
   }
 
-  async listSubmissions(hospitalId, formIdOrSlug) {
+  // ثبت‌های یک فرم: تأییدکننده همه را می‌بیند (صف تأیید)، بقیه فقط ثبت‌های
+  // خودشان را. قبلاً هر سمتِ دارای view همه ثبت‌ها را با نام ثبت‌کننده و
+  // data_json می‌گرفت و پاسخ همکارانش نشت می‌کرد. بدون کاربر: خالی.
+  async listSubmissions(hospitalId, formIdOrSlug, user) {
     const form = formRepo.findFormByIdOrSlug(hospitalId, formIdOrSlug);
     if (!form) throw new Error('فرم یافت نشد');
-    return formRepo.findSubmissions(hospitalId, form.id);
+    if (!user || !user.id) return [];
+    const all = formRepo.findSubmissions(hospitalId, form.id);
+    if (evaluatePolicy(user, form.slug, 'approve').allowed) return all;
+    return all.filter((s) => s.user_id === user.id);
   }
 
   async reviewSubmission(formIdOrSlug, submissionId, reviewerUser, { status, rejection_reason }) {
@@ -315,6 +321,24 @@ class FormService {
     if (!form) throw new Error('فرم یافت نشد');
     const sub = formRepo.findSubmissionById(reviewerUser.hospital_id, submissionId);
     if (!sub || sub.form_id !== form.id) throw new Error('پاسخ ثبت‌شده یافت نشد');
+    // گردش‌کار یک‌طرفه است: فقط ثبتِ در انتظار (submitted) بازبینی می‌شود؛
+    // تأیید/رد دوباره وضعیت نهایی را بی‌سروصدا عوض می‌کرد. رد بدون دلیل هم
+    // برای پرکننده قابل پیگیری نیست و ثبت‌کننده نباید پاسخ خودش را تأیید کند.
+    if (sub.status !== 'submitted') {
+      const err = new Error('این پاسخ قبلاً بازبینی شده و وضعیت نهایی آن قابل تغییر نیست.');
+      err.status = 409;
+      throw err;
+    }
+    if (status === 'rejected' && !String(rejection_reason || '').trim()) {
+      const err = new Error('برای رد پاسخ، نوشتن دلیل الزامی است.');
+      err.status = 400;
+      throw err;
+    }
+    if (sub.user_id === reviewerUser.id) {
+      const err = new Error('ثبت‌کننده نمی‌تواند پاسخ خودش را بازبینی کند؛ تأییدکننده دیگری لازم است.');
+      err.status = 403;
+      throw err;
+    }
 
     formRepo.updateSubmissionReview({
       hospitalId: reviewerUser.hospital_id,
