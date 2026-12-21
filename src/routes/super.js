@@ -346,7 +346,7 @@ router.get('/settings', (req, res) => {
   res.json({
     require_password: pw ? pw.value === '1' : false,
     profile_fields_enabled: pf ? pf.value === '1' : true,
-    light_theme_enabled: lt ? lt.value === '1' : false,
+    light_theme_enabled: lt ? lt.value === '1' : true,
   });
 });
 
@@ -355,15 +355,15 @@ router.put('/settings', [body('require_password').optional().isBoolean(), body('
   if (!errors.isEmpty()) return res.status(400).json({ error: 'مقدار نامعتبر است' });
   const out = {};
   if (req.body.require_password !== undefined) {
-    query('UPDATE platform_settings SET value = ? WHERE key = ?', [req.body.require_password ? '1' : '0', 'require_password']);
+    query('INSERT OR REPLACE INTO platform_settings (key, value) VALUES (?, ?)', ['require_password', req.body.require_password ? '1' : '0']);
     out.require_password = !!req.body.require_password;
   }
   if (req.body.profile_fields_enabled !== undefined) {
-    query('UPDATE platform_settings SET value = ? WHERE key = ?', [req.body.profile_fields_enabled ? '1' : '0', 'profile_fields_enabled']);
+    query('INSERT OR REPLACE INTO platform_settings (key, value) VALUES (?, ?)', ['profile_fields_enabled', req.body.profile_fields_enabled ? '1' : '0']);
     out.profile_fields_enabled = !!req.body.profile_fields_enabled;
   }
   if (req.body.light_theme_enabled !== undefined) {
-    query('UPDATE platform_settings SET value = ? WHERE key = ?', [req.body.light_theme_enabled ? '1' : '0', 'light_theme_enabled']);
+    query('INSERT OR REPLACE INTO platform_settings (key, value) VALUES (?, ?)', ['light_theme_enabled', req.body.light_theme_enabled ? '1' : '0']);
     out.light_theme_enabled = !!req.body.light_theme_enabled;
   }
   res.json(out);

@@ -23,13 +23,14 @@ router.get('/require-password', (req, res) => {
   catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
 });
 
-// آیا تمِ روشن برای کاربران مجاز است؟ سراسری، از پنل سوپرادمین — پیش‌فرض خاموش
-// (همیشه تمِ تیره)، عمداً بدون نیاز به ورود چون فرانت پیش از لاگین هم به آن نیاز
-// دارد (صفحه‌ی انتخاب مرکز/سمت هم باید همین قاعده را رعایت کند).
+// آیا تمِ روشن برای کاربران مجاز است؟ سراسری، از پنل سوپرادمین — پیش‌فرض روشن
+// است (تم روشن و آرام خواسته‌ی کارفرماست و فرانت هم پیش‌فرض را روشن می‌گیرد)؛
+// عمداً بدون نیاز به ورود چون فرانت پیش از لاگین هم به آن نیاز دارد
+// (صفحه‌ی انتخاب مرکز/سمت هم باید همین قاعده را رعایت کند).
 router.get('/theme-policy', (req, res) => {
   try {
     const row = query('SELECT value FROM platform_settings WHERE key = ?', ['light_theme_enabled']).rows[0];
-    res.json({ light_theme_enabled: row ? row.value === '1' : false });
+    res.json({ light_theme_enabled: row ? row.value === '1' : true });
   } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
 });
 
