@@ -9,6 +9,7 @@ const bcrypt = require('bcryptjs');
 
 const { query, db } = require('../config/database-sqlite');
 const config = require('../config/app');
+const { canonicalRole } = require('../config/role-registry');
 const {
   authRequired, requirePermission, requireAnyPermission,
   hospitalScope, requireFeature
@@ -90,7 +91,7 @@ function sortTree(list) {
 // User & Role helpers
 function canAssignRole(actor, roleRow) {
   if (!roleRow) return false;
-  if (roleRow.code === 'admin') return actor.permissions.includes('manage_roles');
+  if (canonicalRole(roleRow.code) === 'admin') return actor.permissions.includes('manage_roles');
   const rolePerms = typeof roleRow.permissions === 'string' ? JSON.parse(roleRow.permissions) : (roleRow.permissions || []);
   if (rolePerms.includes('manage_roles')) return actor.permissions.includes('manage_roles');
   return true;

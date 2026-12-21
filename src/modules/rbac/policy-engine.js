@@ -3,6 +3,7 @@
  * Fail-Closed by default.
  */
 const { db } = require('../../config/database-sqlite');
+const { canonicalRole } = require('../../config/role-registry');
 
 /**
  * بررسی دسترسی کاربر به یک منبع و اقدام خاص
@@ -24,7 +25,7 @@ function evaluatePolicy(user, resource, action, context = {}) {
   }
 
   // ادمین بیمارستان روی منابع داخلی بیمارستان خود مجاز است (مگر حذف سنجه‌های مرجع یا لاگ)
-  if (user.role_code === 'admin' && action !== 'purge_system_audit') {
+  if (canonicalRole(user.role_code || user.role) === 'admin' && action !== 'purge_system_audit') {
     return { allowed: true, permissionKey: `admin:*:${action}` };
   }
 

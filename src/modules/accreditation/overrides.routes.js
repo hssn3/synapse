@@ -5,6 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const common = require('../common');
+const { canonicalRole } = require('../../config/role-registry');
 // سینکِ NIST از JSON — هر ویرایشِ نقش سفارشی باید فوراً در role_permissions هم بنشیند،
 // وگرنه مسیرِ NIST (my-permissions/authorize) تا بوتِ بعدی نسخه‌ی کهنه را نشان می‌دهد.
 const { syncRoleFromJson } = require('../../services/rbac-sync');
@@ -383,7 +384,7 @@ router.put('/roles/:id', authRequired, requirePermission('manage_roles'), hospit
 // فقط توسط کاربری مجاز است که خودش صاحب مجوز manage_roles باشد؛ صرف داشتن manage_users کافی نیست
 function canAssignRole(actor, roleRow) {
   if (!roleRow) return false;
-  if (roleRow.code === 'admin') return actor.permissions.includes('manage_roles');
+  if (canonicalRole(roleRow.code) === 'admin') return actor.permissions.includes('manage_roles');
   const rolePerms = typeof roleRow.permissions === 'string' ? JSON.parse(roleRow.permissions) : (roleRow.permissions || []);
   if (rolePerms.includes('manage_roles')) return actor.permissions.includes('manage_roles');
   return true;

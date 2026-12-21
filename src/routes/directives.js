@@ -15,6 +15,7 @@
  *  - خواندن/جوابیه فقط برای گیرنده‌ی همان سطر مجاز است.
  */
 const express = require('express');
+const { canonicalRole } = require('../config/role-registry');
 const router = express.Router();
 const crypto = require('crypto');
 const { query } = require('../config/database-sqlite');
@@ -37,7 +38,7 @@ function audienceOf(hospitalId, userId) {
     FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = ?
   `, [userId]).rows[0];
 
-  const isLeader = myRole && (myRole.code === 'admin' || myRole.code === 'hospital_president' || Number(myRole.lvl) <= 1);
+  const isLeader = myRole && (canonicalRole(myRole.code) === 'admin' || myRole.code === 'hospital_president' || Number(myRole.lvl) <= 1);
   if (isLeader) return { all: true, ids: new Set() };
 
   // سایر نقش‌ها: زنجیره‌ی supervisor_id (خودش + زیرمجموعه‌های واقعی)
@@ -185,7 +186,7 @@ router.get('/directives/:id/recipients', authRequired, hospitalScope, (req, res)
       [req.params.id, req.hospitalId]).rows[0];
     if (!dir) return res.status(404).json({ error: 'ابلاغیه یافت نشد' });
     const isOwner = dir.sender_id === req.user.id;
-    const isAdmin = req.user.role_code === 'admin';
+    const isAdmin = canonicalRole(req.user.role_code) === 'admin';
     if (!isOwner && !isAdmin) return res.status(403).json({ error: 'فقط صادرکننده یا مدیر داخلی' });
 
     const rows = query(`
