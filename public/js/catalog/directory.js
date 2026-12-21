@@ -30,8 +30,7 @@
   function matchDir(m) {
     if (dirState.g !== 'all' && m.g !== dirState.g) return false;
     if (!dirState.q) return true;
-    var q = dirState.q.toLowerCase();
-    return (m.t + ' ' + m.d + ' ' + m.k).toLowerCase().indexOf(q) !== -1;
+    return U.matchQ(m.t + ' ' + m.d + ' ' + m.k, dirState.q);
   }
 
   function renderTiles() {
