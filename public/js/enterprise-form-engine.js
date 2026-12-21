@@ -17,6 +17,12 @@
       this.onSubmit = config.onSubmit || (() => {});
       this.showActions = config.showActions !== false;
       this.elements = {};
+      this.inputs = {};
+      this.uid = 'ef' + Math.random().toString(36).slice(2, 8);
+      // مقدار پیش‌فرض اسکیما اعمال شود، مگر داده اولیه صریح داده شده باشد
+      for (const [n, d] of Object.entries(this.schema.properties || {})) {
+        if (this.formData[n] === undefined && d && d.default !== undefined) this.formData[n] = d.default;
+      }
     }
 
     render() {
@@ -74,7 +80,7 @@
     createFieldElement(name, def, isRequired) {
       const wrap = document.createElement('div');
       wrap.className = 'ef-field-group';
-      wrap.id = `ef-group-${name}`;
+      wrap.id = `${this.uid}-group-${name}`;
 
       const isReadOnly = this.fieldRules[name] === 'read_only';
       const labelText = def.title || name;
@@ -103,29 +109,57 @@
         inputEl.value = this.formData[name] ?? '';
       } else {
         inputEl = document.createElement('input');
-        inputEl.type = (def.type === 'number' || def.type === 'integer') ? 'number' : 'text';
+        inputEl.type = 'text'; // عدد هم متنی است تا ارقام فارسی پذیرفته و نرمال شود؛ صفحه‌کلید عددی با inputmode می‌آید
         inputEl.className = 'ef-input';
         inputEl.value = this.formData[name] ?? '';
       }
 
       inputEl.name = name;
-      inputEl.id = `ef-input-${name}`;
+      inputEl.id = `${this.uid}-input-${name}`;
+      label.setAttribute('for', inputEl.id);
+      const ui = this.uiSchema[name] || {};
+      if (ui['ui:placeholder'] && 'placeholder' in inputEl) inputEl.placeholder = ui['ui:placeholder'];
+      if (def.type === 'number' || def.type === 'integer') {
+        inputEl.setAttribute('inputmode', def.type === 'integer' ? 'numeric' : 'decimal');
+        if (def.minimum !== undefined) inputEl.min = def.minimum;
+        if (def.maximum !== undefined) inputEl.max = def.maximum;
+        inputEl.step = def.type === 'integer' ? '1' : 'any';
+      }
+      if (def.minLength !== undefined) inputEl.minLength = def.minLength;
+      if (def.maxLength !== undefined && inputEl.tagName !== 'SELECT') inputEl.maxLength = def.maxLength;
+      if (def.pattern) inputEl.pattern = def.pattern;
+      if (isRequired && !isReadOnly) inputEl.required = true;
       if (isReadOnly) {
         inputEl.setAttribute('disabled', 'true');
         inputEl.classList.add('ef-readonly');
       }
 
-      inputEl.addEventListener('input', () => {
+      const sync = () => {
+        if (inputEl.type !== 'checkbox' && typeof inputEl.value === 'string') {
+          const norm = EnterpriseFormEngine.normalizeDigits(inputEl.value);
+          if (norm !== inputEl.value && (def.type === 'number' || def.type === 'integer')) inputEl.value = norm;
+        }
         this.formData[name] = inputEl.type === 'checkbox' ? inputEl.checked : inputEl.value;
+        this.clearFieldError(name);
         this.evaluateConditionalLogic();
-      });
-
-      inputEl.addEventListener('change', () => {
-        this.formData[name] = inputEl.type === 'checkbox' ? inputEl.checked : inputEl.value;
-        this.evaluateConditionalLogic();
-      });
+      };
+      inputEl.addEventListener('input', sync);
+      inputEl.addEventListener('change', sync);
 
       wrap.appendChild(inputEl);
+      const help = (this.uiSchema[name] || {})['ui:help'] || def.description;
+      if (help) {
+        const helpEl = document.createElement('div');
+        helpEl.className = 'ef-help';
+        helpEl.textContent = help;
+        wrap.appendChild(helpEl);
+      }
+      const errEl = document.createElement('div');
+      errEl.className = 'ef-error';
+      errEl.setAttribute('role', 'alert');
+      errEl.style.display = 'none';
+      wrap.appendChild(errEl);
+      this.inputs[name] = inputEl;
       return wrap;
     }
 
@@ -160,7 +194,7 @@
           delete data[name];
           continue;
         }
-        const el = document.getElementById(`ef-input-${name}`);
+        const el = this.inputs[name];
         if (!el) continue;
         if (def.type === 'boolean' || el.type === 'checkbox') {
           data[name] = !!el.checked;
@@ -168,7 +202,8 @@
           if (el.value === '' || el.value == null) {
             delete data[name];
           } else {
-            const num = def.type === 'integer' ? parseInt(el.value, 10) : Number(el.value);
+            const raw = EnterpriseFormEngine.normalizeDigits(String(el.value)).replace(/,/g, '');
+            const num = def.type === 'integer' ? parseInt(raw, 10) : Number(raw);
             data[name] = Number.isNaN(num) ? el.value : num;
           }
         } else {
@@ -179,21 +214,57 @@
       return data;
     }
 
+    showFieldError(name, msg) {
+      const wrap = this.elements[name]; const input = this.inputs[name];
+      if (input) input.setAttribute('aria-invalid', 'true');
+      const err = wrap && wrap.querySelector ? wrap.querySelector('.ef-error') : null;
+      if (err) { err.textContent = msg; err.style.display = 'block'; }
+      if (input && input.focus) input.focus();
+    }
+    clearFieldError(name) {
+      const wrap = this.elements[name]; const input = this.inputs[name];
+      if (input) input.removeAttribute('aria-invalid');
+      const err = wrap && wrap.querySelector ? wrap.querySelector('.ef-error') : null;
+      if (err) { err.textContent = ''; err.style.display = 'none'; }
+    }
     handleSubmit() {
       const data = this.getData();
-      // بررسی فیلدهای الزامی (فیلد مخفی با show_if الزامی نیست؛ ۰ و false معتبرند)
-      const required = this.schema.required || [];
-      for (const reqField of required) {
-        // فیلد الزامیِ فقط‌خواندنی برای نقش پرکننده الزام نیست (سرور هم همین قاعده را دارد)
-        if (!this.isFieldVisible(reqField)) continue;
-        if (this.fieldRules[reqField] === 'read_only' || this.fieldRules[reqField] === 'hidden') continue;
-        const val = data[reqField];
-        if (val === undefined || val === null || val === '') {
-          alert(`لطفاً فیلد الزامی «${this.schema.properties[reqField]?.title || reqField}» را تکمیل فرمایید.`);
-          return;
-        }
+      const required = new Set(this.schema.required || []);
+      for (const [name, def] of Object.entries(this.schema.properties || {})) {
+        if (!this.isFieldVisible(name)) continue;
+        if (this.fieldRules[name] === 'read_only' || this.fieldRules[name] === 'hidden') continue;
+        const err = EnterpriseFormEngine.validateValue(def, data[name], required.has(name));
+        if (err) { this.showFieldError(name, err); return; }
+        this.clearFieldError(name);
       }
       this.onSubmit(data);
+    }
+    static normalizeDigits(str) {
+      return String(str == null ? '' : str)
+        .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    }
+    static validateValue(def, val, isRequired) {
+      const title = (def && def.title) || 'این فیلد';
+      if (val === undefined || val === null || val === '') {
+        return isRequired ? `لطفاً فیلد الزامی «${title}» را تکمیل فرمایید.` : null;
+      }
+      if ((def.type === 'number' || def.type === 'integer') && typeof val !== 'number') {
+        return `«${title}» باید عدد باشد.`;
+      }
+      if (typeof val === 'number') {
+        if (def.type === 'integer' && !Number.isInteger(val)) return `«${title}» باید عدد صحیح باشد.`;
+        if (def.minimum !== undefined && val < def.minimum) return `«${title}» نباید کمتر از ${def.minimum} باشد.`;
+        if (def.maximum !== undefined && val > def.maximum) return `«${title}» نباید بیشتر از ${def.maximum} باشد.`;
+      }
+      if (typeof val === 'string') {
+        if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
+        if (def.maxLength !== undefined && val.length > def.maxLength) return `«${title}» حداکثر ${def.maxLength} نویسه باشد.`;
+        if (def.pattern && !(new RegExp('^(?:' + def.pattern + ')$')).test(val)) return `قالب «${title}» درست نیست.`;
+        if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
+      }
+      if (def.enum && !def.enum.includes(val)) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
+      return null;
     }
 
     esc(str) {
@@ -204,4 +275,5 @@
   }
 
   window.EnterpriseFormEngine = EnterpriseFormEngine;
-})(window);
+  if (typeof module !== 'undefined' && module.exports) module.exports = EnterpriseFormEngine;
+})(typeof window !== 'undefined' ? window : globalThis);
