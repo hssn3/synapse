@@ -189,27 +189,36 @@ class FormService {
 
     const schema = JSON.parse(activeVersion.schema_json);
 
-    // ۲. اعتبارسنجی داده ورودی در برابر اسکیمای نسخه فعال
-    const validate = ajv.compile(schema);
+    // ۲. دسترسی سطح فیلد پیش از اعتبارسنجی: فیلدی که برای این نقش read_only/hidden
+    // است، نقش پرکننده اصلاً نمی‌تواند بنویسد؛ پس نه از او الزام می‌شود (تناقض
+    // required+read_only که ثبت فرم ماهانه را برای پرستار ناممکن می‌کرد) و نه
+    // مقداری که با دست‌کاری درخواست بفرستد ذخیره می‌شود.
+    const roleCode = user.role_code || user.role;
+    const permissions = formRepo.getFormPermissions(form.id);
+    const userFormAcl = permissions.find(p => p.role_code === roleCode);
+    let effectiveSchema = schema;
+    if (userFormAcl && userFormAcl.field_rules_json) {
+      const fieldRules = JSON.parse(userFormAcl.field_rules_json || '{}');
+      const locked = Object.entries(fieldRules)
+        .filter(([, rule]) => rule === 'read_only' || rule === 'hidden')
+        .map(([fieldName]) => fieldName);
+      if (locked.length) {
+        for (const fieldName of locked) delete data[fieldName];
+        if (Array.isArray(schema.required)) {
+          effectiveSchema = {
+            ...schema,
+            required: schema.required.filter(f => !locked.includes(f))
+          };
+        }
+      }
+    }
+
+    // ۳. اعتبارسنجی داده ورودی در برابر اسکیمای نسخه فعال (با الزام‌های نقش)
+    const validate = ajv.compile(effectiveSchema);
     const valid = validate(data);
     if (!valid) {
       const errorMsg = validate.errors.map(e => `${e.instancePath || 'ریشه'}: ${e.message}`).join('، ');
       throw new Error(`داده‌های ارسالی با ساختار استاندارد فرم همخوانی ندارند: ${errorMsg}`);
-    }
-
-    // ۳. بررسی دسترسی سطح فیلد (Field-Level Permissions)
-    const roleCode = user.role_code || user.role;
-    const permissions = formRepo.getFormPermissions(form.id);
-    const userFormAcl = permissions.find(p => p.role_code === roleCode);
-
-    if (userFormAcl && userFormAcl.field_rules_json) {
-      const fieldRules = JSON.parse(userFormAcl.field_rules_json || '{}');
-      for (const [fieldName, rule] of Object.entries(fieldRules)) {
-        if (rule === 'read_only' && data[fieldName] !== undefined) {
-          // اگر فیلد فقط خواندنی است نباید توسط این نقش ویرایش شود
-          delete data[fieldName];
-        }
-      }
     }
 
     let submissionId;

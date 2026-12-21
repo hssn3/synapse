@@ -81,7 +81,7 @@
       
       const label = document.createElement('label');
       label.className = 'ef-label';
-      label.innerHTML = `${this.esc(labelText)} ${isRequired ? '<span class="req">*</span>' : ''} ${isReadOnly ? '<span class="lock-tag" title="فقط خواندنی">🔒</span>' : ''}`;
+      label.innerHTML = `${this.esc(labelText)} ${isRequired && !isReadOnly ? '<span class="req">*</span>' : ''} ${isReadOnly ? '<span class="lock-tag" title="فقط خواندنی">🔒</span>' : ''}`;
       wrap.appendChild(label);
 
       let inputEl;
@@ -154,6 +154,12 @@
       const properties = this.schema.properties || {};
       const data = Object.assign({}, this.formData);
       for (const [name, def] of Object.entries(properties)) {
+        // فیلد فقط‌خواندنی/مخفی و فیلد شرطیِ پنهان‌شده داده‌ی این نقش نیست؛
+        // مقدار کهنه‌اش نباید همراه ثبت برود.
+        if (this.fieldRules[name] === 'read_only' || this.fieldRules[name] === 'hidden' || !this.isFieldVisible(name)) {
+          delete data[name];
+          continue;
+        }
         const el = document.getElementById(`ef-input-${name}`);
         if (!el) continue;
         if (def.type === 'boolean' || el.type === 'checkbox') {
@@ -178,7 +184,9 @@
       // بررسی فیلدهای الزامی (فیلد مخفی با show_if الزامی نیست؛ ۰ و false معتبرند)
       const required = this.schema.required || [];
       for (const reqField of required) {
+        // فیلد الزامیِ فقط‌خواندنی برای نقش پرکننده الزام نیست (سرور هم همین قاعده را دارد)
         if (!this.isFieldVisible(reqField)) continue;
+        if (this.fieldRules[reqField] === 'read_only' || this.fieldRules[reqField] === 'hidden') continue;
         const val = data[reqField];
         if (val === undefined || val === null || val === '') {
           alert(`لطفاً فیلد الزامی «${this.schema.properties[reqField]?.title || reqField}» را تکمیل فرمایید.`);
