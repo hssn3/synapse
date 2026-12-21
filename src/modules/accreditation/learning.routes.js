@@ -14,7 +14,7 @@ const {
   loadOverrides, headNurseWardsOf, codeCmp,
 } = require('../common');
 const { ROLE_AXES } = require('../../config/role-axes');
-const { canonicalRole } = require('../../config/role-registry');
+const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
 const { ownersForMeasure, normalizeFa, ownerHit } = require('./step-owners-reference');
 
 const SEP = '\uf0a7';
@@ -143,9 +143,12 @@ function wardInfoOf(user) {
 }
 
 function axesOfRole(roleCode) {
+  // responsible_role سنجه ممکن است با کد اصلی یا مستعار ذخیره شده باشد؛ هر دو شکل خوانده شود.
+  const canonical = canonicalRole(roleCode);
+  const codes = canonical ? codesForCanonical(canonical) : [roleCode];
   const rows = query(
-    "SELECT code FROM accreditation_sections WHERE level_type = 'measure' AND responsible_role = ?",
-    [roleCode]
+    `SELECT code FROM accreditation_sections WHERE level_type = 'measure' AND responsible_role IN (${codes.map(() => '?').join(',')})`,
+    codes
   ).rows;
   return unique(rows.map(r => axisCodeOf(r.code)));
 }
