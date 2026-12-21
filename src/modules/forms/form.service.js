@@ -213,6 +213,32 @@ class FormService {
       }
     }
 
+    // ۲٫۵. بستن داده به اسکیما: فیلد شرطیِ پنهان (show_if برقرار نیست) مقدار
+    // کهنه‌اش ذخیره نمی‌شود و از الزام هم خارج است؛ کلید خارج از properties
+    // (additionalProperties باز در اسکیماهای قدیمی/فرم‌ساز) حذف می‌شود تا
+    // data_json آلوده نشود، مگر اسکیما صریحاً additionalProperties:true گفته باشد.
+    const props = (schema && schema.properties) || {};
+    if (Object.keys(props).length) {
+      const hiddenByCondition = [];
+      for (const [fieldName, def] of Object.entries(props)) {
+        if (def && def.show_if && data[def.show_if.field] !== def.show_if.equals) {
+          hiddenByCondition.push(fieldName);
+          delete data[fieldName];
+        }
+      }
+      if (schema.additionalProperties !== true) {
+        for (const key of Object.keys(data)) {
+          if (!Object.prototype.hasOwnProperty.call(props, key)) delete data[key];
+        }
+      }
+      if (hiddenByCondition.length && Array.isArray(effectiveSchema.required)) {
+        effectiveSchema = {
+          ...effectiveSchema,
+          required: effectiveSchema.required.filter(f => !hiddenByCondition.includes(f))
+        };
+      }
+    }
+
     // ۳. اعتبارسنجی داده ورودی در برابر اسکیمای نسخه فعال (با الزام‌های نقش)
     const validate = ajv.compile(effectiveSchema);
     const valid = validate(data);
