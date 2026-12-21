@@ -5,6 +5,7 @@ const formRepo = require('./form.repository');
 const { evaluatePolicy } = require('../rbac/policy-engine');
 const Ajv = require('ajv');
 const { parseJalaliDateStr } = require('../../config/jalali');
+const { canonicalRole } = require('../../config/role-registry');
 // strict: false — چرا (۱۴۰۵/۰۸/۱۶): اسکیماهای فرم از کلیدهای مخصوصِ رابط کاربری
 // مثل «show_if» استفاده می‌کنند که کلیدویژه‌ی استاندارد JSON Schema نیستند. در ajv 6
 // این‌ها بی‌صدا نادیده گرفته می‌شدند؛ از ajv 8 حالت strict پیش‌فرض است و کامپایل
@@ -209,7 +210,11 @@ class FormService {
     // مقداری که با دست‌کاری درخواست بفرستد ذخیره می‌شود.
     const roleCode = user.role_code || user.role;
     const permissions = formRepo.getFormPermissions(form.id);
-    const userFormAcl = permissions.find(p => p.role_code === roleCode);
+    // ACL ممکن است با کد اصلی ذخیره شده باشد ولی کاربر کد مستعار داشته باشد
+    // (یا برعکس)؛ تطابق دقیق به‌تنهایی قفل read_only/hidden را دور می‌زد.
+    const canonRole = canonicalRole(roleCode);
+    const userFormAcl = permissions.find(p => p.role_code === roleCode)
+      || (canonRole ? permissions.find(p => canonicalRole(p.role_code) === canonRole) : undefined);
     let effectiveSchema = schema;
     if (userFormAcl && userFormAcl.field_rules_json) {
       const fieldRules = JSON.parse(userFormAcl.field_rules_json || '{}');
