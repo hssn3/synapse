@@ -3,7 +3,15 @@
  * Fail-Closed by default.
  */
 const { db } = require('../../config/database-sqlite');
-const { canonicalRole } = require('../../config/role-registry');
+const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
+
+/** همه شکل‌های کد یک سمت (اصلی + مستعار) از رجیستری واحد نقش‌ها.
+ * نگاشت دستی قبلی فقط دو جفت (پرستار/سوپروایزر بالینی) را داشت؛ بقیه
+ * کدهای مستعار به ردیف‌های مجوزِ کد اصلی نمی‌رسیدند و برعکس. */
+function candidateRolesFor(roleCode) {
+  const canonical = canonicalRole(roleCode);
+  return canonical ? codesForCanonical(canonical) : [roleCode];
+}
 
 /**
  * بررسی دسترسی کاربر به یک منبع و اقدام خاص
@@ -34,16 +42,7 @@ function evaluatePolicy(user, resource, action, context = {}) {
     return { allowed: false, reason: 'نقش کاربری مشخص نیست' };
   }
 
-  // نگاشت نام‌های مستعار نقش‌ها جهت سازگاری کامل
-  const ROLE_ALIASES = {
-    nurse: ['nurse', 'staff_nurse'],
-    staff_nurse: ['staff_nurse', 'nurse'],
-    supervisor_clinical: ['supervisor_clinical', 'clinical_supervisor'],
-    clinical_supervisor: ['clinical_supervisor', 'supervisor_clinical'],
-    head_nurse: ['head_nurse']
-  };
-
-  const candidateRoles = ROLE_ALIASES[roleCode] || [roleCode];
+  const candidateRoles = candidateRolesFor(roleCode);
 
   // ۳. قالب استاندارد پرمیشن و نرمال‌سازی نام منبع
   let domain = 'form';
@@ -145,14 +144,7 @@ function getUserPermissionSet(user) {
   if (user.is_super_admin || user.role_code === 'superadmin' || user.role === 'superadmin') return ['*'];
 
   const roleCode = user.role_code || user.role;
-  const ROLE_ALIASES = {
-    nurse: ['nurse', 'staff_nurse'],
-    staff_nurse: ['staff_nurse', 'nurse'],
-    supervisor_clinical: ['supervisor_clinical', 'clinical_supervisor'],
-    clinical_supervisor: ['clinical_supervisor', 'supervisor_clinical'],
-    head_nurse: ['head_nurse']
-  };
-  const candidateRoles = ROLE_ALIASES[roleCode] || [roleCode];
+  const candidateRoles = candidateRolesFor(roleCode);
   const placeholders = candidateRoles.map(() => '?').join(',');
 
   try {
@@ -213,5 +205,6 @@ function getUserPermissionSet(user) {
 
 module.exports = {
   evaluatePolicy,
-  getUserPermissionSet
+  getUserPermissionSet,
+  candidateRolesFor
 };
