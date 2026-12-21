@@ -28,7 +28,8 @@
     if (!window.S || !window.S.user) return true;
     const u = window.S.user;
     const perms = u.permissions || [];
-    if (u.role_code === "admin" || u.role_code === "hospital_president" || u.role_code === "quality_control_manager" || u.role_code === "accreditation_manager" || perms.includes("view_all_dashboards")) {
+    const _rc = (typeof canonicalRoleCode === "function" ? canonicalRoleCode(u.role_code) : u.role_code);
+    if (_rc === "admin" || _rc === "hospital_president" || _rc === "quality_control_manager" || _rc === "accreditation_manager" || perms.includes("view_all_dashboards")) {
       return true;
     }
     const norm = (s) => (typeof window.hassanNormCode === "function" ? window.hassanNormCode(s) : String(s||"").trim());
