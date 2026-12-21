@@ -695,7 +695,12 @@ cursor:pointer;color:var(--tm);margin-bottom:2px;transition:.15s}
 .nitem:hover{background:rgba(255,255,255,.05);color:var(--th)}
 .nitem.on{background:linear-gradient(90deg,rgba(212,175,90,.2),rgba(212,175,90,.04));color:var(--gdl);font-weight:700;
 box-shadow:inset 0 0 0 1px rgba(212,175,90,.22),0 2px 14px rgba(212,175,90,.14)}
-.nitem .ic{width:18px;text-align:center}
+/* منوی کناری بریده: متن بلند سمت/بخش در فلکس min-width:auto دارد و زیر
+   overflow:hidden سایدبار بریده می‌شد و شمارنده روی عنوان می‌نشست؛ متن
+   حالا جمع/شکسته می‌شود و آیکون و شمارنده ثابت می‌مانند. */
+.nitem .ic{width:18px;text-align:center;flex:none}
+.nitem .ntxt,.navgroup-hd .ngt,.sect,.axi .anm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.6}
+.nitem .nbadge,.cnt,.chev,.nlock{flex:none}
 /* آیتم منوی «بخش خریداری‌نشده» — همچنان دیده و کلیک‌پذیر است (تجربه‌ی upsell)، فقط کم‌رنگ‌تر با قفل */
 .nitem-locked{opacity:.55}
 .nitem-locked:hover{opacity:.85}
