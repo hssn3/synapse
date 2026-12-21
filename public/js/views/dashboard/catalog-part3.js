@@ -426,23 +426,27 @@ function toggleRoleTile(roleId){
 // نوعِ سمت را از هم جدا نمی‌کند. برای نقشی که در نگاشت نیست، از روی خودِ عنوان
 // حدس زده می‌شود (سوپروایزر/پرستار/مدیر) و در آخرین حالت به رده‌ی چارت
 // برمی‌گردیم، تا مرکزی که سمتِ سفارشی تعریف کرده همه‌چیزش در «سایر» نیفتد.
+// کدها فقط اصلی‌اند؛ کد مستعار قبل از دسته‌بندی با آینه رجیستری واحد
+// نقش‌ها (canonicalRoleCode) به کد اصلی حل می‌شود تا فهرست دستی مستعارها
+// از رجیستری عقب نماند (قبلاً patient_safety_officer و دو کد اصلی دیگر
+// در فهرست نبودند و فقط حدس عنوان نجاتشان می‌داد).
 const ROLE_BANDS=[
   { k:'exec', t:'ریاست و مدیریت ارشد',
-    codes:['hospital_president','technical_officer','admin','hospital_admin','nursing_director',
-           'accreditation_manager','quality_control_manager','quality_manager'] },
+    codes:['hospital_president','technical_officer','admin','nursing_director',
+           'accreditation_manager','quality_control_manager'] },
   { k:'unit', t:'مدیران و مسئولان واحدها',
-    codes:['hr_manager','hr_officer','financial_manager','accounting_manager','nutrition_manager',
-           'occupational_health_officer','environmental_health_officer','env_health','safety_officer',
-           'equipment','pharmacist','lab_manager','imaging_manager','blood_bank','him_officer','disaster_officer'] },
+    codes:['hr_manager','financial_manager','accounting_manager','nutrition_manager',
+           'occupational_health_officer','environmental_health_officer','patient_safety_officer',
+           'medical_equipment_engineer','pharmacist','lab_manager','imaging_manager','blood_bank','medical_records_manager','disaster_officer'] },
   { k:'sup', t:'سوپروایزرها و دفتر پرستاری',
-    codes:['clinical_supervisor','education_supervisor','infection_control_supervisor','infection_supervisor',
+    codes:['clinical_supervisor','education_supervisor','infection_control_supervisor',
            'nursing_office_assistant','head_nurse'] },
   { k:'care', t:'کادر درمان',
-    codes:['staff_nurse','breastfeeding_specialist','breastfeeding','social_worker'] },
+    codes:['staff_nurse','breastfeeding_specialist','social_worker'] },
   { k:'other', t:'سایر', codes:[] },
 ];
 function bandOf(r){
-  const code=r.role_code||'';
+  const code=canonicalRoleCode(r.role_code||'');
   const b=ROLE_BANDS.find(x=>x.codes.includes(code));
   if(b) return b.k;
   const t=r.role_title||'';
