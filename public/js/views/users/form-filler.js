@@ -41,6 +41,15 @@ async function renderFormFiller(paramSlug) {
       </div>
     `;
 
+    // گارد ارسال تکراری: توکن یکتای کلاینت برای هر بار پرکردن فرم ساخته می‌شود،
+    // در تلاش دوباره (مثلاً بعد از قطع شبکه) همان توکن می‌ماند تا سرور رکورد تکراری
+    // نسازد، و فقط بعد از ذخیره موفق توکن تازه ساخته می‌شود.
+    const newClientToken = () => (window.crypto && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID()
+      : 'ct-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+    let clientToken = newClientToken();
+    let submitting = false;
+
     // Instance engine
     window.currentFormEngine = new EnterpriseFormEngine({
       container: 'formEngineContainer',
@@ -48,13 +57,22 @@ async function renderFormFiller(paramSlug) {
       uiSchema: (formDef.version && formDef.version.ui_schema) || formDef.current_ui_schema || {},
       showActions: false,
       onSubmit: async (data) => {
+        if (submitting) return;
+        submitting = true;
+        const btn = document.getElementById('formEngineSubmit');
+        if (btn) btn.disabled = true;
         try {
           // قرارداد بدنه: اسکیما روی خودِ داده اعتبارسنجی می‌شود (نه روی {data:{...}}).
-          await API.post(`/forms/${formDef.id}/submit`, data);
-          toast('اطلاعات با موفقیت ذخیره شد.');
-          if (typeof renderFormFiller === 'function') { /* فرم سالم می‌ماند */ }
+          // client_token بخشی از لفاف درخواست است و سرور آن را پیش از اعتبارسنجی جدا می‌کند.
+          const res = await API.post(`/forms/${formDef.id}/submit`, { ...data, client_token: clientToken });
+          toast(res && res.duplicate ? 'این فرم قبلاً ثبت شده بود؛ رکورد تکراری ساخته نشد.' : 'اطلاعات با موفقیت ذخیره شد.');
+          clientToken = newClientToken();
         } catch (e) {
+          // توکن عمداً عوض نمی‌شود تا تلاش دوباره همان ثبت قبلی شناخته شود.
           toast('خطا در ذخیره اطلاعات: ' + e.message, true);
+        } finally {
+          submitting = false;
+          if (btn) btn.disabled = false;
         }
       }
     });
