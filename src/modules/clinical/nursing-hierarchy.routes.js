@@ -5,7 +5,7 @@
 const express = require('express');
 const router = express.Router();
 const common = require('../common');
-const { canonicalRole } = require('../../config/role-registry');
+const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
 const {
   query, db, authRequired, requirePermission, requireAnyPermission,
   hospitalScope, requireFeature, scopeFor, axisCodeOf, measureAllowed,
@@ -105,13 +105,19 @@ router.get('/nursing/hierarchy', authRequired, hospitalScope, (req, res) => {
        WHERE s.hospital_id = ? ORDER BY s.sort_order, s.created_at`, [req.hospitalId]).rows;
 
     // سوپروایزرهای آموزشی/کنترل عفونت از روی نقش موجودشان — نه ردیف تازه
+    // هر دو شکل کد (اصلی و مستعار) از رجیستری واحد نقش‌ها، وگرنه کاربر با
+    // کد مستعار سوپروایزر کنترل عفونت در فهرست پیوندی دیده نمی‌شد.
+    const linkedCodes = [
+      ...codesForCanonical('education_supervisor'),
+      ...codesForCanonical('infection_control_supervisor'),
+    ];
     const linkedSupervisors = query(
       `SELECT u.id as user_id, u.full_name as user_name, r.code as role_code, r.title_fa as role_title,
               c.can_cover_clinical, c.note
        FROM users u JOIN roles r ON r.id = u.role_id
        LEFT JOIN nursing_cross_cover c ON c.hospital_id = u.hospital_id AND c.user_id = u.id
-       WHERE u.hospital_id = ? AND u.is_active = 1 AND r.code IN ('education_supervisor','infection_control_supervisor')
-       ORDER BY r.code`, [req.hospitalId]).rows;
+       WHERE u.hospital_id = ? AND u.is_active = 1 AND r.code IN (${linkedCodes.map(() => '?').join(',')})
+       ORDER BY r.code`, [req.hospitalId, ...linkedCodes]).rows;
 
     const wards = query(
       `SELECT w.id, w.title, w.icon, w.sort_order,
