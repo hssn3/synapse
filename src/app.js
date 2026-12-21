@@ -266,7 +266,15 @@ app.use((err, req, res, next) => {
   let userMessage = 'خطای داخلی سرور';
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) { statusCode = 400; userMessage = 'JSON نامعتبر'; }
   else if (err.code === 'LIMIT_FILE_SIZE') { statusCode = 400; userMessage = 'حجم فایل زیاد است'; }
-  else if (err.name === 'ZodError' || err.name === 'ValidationError' || err.status === 400 || (err.message && err.message.includes('ساختار استاندارد فرم همخوانی ندارند'))) {
+  else if (err.name === 'ZodError') {
+    statusCode = 400;
+    userMessage = (Array.isArray(err.issues) && err.issues[0] && err.issues[0].message) || 'اطلاعات ارسالی نامعتبر است';
+  }
+  else if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
+    statusCode = err.status;
+    userMessage = err.message || 'درخواست نامعتبر است';
+  }
+  else if (err.name === 'ValidationError' || (err.message && err.message.includes('ساختار استاندارد فرم همخوانی ندارند'))) {
     statusCode = 400;
     userMessage = err.message || 'اطلاعات ارسالی نامعتبر است';
   }

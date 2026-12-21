@@ -16,9 +16,9 @@
  */
 const { db } = require('../src/config/database-sqlite');
 
-// پیش‌فرضِ نصب تازه. خاموش، مگر اینکه استقرار صریحاً REQUIRE_PASSWORD=1 بدهد.
+// پیش‌فرضِ امنِ نصب تازه: رمز عبور همیشه الزامی است (fail-closed).
 function defaultRequirePassword() {
-  return process.env.REQUIRE_PASSWORD === '1' ? '1' : '0';
+  return process.env.REQUIRE_PASSWORD === '0' ? '0' : '1';
 }
 
 function runMigration() {

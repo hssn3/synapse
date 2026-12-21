@@ -13,8 +13,9 @@ const config = require('../config/app');
 const { logAction } = require('../middleware/audit');
 
 function isPasswordRequired() {
+  if (config.isProduction && process.env.ALLOW_PASSWORDLESS_DEMO !== '1') return true;
   const row = query('SELECT value FROM platform_settings WHERE key = ?', ['require_password']).rows[0];
-  return row ? row.value === '1' : false;
+  return row ? row.value !== '0' : true;
 }
 
 // آیا ورود سریع (کلیک روی سمت) نیاز به رمز واقعی دارد؟ سراسری، از پنل سوپرادمین تنظیم می‌شود.

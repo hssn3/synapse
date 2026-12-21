@@ -344,7 +344,7 @@ router.get('/settings', (req, res) => {
   const pf = query('SELECT value FROM platform_settings WHERE key = ?', ['profile_fields_enabled']).rows[0];
   const lt = query('SELECT value FROM platform_settings WHERE key = ?', ['light_theme_enabled']).rows[0];
   res.json({
-    require_password: pw ? pw.value === '1' : false,
+    require_password: pw ? pw.value !== '0' : true,
     profile_fields_enabled: pf ? pf.value === '1' : true,
     light_theme_enabled: lt ? lt.value === '1' : false,
   });

@@ -38,7 +38,18 @@ const UpdateFormPermissionsSchema = z.object({
 // اعتبارسنجی بررسی پاسخ فرم
 const ReviewSubmissionSchema = z.object({
   status: z.enum(['approved', 'rejected']),
-  rejection_reason: z.string().optional()
+  rejection_reason: z.string().nullable().optional()
+}).superRefine((val, ctx) => {
+  if (val.status === 'rejected') {
+    const reason = typeof val.rejection_reason === 'string' ? val.rejection_reason.trim() : '';
+    if (!reason) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['rejection_reason'],
+        message: 'دلیل رد پاسخ الزامی است'
+      });
+    }
+  }
 });
 
 module.exports = {

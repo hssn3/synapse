@@ -2,7 +2,18 @@
  * Form Engine Service — Business Logic & Schema Validation (Ajv)
  */
 const formRepo = require('./form.repository');
+const policyEngine = require('../rbac/policy-engine');
+const evaluatePolicy = policyEngine.evaluatePolicy;
+const candidateRolesFor = typeof policyEngine.candidateRolesFor === 'function'
+  ? policyEngine.candidateRolesFor
+  : (r) => [r];
 const Ajv = require('ajv');
+
+function makeHttpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
 // strict: false — چرا (۱۴۰۵/۰۸/۱۶): اسکیماهای فرم از کلیدهای مخصوصِ رابط کاربری
 // مثل «show_if» استفاده می‌کنند که کلیدویژه‌ی استاندارد JSON Schema نیستند. در ajv 6
 // این‌ها بی‌صدا نادیده گرفته می‌شدند؛ از ajv 8 حالت strict پیش‌فرض است و کامپایل
@@ -60,8 +71,23 @@ function duplicateResult(row, formId) {
 }
 
 class FormService {
-  async listForms(hospitalId) {
-    return formRepo.findFormsByHospital(hospitalId);
+  async listForms(hospitalId, user = null) {
+    const allForms = formRepo.findFormsByHospital(hospitalId);
+    if (!user) return allForms;
+    return allForms
+      .map(f => {
+        const can_view = evaluatePolicy(user, f.slug, 'view').allowed;
+        const can_fill = evaluatePolicy(user, f.slug, 'fill').allowed;
+        const can_edit = evaluatePolicy(user, f.slug, 'edit').allowed;
+        const can_approve = evaluatePolicy(user, f.slug, 'approve').allowed;
+        const can_delete = evaluatePolicy(user, f.slug, 'delete').allowed;
+        if (!can_view && !can_fill && !can_approve) return null;
+        return {
+          ...f,
+          user_permissions: { can_view, can_fill, can_edit, can_approve, can_delete }
+        };
+      })
+      .filter(Boolean);
   }
 
   async getFormDetails(hospitalId, idOrSlug) {
@@ -180,12 +206,12 @@ class FormService {
     // توکن یک «قابلیت» در محدوده‌ی همین فرم است: هر کس مجوزِ fill این فرم را دارد (همان
     // میان‌افزارِ مسیر) می‌تواند پاسخِ ثبت‌شده‌ی همان فرم را با توکنش ببیند.
     if (clientToken) {
-      const existing = formRepo.findSubmissionByClientToken(hospitalId, form.id, clientToken);
+      const existing = formRepo.findSubmissionByClientToken(hospitalId, form.id, clientToken, user.id);
       if (existing) return duplicateResult(existing, form.id);
     }
 
     const activeVersion = formRepo.getLatestPublishedVersion(form.id);
-    if (!activeVersion) throw new Error('این فرم هنوز هیچ نسخه منتشرشده‌ای ندارد.');
+    if (!activeVersion) throw makeHttpError(400, 'این فرم هنوز هیچ نسخه منتشرشده‌ای ندارد.');
 
     const schema = JSON.parse(activeVersion.schema_json);
 
@@ -194,13 +220,14 @@ class FormService {
     const valid = validate(data);
     if (!valid) {
       const errorMsg = validate.errors.map(e => `${e.instancePath || 'ریشه'}: ${e.message}`).join('، ');
-      throw new Error(`داده‌های ارسالی با ساختار استاندارد فرم همخوانی ندارند: ${errorMsg}`);
+      throw makeHttpError(400, `داده‌های ارسالی با ساختار استاندارد فرم همخوانی ندارند: ${errorMsg}`);
     }
 
     // ۳. بررسی دسترسی سطح فیلد (Field-Level Permissions)
     const roleCode = user.role_code || user.role;
+    const candidateRoles = candidateRolesFor(roleCode);
     const permissions = formRepo.getFormPermissions(form.id);
-    const userFormAcl = permissions.find(p => p.role_code === roleCode);
+    const userFormAcl = permissions.find(p => candidateRoles.includes(p.role_code));
 
     if (userFormAcl && userFormAcl.field_rules_json) {
       const fieldRules = JSON.parse(userFormAcl.field_rules_json || '{}');
@@ -227,8 +254,9 @@ class FormService {
       // و ایندکسِ یکتا جلوی این یکی را گرفت. اینجا هم باید پاسخِ «قبلاً ثبت شده» برگردد، نه
       // ۵۰۰ — یعنی گارد واقعاً در سطحِ داده است، نه یک SELECTِ خوش‌بینانه.
       if (clientToken && isClientTokenConflict(err)) {
-        const existing = formRepo.findSubmissionByClientToken(hospitalId, form.id, clientToken);
+        const existing = formRepo.findSubmissionByClientToken(hospitalId, form.id, clientToken, user.id);
         if (existing) return duplicateResult(existing, form.id);
+        throw makeHttpError(409, 'شناسه‌ی ارسال (client_token) قبلاً توسط کاربر دیگری مصرف شده است');
       }
       throw err;
     }
@@ -242,29 +270,67 @@ class FormService {
     };
   }
 
-  async listSubmissions(hospitalId, formIdOrSlug) {
+  async listSubmissions(hospitalId, formIdOrSlug, user = null) {
+    if (!user) throw makeHttpError(401, 'احراز هویت الزامی است');
     const form = formRepo.findFormByIdOrSlug(hospitalId, formIdOrSlug);
-    if (!form) throw new Error('فرم یافت نشد');
-    return formRepo.findSubmissions(hospitalId, form.id);
+    if (!form) throw makeHttpError(404, 'فرم یافت نشد');
+
+    const roleCode = user.role_code || user.role;
+    const canSeeAll = Boolean(
+      user.is_super_admin ||
+      roleCode === 'superadmin' ||
+      roleCode === 'admin' ||
+      roleCode === 'hospital_admin' ||
+      evaluatePolicy(user, form.slug, 'approve').allowed
+    );
+
+    if (canSeeAll) {
+      return formRepo.findSubmissions(hospitalId, form.id);
+    }
+    return formRepo.findSubmissions(hospitalId, form.id, { userId: user.id });
   }
 
   async reviewSubmission(formIdOrSlug, submissionId, reviewerUser, { status, rejection_reason }) {
+    if (!reviewerUser || !reviewerUser.id) throw makeHttpError(401, 'احراز هویت الزامی است');
+    if (status !== 'approved' && status !== 'rejected') {
+      throw makeHttpError(400, 'وضعیت بازبینی نامعتبر است');
+    }
+
+    const trimmedReason = typeof rejection_reason === 'string' ? rejection_reason.trim() : '';
+    if (status === 'rejected' && !trimmedReason) {
+      throw makeHttpError(400, 'دلیل رد پاسخ الزامی است');
+    }
+
     // هم فرمِ مسیر و هم پاسخ باید به بیمارستانِ بازبین تعلق داشته باشند؛ بدون
     // این، داشتنِ مجوز approve روی فرمِ خود، بازبینیِ پاسخِ بیمارستانِ دیگر را
     // ممکن می‌کرد (subId فقط یک UUID است).
     const form = formRepo.findFormByIdOrSlug(reviewerUser.hospital_id, formIdOrSlug);
-    if (!form) throw new Error('فرم یافت نشد');
+    if (!form) throw makeHttpError(404, 'فرم یافت نشد');
     const sub = formRepo.findSubmissionById(reviewerUser.hospital_id, submissionId);
-    if (!sub || sub.form_id !== form.id) throw new Error('پاسخ ثبت‌شده یافت نشد');
+    if (!sub || sub.form_id !== form.id) throw makeHttpError(404, 'پاسخ ثبت‌شده یافت نشد');
 
-    formRepo.updateSubmissionReview({
+    // منع خودتأییدی / بازبینی ثبتِ خود کاربر
+    if (sub.user_id && String(sub.user_id) === String(reviewerUser.id)) {
+      throw makeHttpError(403, 'خودتأییدی یا بازبینی پاسخِ ثبت‌شده توسط خودتان مجاز نیست');
+    }
+
+    // منع بازبینی دوبارهٔ پاسخِ قبلاً تایید یا ردشده
+    if (sub.status !== 'submitted' || sub.reviewed_at) {
+      throw makeHttpError(409, 'این پاسخ قبلاً بازبینی شده است و امکان بازبینی دوباره وجود ندارد');
+    }
+
+    const changed = formRepo.updateSubmissionReview({
       hospitalId: reviewerUser.hospital_id,
       submissionId,
       formId: form.id,
       reviewerId: reviewerUser.id,
       status,
-      rejectionReason: rejection_reason
+      rejectionReason: status === 'rejected' ? trimmedReason : null
     });
+
+    if (!changed) {
+      throw makeHttpError(409, 'این پاسخ قبلاً بازبینی شده است و امکان بازبینی دوباره وجود ندارد');
+    }
 
     return { success: true, submissionId, status };
   }

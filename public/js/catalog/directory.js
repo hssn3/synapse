@@ -74,7 +74,7 @@
   function renderDemo() {
     var tb = $('#demoRows');
     if (tb) tb.innerHTML = D.DEMO_ROWS.map(function (r) {
-      return '<tr><td>' + esc(r.r) + '</td><td class="u">' + esc(r.u) + '</td><td class="p">Demo@2026</td></tr>';
+      return '<tr><td>' + esc(r.r) + '</td><td class="p">نیازمند رمز اختصاصی</td></tr>';
     }).join('');
     var p = $('#demoPaths');
     if (p) p.innerHTML = D.PATHS.map(function (x) {

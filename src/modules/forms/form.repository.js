@@ -118,7 +118,15 @@ class FormRepository {
    * محدود به hospital_id است تا توکنِ یک بیمارستان هرگز به پاسخِ بیمارستانِ دیگر نخورد
    * (قاعده‌ی ۴: هر کوئری داده بیمارستانی hospital_id می‌گیرد).
    */
-  findSubmissionByClientToken(hospitalId, formId, clientToken) {
+  findSubmissionByClientToken(hospitalId, formId, clientToken, userId = null) {
+    if (userId) {
+      return db.prepare(`
+        SELECT s.*, v.version_number
+        FROM form_submissions s
+        LEFT JOIN form_versions v ON s.form_version_id = v.id
+        WHERE s.hospital_id = ? AND s.form_id = ? AND s.client_token = ? AND s.user_id = ?
+      `).get(hospitalId, formId, clientToken, userId);
+    }
     return db.prepare(`
       SELECT s.*, v.version_number
       FROM form_submissions s
@@ -145,12 +153,22 @@ class FormRepository {
     return clientTokenColumnCache;
   }
 
-  findSubmissions(hospitalId, formId) {
+  findSubmissions(hospitalId, formId, { userId = null } = {}) {
+    if (userId) {
+      return db.prepare(`
+        SELECT s.*, u.full_name as submitter_name, r.full_name as reviewer_name
+        FROM form_submissions s
+        LEFT JOIN users u ON s.user_id = u.id
+        LEFT JOIN users r ON COALESCE(s.reviewed_by, s.approved_by) = r.id
+        WHERE s.hospital_id = ? AND s.form_id = ? AND s.user_id = ?
+        ORDER BY s.submitted_at DESC
+      `).all(hospitalId, formId, userId);
+    }
     return db.prepare(`
       SELECT s.*, u.full_name as submitter_name, r.full_name as reviewer_name
       FROM form_submissions s
       LEFT JOIN users u ON s.user_id = u.id
-      LEFT JOIN users r ON s.approved_by = r.id
+      LEFT JOIN users r ON COALESCE(s.reviewed_by, s.approved_by) = r.id
       WHERE s.hospital_id = ? AND s.form_id = ?
       ORDER BY s.submitted_at DESC
     `).all(hospitalId, formId);
@@ -167,7 +185,7 @@ class FormRepository {
   }
 
   updateSubmissionReview({ hospitalId, submissionId, formId, reviewerId, status, rejectionReason }) {
-    db.prepare(`
+    const info = db.prepare(`
       UPDATE form_submissions
       SET status = ?, 
           reviewed_by = ?,
@@ -176,9 +194,10 @@ class FormRepository {
           approved_at = CASE WHEN ? = 'approved' THEN datetime('now') ELSE approved_at END, 
           rejection_reason = ?,
           updated_at = datetime('now')
-      WHERE id = ? AND hospital_id = ? AND form_id = ?
-    `).run(status, reviewerId, status, reviewerId, status, rejectionReason || null,
+      WHERE id = ? AND hospital_id = ? AND form_id = ? AND status = 'submitted' AND reviewed_at IS NULL
+    `).run(status, reviewerId, status, reviewerId, status, status === 'rejected' ? rejectionReason : null,
       submissionId, hospitalId, formId);
+    return info.changes || 0;
   }
 }
 
