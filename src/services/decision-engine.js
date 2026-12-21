@@ -9,6 +9,7 @@
 'use strict';
 
 const { query } = require('../config/database-sqlite');
+const { canonicalRole: registryCanonicalRole, codesForCanonical } = require('../config/role-registry');
 const { todayJalali, jalaliYearRange, jalaliMonthRange, tehranNow, tehranTodayStr } = require('../config/jalali');
 
 function countSafe(sql, params) {
@@ -478,21 +479,18 @@ const ROLE_ACCREDITATION_MAP = {
   },
 };
 
-// نگاشت نام‌های مستعار سمت‌ها
-const ROLE_MAP_ALIASES = {
-  nurse: 'staff_nurse',
-  supervisor_clinical: 'clinical_supervisor',
-  quality_manager: 'quality_control_manager',
-  infection_supervisor: 'infection_control_supervisor',
-  breastfeeding: 'breastfeeding_specialist',
-  safety_officer: 'patient_safety_officer',
-  equipment: 'medical_equipment_engineer',
-  him_officer: 'medical_records_manager',
-};
+// حل کد سمت از رجیستری واحد نقش‌ها؛ نقشه محلی قبلی ۳ کد مستعار
+// (hospital_admin/env_health/hr_officer) را نداشت و آن سمت‌ها به
+// نقشه مدیر سیستم می‌افتادند.
+function resolveDecisionRole(roleCode) {
+  return registryCanonicalRole(roleCode) || roleCode;
+}
 
 function getSmartDecisions(roleCode, hospitalId, userId) {
   const periodStarts = getPeriodStarts();
-  const canonicalRole = ROLE_MAP_ALIASES[roleCode] || roleCode;
+  const canonicalRole = resolveDecisionRole(roleCode);
+  const ownerCodes = codesForCanonical(canonicalRole).length ? codesForCanonical(canonicalRole) : [canonicalRole];
+  const ownerPlaceholders = ownerCodes.map(() => '?').join(',');
   const roleCfg = ROLE_ACCREDITATION_MAP[canonicalRole] || ROLE_ACCREDITATION_MAP.admin;
 
   const primaryAxes = roleCfg.primaryAxes || ['الف-1'];
@@ -511,9 +509,9 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
       LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ?
       WHERE m.level_type = 'measure'
         AND COALESCE(ms.status, 'not_reviewed') <> 'not_applicable'
-        AND (m.responsible_role = ? OR (${axisFilters}))
+        AND (m.responsible_role IN (${ownerPlaceholders}) OR (${axisFilters}))
       ORDER BY
-        CASE WHEN m.responsible_role = ? THEN 0 ELSE 1 END,
+        CASE WHEN m.responsible_role IN (${ownerPlaceholders}) THEN 0 ELSE 1 END,
         CASE
           WHEN ms.status = 'non_compliant' THEN 1
           WHEN ms.status = 'not_reviewed' OR ms.status IS NULL THEN 2
@@ -529,7 +527,7 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
         m.code ASC
       LIMIT 8
     `;
-    const rows = query(riskQuery, [hospitalId, hospitalId, canonicalRole, canonicalRole, hospitalId]).rows || [];
+    const rows = query(riskQuery, [hospitalId, hospitalId, ...ownerCodes, ...ownerCodes, hospitalId]).rows || [];
     rows.forEach((r) => {
       let riskLabel = 'بررسی‌نشده';
       let riskClass = 'warn';
@@ -553,7 +551,7 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
         status: r.status,
         patientSafety: !!r.patient_safety_flag,
         weight: Number(r.weight_multiplier) || 1,
-        isDirectOwner: r.responsible_role === canonicalRole,
+        isDirectOwner: ownerCodes.includes(r.responsible_role),
         evidenceCount: Number(r.evidence_count || 0),
         riskLabel,
         riskClass,
@@ -663,5 +661,6 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
 
 module.exports = {
   getSmartDecisions,
+  resolveDecisionRole,
   ROLE_ACCREDITATION_MAP,
 };
