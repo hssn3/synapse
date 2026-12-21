@@ -15,7 +15,7 @@
  *  - خواندن/جوابیه فقط برای گیرنده‌ی همان سطر مجاز است.
  */
 const express = require('express');
-const { canonicalRole } = require('../config/role-registry');
+const { canonicalRole, codesForAny } = require('../config/role-registry');
 const router = express.Router();
 const crypto = require('crypto');
 const { query } = require('../config/database-sqlite');
@@ -124,11 +124,15 @@ router.post('/directives', authRequired, requirePermission('manage_directives'),
     // اعتبارسنجی گیرنده‌ها: باید همان بیمارستان و (بالادست یا زیرمجموعه) باشند
     let recipients = [];
     if (audience === 'roles') {
-      const mark = audience_ref.map(() => '?').join(',');
+      // کد سمت انتخاب‌شده ممکن است شکل اصلی باشد ولی کاربر با کد مستعار
+      // ذخیره شده باشد (یا برعکس)؛ هر دو شکل از رجیستری واحد گرفته می‌شود
+      // تا گیرنده‌ی ابلاغیه جا نیفتد.
+      const roleCodes = [...new Set(audience_ref.flatMap(code => codesForAny(code)))];
+      const mark = roleCodes.map(() => '?').join(',');
       const rows = query(`
         SELECT u.id FROM users u JOIN roles r ON u.role_id = r.id
         WHERE u.hospital_id = ? AND u.is_active = 1 AND r.code IN (${mark})
-      `, [req.hospitalId, ...audience_ref]).rows;
+      `, [req.hospitalId, ...roleCodes]).rows;
       recipients = rows.map(r => r.id);
     } else {
       const mark = audience_ref.map(() => '?').join(',');
