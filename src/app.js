@@ -61,7 +61,8 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 app.get('/sw.js', (req, res) => {
-  res.set('Cache-Control', 'no-store, max-age=0');
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.set('X-LiteSpeed-Cache-Control', 'no-cache');
   res.type('application/javascript');
   res.sendFile(path.join(__dirname, '../public/sw.js'));
 });
@@ -76,10 +77,23 @@ try {
 }
 
 const INDEX_HTML_PATH = path.join(__dirname, '../public/index.html');
+const DIST_MANIFEST_PATH = path.join(__dirname, '../public/dist/manifest.json');
 let cachedIndexHtml = null;
 let cachedIndexKey = '';
+function getLatestBundleManifest() {
+  try {
+    if (fs.existsSync(DIST_MANIFEST_PATH)) {
+      const m = JSON.parse(fs.readFileSync(DIST_MANIFEST_PATH, 'utf8'));
+      if (m && m.hashes) {
+        bundleManifest = m;
+        return m;
+      }
+    }
+  } catch (e) { /* fallback to in-memory manifest */ }
+  return bundleManifest || frontendBundler.getManifest();
+}
 function getRenderedIndexHtml() {
-  const m = bundleManifest || frontendBundler.getManifest();
+  const m = getLatestBundleManifest();
   const st = fs.statSync(INDEX_HTML_PATH);
   const key = `${st.mtimeMs}|${m && m.hashes ? `${m.hashes.css}:${m.hashes.modules}:${m.hashes.app}` : 'p9'}`;
   if (cachedIndexHtml && cachedIndexKey === key) return cachedIndexHtml;
@@ -94,7 +108,10 @@ function getRenderedIndexHtml() {
 function sendBundledIndex(req, res) {
   try {
     const html = getRenderedIndexHtml();
-    res.set('Cache-Control', 'no-cache, must-revalidate');
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.set('X-LiteSpeed-Cache-Control', 'no-cache');
     res.type('text/html; charset=utf-8').send(html);
   } catch (err) {
     res.sendFile(INDEX_HTML_PATH);

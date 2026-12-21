@@ -255,8 +255,8 @@ function renderSuperHospitalsTab(){
   $('superTabContent').innerHTML=`
     <div class="pwtoggle-row" id="pwToggleRow">
       <div>
-        <b>ورود سریع با کلیک روی سمت — پسورد اجباری</b>
-        <span>وقتی روشن است، هر کاربر برای ورود باید رمز واقعی خودش را هم وارد کند؛ در غیر این صورت فقط با کلیک روی سمت وارد می‌شود.</span>
+        <b>الزام رمز عبور اختصاصی هنگام انتخاب سمت</b>
+        <span>در محیط عملیاتی، ورود به همهٔ سمت‌ها صرفاً با رمز عبور اختصاصی هر کاربر انجام می‌شود.</span>
       </div>
       <label class="swtoggle"><input type="checkbox" id="pwToggle" onchange="toggleRequirePassword(this.checked)"><span></span></label>
     </div>
