@@ -278,9 +278,13 @@ router.get('/nursing/roster', authRequired, hospitalScope, (req, res) => {
        LEFT JOIN users d1 ON d1.id = w.deputy1_id
        LEFT JOIN users d2 ON d2.id = w.deputy2_id
        WHERE w.hospital_id = ? ORDER BY w.sort_order, w.created_at`, [req.hospitalId]).rows;
+    // هر دو شکل کد پرستار (اصلی و مستعار) از رجیستری واحد نقش‌ها، وگرنه
+    // کاربر با کد مستعار در روستر بخش‌ها دیده نمی‌شد.
+    const nurseCodes = codesForCanonical('staff_nurse');
     const nurses = query(
       `SELECT u.id, u.full_name, u.department FROM users u JOIN roles r ON r.id = u.role_id
-       WHERE u.hospital_id = ? AND u.is_active = 1 AND r.code = 'staff_nurse'`, [req.hospitalId]).rows;
+       WHERE u.hospital_id = ? AND u.is_active = 1 AND r.code IN (${nurseCodes.map(() => '?').join(',')})`,
+      [req.hospitalId, ...nurseCodes]).rows;
     const out = wards.map(w => ({ ...w, staff_nurses: nurses.filter(n => n.department === w.title) }));
     res.json({ wards: out });
   } catch (err) { console.error('[NursingHierarchy]', err); res.status(500).json({ error: 'خطای سرور' }); }
