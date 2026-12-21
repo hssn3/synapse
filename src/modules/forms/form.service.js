@@ -308,7 +308,9 @@ class FormService {
     const form = formRepo.findFormByIdOrSlug(hospitalId, formIdOrSlug);
     if (!form) throw new Error('فرم یافت نشد');
     if (!user || !user.id) return [];
-    const all = formRepo.findSubmissions(hospitalId, form.id);
+    // client_token شناسه ضدتکرار ارسال است و نباید در فهرست ثبت‌ها برگردد.
+    const all = formRepo.findSubmissions(hospitalId, form.id)
+      .map(({ client_token, ...s }) => s);
     if (evaluatePolicy(user, form.slug, 'approve').allowed) return all;
     return all.filter((s) => s.user_id === user.id);
   }
