@@ -48,6 +48,10 @@ function renderEntry(){
               <b>🩺 مدیر پرستاری (مترون)</b>
               <span>پایش ایمنی بالینی، جراحی ایمن، شیفت و بخش‌ها</span>
             </button>
+            <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('quality_control_manager', this)">
+              <b>🎯 مدیر بهبود کیفیت</b>
+              <span>شاخص‌ها، برنامه‌های بهبود، ممیزی و اقدامات اصلاحی</span>
+            </button>
           </div>
         </div>
       </div>

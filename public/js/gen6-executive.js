@@ -65,9 +65,9 @@
 
       var rRes = await API.hospitalRoles(hid);
       var roles = (rRes && rRes.roles) || [];
-      var target = roles.find(function (r) { return r.role_code === roleCode && r.users && r.users.length; })
-                || roles.find(function (r) { return r.role_code === 'admin' && r.users && r.users.length; })
-                || roles.find(function (r) { return r.users && r.users.length; });
+      // بدون جایگزین خاموش: اگر سمت خواسته‌شده کاربر ندارد، ورود با سمت دیگر
+      // (مثلاً مدیر داخلی) هویت و دسترسی اشتباه می‌دهد؛ خطا نشان داده می‌شود.
+      var target = roles.find(function (r) { return r.role_code === roleCode && r.users && r.users.length; });
       if (!target) throw new Error('کاربر نمونه برای این سمت یافت نشد');
 
       var userId = target.users[0].id;
