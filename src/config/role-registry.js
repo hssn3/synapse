@@ -58,4 +58,11 @@ function codesForCanonical(canonical) {
   return [canonical, ...Object.keys(ROLE_ALIASES).filter(a => ROLE_ALIASES[a] === canonical)];
 }
 
-module.exports = { CANONICAL_ROLES, ROLE_ALIASES, ROLE_TITLES_FA, canonicalRole, codesForCanonical };
+/** همه کدهای هم‌معنا با یک کد ورودی (اصلی یا مستعار) برای پرس‌وجوهایی که
+ * کد ذخیره‌شده ممکن است شکل دیگر باشد؛ کد ناشناخته تنها خودش برمی‌گردد. */
+function codesForAny(code) {
+  const canonical = canonicalRole(code);
+  return canonical ? codesForCanonical(canonical) : [code];
+}
+
+module.exports = { CANONICAL_ROLES, ROLE_ALIASES, ROLE_TITLES_FA, canonicalRole, codesForCanonical, codesForAny };
