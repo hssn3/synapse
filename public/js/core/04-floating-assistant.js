@@ -442,9 +442,9 @@ function initRevealOnScroll(){
   initHeaderScrollHide();
   renderGlobalHeader(); renderGlobalFooter();
   enforceThemePolicy();
-  // پیش از هر رندری ساعت را با سرور تنظیم کن، وگرنه اولین صفحه با «امروزِ» غلطِ
-  // دستگاه ساخته می‌شود. خودِ تابع خطا را می‌بلعد، پس بوت هرگز به‌خاطر آن نمی‌شکند.
-  await syncServerTime();
+  // همگام‌سازی ساعت سرور به‌صورت غیرمسدودکننده (موازی با بررسی نشست) تا اولین درخواست روت
+  // روی /api/server-time معطل نماند و رندر اولیه صفحه فوری انجام شود.
+  const timeSyncPromise = syncServerTime().catch(() => false);
   startServerTimeSync();
   // مسیر ورود سوپرادمین دیگر هیچ لینک قابل‌مشاهده‌ای در UI عمومی ندارد — فقط با ناوبری مستقیم
   // به این نشانی مخفی در دسترس است (بدون هیچ اثری در HTML رندرشده).
@@ -455,6 +455,7 @@ function initRevealOnScroll(){
   try {
     const r = await API.session();
     if(!r.authenticated){ renderLogin(); return; }
+    await Promise.race([timeSyncPromise, new Promise(res => setTimeout(res, 600))]);
     S.user = r.user; renderPreviewBanner(); await enterApp();
   }
   catch(e){ renderLogin(); }

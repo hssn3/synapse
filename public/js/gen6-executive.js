@@ -55,7 +55,7 @@
 
   window.quickDemoEnter = async function (roleCode, btnEl) {
     var origHtml = btnEl ? btnEl.innerHTML : '';
-    if (btnEl) { btnEl.disabled = true; btnEl.style.opacity = '0.7'; btnEl.innerHTML = '<b>در حال ورود سریع…</b><span>لطفاً صبر کنید</span>'; }
+    if (btnEl) { btnEl.disabled = true; btnEl.style.opacity = '0.7'; btnEl.innerHTML = '<b>در حال آماده‌سازی ورود…</b><span>لطفاً صبر کنید</span>'; }
     try {
       var hRes = await API.publicHospitals();
       var hosps = (hRes && hRes.hospitals) || [];
@@ -71,35 +71,71 @@
       if (!target) throw new Error('کاربر نمونه برای این سمت یافت نشد');
 
       var userId = target.users[0].id;
+      if (rRes && rRes.require_password !== false) {
+        if (typeof setLoginZoneWanted === 'function') setLoginZoneWanted(true);
+        if (typeof renderHospitalLogin === 'function') {
+          await renderHospitalLogin(hid);
+        }
+        var waitRoles = 0;
+        while ((!window.HOSP_ROLES || !window.HOSP_ROLES.length) && waitRoles < 25) {
+          await new Promise(function (resolve) { setTimeout(resolve, 60); });
+          waitRoles++;
+        }
+        if (typeof chooseUser === 'function') {
+          chooseUser(userId, target.role_title || 'سمت انتخاب‌شده');
+        }
+        return;
+      }
+
       var loginRes = await API.roleLogin(userId);
       S.user = loginRes.user;
       await enterApp();
       if (window.RbacGuard) RbacGuard.sync();
     } catch (err) {
-      showMsg(err.message || 'خطا در ورود سریع', true);
+      showMsg(err.message || 'خطا در ورود به سامانه', true);
       if (btnEl) { btnEl.disabled = false; btnEl.style.opacity = ''; btnEl.innerHTML = origHtml; }
     }
   };
 
   var _lastReport = null;
+  var _lastReportKey = '';
+  var _lastReportAt = 0;
+  var _execReqSeq = 0;
   var _scoreMode = 'self';
   var _simState = { target_rank: 'excellent', selected: {}, extra_advantages: 0, resolve_regulatory: false, data: null };
 
-  window.loadGen6ExecutivePanel = async function (mode) {
+  window.loadGen6ExecutivePanel = async function (mode, forceRefresh) {
     var box = document.getElementById('gen6ExecPanel');
     if (!box) return;
     if (mode) _scoreMode = mode;
+    var yr = (typeof S !== 'undefined' && S && S.year) ? String(S.year) : '';
+    var hid = (typeof S !== 'undefined' && S && S.user && S.user.hospital_id) ? String(S.user.hospital_id) : '';
+    var cacheKey = hid + '|' + yr + '|' + _scoreMode;
+    if (!forceRefresh && _lastReport && _lastReportKey === cacheKey && (Date.now() - _lastReportAt) < 15000) {
+      renderGen6Panel(box, _lastReport);
+      return;
+    }
+    var seq = ++_execReqSeq;
     try {
       var data = await API.readinessReport(_scoreMode);
-      if (!data || !data.scoring) { box.style.display = 'none'; return; }
+      if (seq !== _execReqSeq) return;
+      var curBox = document.getElementById('gen6ExecPanel');
+      if (!curBox) return;
+      if (!data || !data.scoring) { curBox.style.display = 'none'; return; }
       _lastReport = data;
-      renderGen6Panel(box, data);
-    } catch (e) { box.style.display = 'none'; }
+      _lastReportKey = cacheKey;
+      _lastReportAt = Date.now();
+      renderGen6Panel(curBox, data);
+    } catch (e) {
+      if (e && e.isAbort) return;
+      var errBox = document.getElementById('gen6ExecPanel');
+      if (errBox) errBox.style.display = 'none';
+    }
   };
 
   window.switchGen6ScoreMode = function (mode) {
     _scoreMode = ['self', 'internal', 'external'].includes(mode) ? mode : 'self';
-    window.loadGen6ExecutivePanel(_scoreMode);
+    window.loadGen6ExecutivePanel(_scoreMode, true);
   };
 
   function barClass(pct) { return pct >= 80 ? '' : (pct >= 70 ? 'warn' : 'crit'); }
@@ -185,7 +221,7 @@
         '<div class="gen6-kpi-grid">' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">رتبه رسمی واجدشرایط ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span>' + rankExplainHtml + '</div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66">' + faNum(sc.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: ' + faNum(sc.min_axis_pct) + '٪</span></div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '">' + faNum(ps.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ((ps.total && ps.total < 121) ? ' قابل ارزیابی از ۱۲۱' : ' سنجه') + ')</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '">' + faNum(ps.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
         '<div class="gen6-gov-strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +

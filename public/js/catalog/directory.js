@@ -30,8 +30,9 @@
   function matchDir(m) {
     if (dirState.g !== 'all' && m.g !== dirState.g) return false;
     if (!dirState.q) return true;
-    var q = dirState.q.toLowerCase();
-    return (m.t + ' ' + m.d + ' ' + m.k).toLowerCase().indexOf(q) !== -1;
+    var q = U.normSearch(dirState.q);
+    var hay = U.normSearch(m.t + ' ' + m.d + ' ' + m.k + ' ' + groupTitle(m.g));
+    return hay.indexOf(q) !== -1 || hay.replace(/\s+/g, '').indexOf(q.replace(/\s+/g, '')) !== -1;
   }
 
   function renderTiles() {

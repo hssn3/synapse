@@ -57,40 +57,74 @@
 (function(){
   var m = location.pathname.match(/\/public\/error-report\/([^/?#]+)/);
   var hospital = m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('hospital');
+  var formEl = document.getElementById('f');
   var msg = document.getElementById('msg'), btn = document.getElementById('sb');
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function show(cls, text){ msg.className = 'msg ' + cls; msg.textContent = text; }
   function showHtml(cls, html){ msg.className = 'msg ' + cls; msg.innerHTML = html; }
-  if (!hospital) show('err', 'شناسه بیمارستان در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی بیمارستان استفاده کنید.');
-  else {
+  function bindHospital(hid){
+    hospital = hid;
     var backHref = '/?hospital=' + encodeURIComponent(hospital);
     document.getElementById('back').href = backHref;
     document.getElementById('closeTop').href = backHref;
+    initPubLetterhead(hospital);
   }
-  initPubLetterhead(hospital);
+  if (!hospital) {
+    formEl.style.display = 'none';
+    fetch('/api/public/hospitals').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      var list = (d && d.hospitals) || [];
+      if (list.length === 1 && list[0].id) {
+        bindHospital(list[0].id);
+        formEl.style.display = '';
+      } else {
+        show('err', 'شناسه مرکز در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی مرکز استفاده کنید.');
+      }
+    }).catch(function(){
+      show('err', 'شناسه مرکز در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی مرکز استفاده کنید.');
+    });
+  } else {
+    bindHospital(hospital);
+  }
 
   // متن RCA فقط وقتی لازم است دیده شود — همان رفتار شرطی فرم داخل سامانه
   document.getElementById('nr').addEventListener('change', function(){
     document.getElementById('rcaw').style.display = this.value === '1' ? '' : 'none';
   });
 
-  document.getElementById('f').addEventListener('submit', function(e){
+  formEl.addEventListener('submit', function(e){
     e.preventDefault();
-    if (!hospital) return;
+    if (!hospital || btn.disabled) return;
     var body = { hospital_id: hospital, is_anonymous: true };
     new FormData(e.target).forEach(function(v, k){ body[k] = String(v).trim(); });
+    if (!body.description) { show('err', 'شرح خطا الزامی است'); return; }
     body.needs_rca = body.needs_rca === '1';
     body.is_self_declaration = body.is_self_declaration === '1';
+    if (body.needs_rca && !body.rca_text) { show('err', 'در صورت نیاز به تحلیل ریشه‌ای، متن آن الزامی است'); return; }
     btn.disabled = true;
+    btn.textContent = 'در حال ثبت…';
     fetch('/api/public/medical-error', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
       .then(function(res){
-        if (!res.ok) { show('err', res.d.error || 'خطا در ثبت گزارش'); btn.disabled = false; return; }
+        if (!res.ok || !res.d || !res.d.tracking_code) {
+          show('err', (res.d && res.d.error) || 'خطا در ثبت گزارش');
+          btn.disabled = false;
+          btn.textContent = 'ثبت گزارش';
+          return;
+        }
         e.target.style.display = 'none';
-        showHtml('ok', 'گزارش شما ثبت شد. کد رهگیری: <b>' + res.d.tracking_code + '</b> — لطفاً آن را نگه دارید.' +
-          '<br><a class="backbtn" href="' + (hospital ? '/?hospital=' + encodeURIComponent(hospital) : '/') + '">بازگشت به خدمات ›</a>');
+        var code = String(res.d.tracking_code);
+        showHtml('ok', 'گزارش شما با موفقیت ذخیره شد. کد رهگیری: <b dir="ltr">' + esc(code) + '</b> — لطفاً آن را نگه دارید.' +
+          '<br><button type="button" id="copyCodeBtn" style="margin-top:10px;padding:6px 14px;border-radius:8px;cursor:pointer">کپی کد رهگیری</button> ' +
+          '<a class="backbtn" href="' + (hospital ? '/?hospital=' + encodeURIComponent(hospital) : '/') + '">بازگشت به خدمات ›</a>');
+        var cb = document.getElementById('copyCodeBtn');
+        if (cb) cb.addEventListener('click', function(){
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(function(){ cb.textContent = '✓ کپی شد'; }).catch(function(){});
+          }
+        });
       })
-      .catch(function(){ show('err', 'ارتباط با سرور برقرار نشد'); btn.disabled = false; });
+      .catch(function(){ show('err', 'ارتباط با سرور برقرار نشد'); btn.disabled = false; btn.textContent = 'ثبت گزارش'; });
   });
 })();
 </script>

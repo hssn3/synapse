@@ -104,6 +104,8 @@ async function enterApp(){
 
     renderGlobalHeader(); renderGlobalFooter();
     renderApp();
+    if (window.RbacGuard && typeof RbacGuard.sync === 'function') RbacGuard.sync(true);
+    if (typeof window.syncEnterpriseAssistantVisibility === 'function') window.syncEnterpriseAssistantVisibility();
     startNumObserver();      // از این‌جا به بعد هر رقمِ رندرشده فارسی می‌شود
     maybeShowOnboarding();   // ویزارد راه‌اندازی اولیه — اگر پروفایل بیمارستان ناقص باشد
   }catch(e){

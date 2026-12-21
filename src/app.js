@@ -76,14 +76,24 @@ try {
 }
 
 const INDEX_HTML_PATH = path.join(__dirname, '../public/index.html');
+let cachedIndexHtml = null;
+let cachedIndexKey = '';
+function getRenderedIndexHtml() {
+  const m = bundleManifest || frontendBundler.getManifest();
+  const st = fs.statSync(INDEX_HTML_PATH);
+  const key = `${st.mtimeMs}|${m && m.hashes ? `${m.hashes.css}:${m.hashes.modules}:${m.hashes.app}` : 'p9'}`;
+  if (cachedIndexHtml && cachedIndexKey === key) return cachedIndexHtml;
+  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8')
+    .replace(/__CSS_HASH__/g, (m && m.hashes && m.hashes.css) || 'p9')
+    .replace(/__MOD_HASH__/g, (m && m.hashes && m.hashes.modules) || 'p9')
+    .replace(/__APP_HASH__/g, (m && m.hashes && m.hashes.app) || 'p9');
+  cachedIndexHtml = html;
+  cachedIndexKey = key;
+  return html;
+}
 function sendBundledIndex(req, res) {
   try {
-    const m = bundleManifest || frontendBundler.getManifest();
-    let html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
-    html = html
-      .replace(/__CSS_HASH__/g, (m && m.hashes && m.hashes.css) || 'p9')
-      .replace(/__MOD_HASH__/g, (m && m.hashes && m.hashes.modules) || 'p9')
-      .replace(/__APP_HASH__/g, (m && m.hashes && m.hashes.app) || 'p9');
+    const html = getRenderedIndexHtml();
     res.set('Cache-Control', 'no-cache, must-revalidate');
     res.type('text/html; charset=utf-8').send(html);
   } catch (err) {

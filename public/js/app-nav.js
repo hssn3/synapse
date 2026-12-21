@@ -219,6 +219,9 @@
   function syncShellClass() {
     const inside = !!(S && S.user);
     document.body.classList.toggle('app-shell', inside);
+    if (typeof window.syncEnterpriseAssistantVisibility === 'function') {
+      window.syncEnterpriseAssistantVisibility();
+    }
     if (!inside) {
       const b = document.getElementById('appTabbar');
       if (b) b.remove();

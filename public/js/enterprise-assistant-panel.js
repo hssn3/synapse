@@ -97,7 +97,23 @@
 
     let currentPersona = null;
 
+    function isAuthed() {
+      return !!(window.S && window.S.user);
+    }
+
+    function syncVisibility() {
+      const authed = isAuthed();
+      trigger.style.display = authed ? '' : 'none';
+      if (!authed) {
+        currentPersona = null;
+        drawer.style.display = 'none';
+      }
+    }
+    window.syncEnterpriseAssistantVisibility = syncVisibility;
+    syncVisibility();
+
     function openDrawer() {
+      if (!isAuthed()) return;
       drawer.style.display = 'flex';
       loadPersona();
       setTimeout(() => { if (input) input.focus(); }, 150);
@@ -211,9 +227,14 @@
     }
 
     async function loadPersona() {
+      if (!isAuthed()) return;
       if (currentPersona) return;
       try {
         const res = await fetch('/api/assistant-enterprise/persona', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          currentPersona = null;
+          return;
+        }
         if (res.ok) {
           const p = await res.json();
           currentPersona = p;
@@ -253,6 +274,10 @@
     }
 
     async function sendMessage(explicitText) {
+      if (!isAuthed()) {
+        appendMessage('bot', 'برای استفاده از دستیار هوشمند ابتدا وارد سمت خود شوید.');
+        return;
+      }
       const text = (explicitText || input.value || '').trim();
       if (!text) return;
       input.value = '';

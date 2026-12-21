@@ -10,21 +10,25 @@
   function qfBuildIndex() {
     QF.items = [];
     D.MODULES.forEach(function (m) {
-      QF.items.push({ type: 'mod', k: m.k, t: m.t, s: window.CatalogDirectory.groupTitle(m.g), x: (m.t + ' ' + m.d + ' ' + m.k + ' ' + window.CatalogDirectory.groupTitle(m.g)) });
+      var gt = window.CatalogDirectory.groupTitle(m.g);
+      QF.items.push({ type: 'mod', k: m.k, t: m.t, s: gt, x: U.normSearch(m.t + ' ' + m.d + ' ' + m.k + ' ' + gt) });
     });
-    D.SOPS.forEach(function (s) { QF.items.push({ type: 'sop', k: s.c, t: s.t, s: s.c, x: (s.t + ' ' + s.c) }); });
+    D.SOPS.forEach(function (s) { QF.items.push({ type: 'sop', k: s.c, t: s.t, s: s.c, x: U.normSearch(s.t + ' ' + s.c) }); });
     var idx = window.CatalogMeasures.getIndex();
-    if (idx) idx.measures.forEach(function (m) { QF.items.push({ type: 'measure', k: m.c, t: m.s, s: m.c + ' · محور ' + m.ax, x: (m.c + ' ' + m.s) }); });
+    if (idx) idx.measures.forEach(function (m) {
+      QF.items.push({ type: 'measure', k: m.c, t: m.s, s: m.c + ' · محور ' + m.ax, x: U.normSearch(m.c + ' ' + m.s + ' ' + m.ax + ' ' + (m.std || '')) });
+    });
   }
 
   function qfSearch(q) {
-    if (!q || q.length < 2) return { mod: [], sop: [], measure: [] };
-    q = q.toLowerCase();
+    var nq = U.normSearch(q);
+    if (!nq || nq.length < 2) return { mod: [], sop: [], measure: [] };
+    var compactQ = nq.replace(/\s+/g, '');
     var out = { mod: [], sop: [], measure: [] };
     for (var i = 0; i < QF.items.length; i++) {
       var it = QF.items[i];
-      var hay = (it.x || (it.t + ' ' + it.s)).toLowerCase();
-      if (hay.indexOf(q) === -1) continue;
+      var hay = it.x || U.normSearch(it.t + ' ' + it.s);
+      if (hay.indexOf(nq) === -1 && hay.replace(/\s+/g, '').indexOf(compactQ) === -1) continue;
       var g = it.type === 'mod' ? out.mod : (it.type === 'sop' ? out.sop : out.measure);
       if (g.length < (it.type === 'measure' ? 8 : 6)) g.push(it);
     }
@@ -33,6 +37,14 @@
 
   function qfRender(q) {
     var box = $('#qfRes'); if (!box) return;
+    if (!q || q.length < 2) { qfClose(); return; }
+    if (!window.CatalogMeasures.getIndex() && typeof window.CatalogMeasures.loadIndex === 'function') {
+      window.CatalogMeasures.loadIndex().then(function () {
+        qfBuildIndex();
+        var inp = $('#qf');
+        if (inp && inp.value.trim().length >= 2) qfRender(inp.value.trim());
+      }).catch(function () {});
+    }
     var r = qfSearch(q);
     var flat = [];
     var html = '';

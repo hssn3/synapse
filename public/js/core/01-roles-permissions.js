@@ -271,17 +271,40 @@ function faDigitsPass(root){
 // دستی صدا زده شود و یازدهمی جا بماند.
 // روی body، نه فقط #content: نوارِ مسیر، منوی کناری، پنجره‌های شناور و برگه‌ی
 // چاپ همه بیرونِ #content رندر می‌شوند.
+let __numObserver = null;
+let __numRaf = 0;
+const __numPending = new Set();
+function flushNumPass(){
+  __numRaf = 0;
+  if(NUM_STYLE !== 'fa' || numPassBusy){ __numPending.clear(); return; }
+  const batch = Array.from(__numPending);
+  __numPending.clear();
+  for(const el of batch){
+    if(el && el.isConnected) faDigitsPass(el);
+  }
+}
 function startNumObserver(){
   const root=document.body;
   if(!root || !window.MutationObserver) return;
   faDigitsPass(root);
-  new MutationObserver(muts=>{
-    if(numPassBusy) return;
+  if(__numObserver) return;
+  __numObserver = new MutationObserver(muts=>{
+    if(numPassBusy || NUM_STYLE !== 'fa') return;
     for(const m of muts){
-      if(m.type==='childList'){ for(const nd of m.addedNodes) faDigitsPass(nd.nodeType===1?nd:nd.parentElement); }
-      else if(m.type==='characterData') faDigitsPass(m.target.parentElement);
+      if(m.type==='childList'){
+        for(const nd of m.addedNodes){
+          const target = nd.nodeType===1 ? nd : nd.parentElement;
+          if(target && target.isConnected) __numPending.add(target);
+        }
+      }
     }
-  }).observe(root, {childList:true, subtree:true, characterData:true});
+    if(__numPending.size && !__numRaf){
+      __numRaf = (typeof requestAnimationFrame === 'function')
+        ? requestAnimationFrame(flushNumPass)
+        : setTimeout(flushNumPass, 32);
+    }
+  });
+  __numObserver.observe(root, {childList:true, subtree:true});
 }
 
 // ===== سیستم بصری v4 (زمرد و طلا، شیشه‌ای) =====

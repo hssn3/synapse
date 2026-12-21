@@ -60,11 +60,11 @@
         </button>
         <button type="button" class="acc-tab-btn ${currentTab === 'indicators' ? 'active' : ''}" onclick="switchAccTab('indicators')">
           <span>📋 شناسنامه شاخص‌ها (Indicator Passport)</span>
-          <span class="tab-badge">فرمول و تارگت</span>
+          <span class="tab-badge">۷۵ شاخص</span>
         </button>
         <button type="button" class="acc-tab-btn ${currentTab === 'committees' ? 'active' : ''}" onclick="switchAccTab('committees')">
           <span>👥 کمیته‌های بیمارستانی و مصوبات</span>
-          <span class="tab-badge">۸ کمیته اصلی</span>
+          <span class="tab-badge">۲۴ کمیته مصوب</span>
         </button>
         <button type="button" class="acc-tab-btn ${currentTab === 'errors' ? 'active' : ''}" onclick="switchAccTab('errors')">
           <span>⚠️ خطاهای پزشکی و وقایع ۲۸گانه</span>
@@ -342,48 +342,76 @@
     }
   };
 
-  // ۳. رندر تب شناسنامه شاخص‌ها (Indicator Passport)
+  // ۳. رندر تب شناسنامه شاخص‌ها (متصل به شاخص‌های واقعی سامانه)
   window.renderAccIndicators = function() {
+    setTimeout(function() {
+      var box = document.getElementById('accLiveIndicatorsWrap');
+      if (!box || typeof API === 'undefined' || typeof API.indicatorSlides !== 'function') return;
+      var escFn = typeof esc === 'function' ? esc : function(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+      var faFn = typeof fa === 'function' ? fa : function(n) { return String(n); };
+      API.indicatorSlides().then(function(r) {
+        var slides = (r && r.slides) || [];
+        var kpis = slides.filter(function(s) { return s.section_id !== 'cover' && Number(s.slide_number) > 1; });
+        var cntEl = document.getElementById('accLiveIndCount');
+        if (cntEl) cntEl.textContent = faFn(kpis.length) + ' شاخص فعال (' + faFn(slides.length) + ' اسلاید)';
+        var el = document.getElementById('accLiveIndicatorsWrap');
+        if (!el || !kpis.length) return;
+        el.innerHTML = '<div class="indicators-grid">' + kpis.slice(0, 12).map(function(s) {
+          return '<div class="indicator-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+              '<div>' +
+                '<span style="font-size:11px;font-weight:800;background:rgba(212,175,90,0.18);color:var(--gd);padding:2px 8px;border-radius:6px;">اسلاید ' + faFn(s.slide_number || '') + '</span>' +
+                '<h4 style="font-size:14px;font-weight:800;color:var(--th);margin:6px 0 2px 0;">' + escFn(s.title || 'شاخص') + '</h4>' +
+                '<span style="font-size:12px;color:var(--td);">حوزه: ' + escFn(s.section_title || s.section_id || '—') + '</span>' +
+              '</div>' +
+              '<span style="font-size:11px;background:rgba(63,172,191,0.15);color:var(--ok);padding:4px 8px;border-radius:6px;font-weight:700;">' + escFn(s.unit || 'درصد') + '</span>' +
+            '</div>' +
+            '<div style="margin-top:10px;text-align:left;">' +
+              '<button type="button" class="btn btn-sm btn-o" onclick="if(typeof go===\'function\') go(\'indicator_slides\');">مشاهده در داشبورد شاخص‌ها ‹</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+      }).catch(function() {});
+    }, 0);
     return `
       <div class="panel g" style="margin-bottom:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="font-size:16px; font-weight:800; color:var(--gd); margin:0 0 4px 0;">سامانه شناسنامه شاخص‌های بیمارستانی (Indicator Passport)</h3>
-            <p style="font-size:12.5px; color:var(--tm); margin:0;">تعریف فرمول، صورت و مخرج کسر، تارگت، دوره‌های پایش و ثبت داده‌های ادواری طبق کتاب استانداردهای اعتباربخشی</p>
+            <h3 style="font-size:16px; font-weight:800; color:var(--gd); margin:0 0 4px 0;">سامانه شناسنامه شاخص‌های بیمارستانی (<span id="accLiveIndCount">۷۵ شاخص فعال</span>)</h3>
+            <p style="font-size:12.5px; color:var(--tm); margin:0;">تعریف فرمول، تارگت، دوره‌های پایش و ثبت داده‌های ادواری هماهنگ با پایگاه داده سامانه</p>
           </div>
-          <button type="button" class="btn btn-g btn-sm" onclick="openNewIndicatorModal()">+ تعریف شاخص جدید</button>
+          <button type="button" class="btn btn-g btn-sm" onclick="if(typeof go==='function') go('indicator_slides');">+ مشاهده و مدیریت همه شاخص‌ها</button>
         </div>
-        <div class="indicators-grid">
-          ${hospitalIndicatorsData.map(ind => `
-            <div class="indicator-card">
-              <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                  <span style="font-size:11px; font-weight:800; background:rgba(212,175,90,0.18); color:var(--gd); padding:2px 8px; border-radius:6px;">${ind.code}</span>
-                  <h4 style="font-size:14.5px; font-weight:800; color:var(--th); margin:6px 0 2px 0;">${ind.name}</h4>
-                  <span style="font-size:12px; color:var(--td);">نوع شاخص: ${ind.type}</span>
-                </div>
-                <span style="font-size:11px; background:rgba(63,172,191,0.15); color:var(--ok); padding:4px 8px; border-radius:6px; font-weight:700;">دوره: ${ind.period}</span>
-              </div>
-              <div class="indicator-formula-box">
-                <div style="font-weight:700; color:var(--tm); margin-bottom:6px;">فرمول محاسباتی شاخص:</div>
-                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
-                  <span style="font-weight:700; color:var(--gd);">نرخ = </span>
-                  <div class="fraction-box">
-                    <div class="fraction-top">${ind.num}</div>
-                    <div class="fraction-bottom">${ind.den}</div>
+        <div id="accLiveIndicatorsWrap">
+          <div class="indicators-grid">
+            ${hospitalIndicatorsData.map(ind => `
+              <div class="indicator-card">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <span style="font-size:11px; font-weight:800; background:rgba(212,175,90,0.18); color:var(--gd); padding:2px 8px; border-radius:6px;">${ind.code}</span>
+                    <h4 style="font-size:14.5px; font-weight:800; color:var(--th); margin:6px 0 2px 0;">${ind.name}</h4>
+                    <span style="font-size:12px; color:var(--td);">نوع شاخص: ${ind.type}</span>
                   </div>
-                  <span style="font-weight:700; color:var(--gd);"> × ${ind.factor}</span>
+                  <span style="font-size:11px; background:rgba(63,172,191,0.15); color:var(--ok); padding:4px 8px; border-radius:6px; font-weight:700;">دوره: ${ind.period}</span>
+                </div>
+                <div class="indicator-formula-box">
+                  <div style="font-weight:700; color:var(--tm); margin-bottom:6px;">فرمول محاسباتی شاخص:</div>
+                  <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+                    <span style="font-weight:700; color:var(--gd);">نرخ = </span>
+                    <div class="fraction-box">
+                      <div class="fraction-top">${ind.num}</div>
+                      <div class="fraction-bottom">${ind.den}</div>
+                    </div>
+                    <span style="font-weight:700; color:var(--gd);"> × ${ind.factor}</span>
+                  </div>
+                </div>
+                <div style="font-size:12.5px; color:var(--tm); display:flex; justify-content:space-between; margin-top:4px;">
+                  <span>تارگت حد انتظار: <b style="color:var(--th);">${ind.target}</b></span>
+                  <span>مسئول پایش: <b style="color:var(--th);">${ind.owner}</b></span>
                 </div>
               </div>
-              <div style="font-size:12.5px; color:var(--tm); display:flex; justify-content:space-between; margin-top:4px;">
-                <span>تارگت حد انتظار: <b style="color:var(--th);">${ind.target}</b></span>
-                <span>مسئول پایش: <b style="color:var(--th);">${ind.owner}</b></span>
-              </div>
-              <div style="margin-top:10px; text-align:left;">
-                <button type="button" class="btn btn-sm btn-doc-gen sop" onclick="printIndicatorSheet('${ind.code}')">🖨️ چاپ شناسنامه استاندارد</button>
-              </div>
-            </div>
-          `).join('')}
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
@@ -413,43 +441,45 @@
     w.print();
   };
 
-  // ۴. رندر تب کمیته‌های بیمارستانی
+  // ۴. رندر تب کمیته‌های بیمارستانی (متصل به کمیته‌های واقعی دیتابیس)
   window.renderAccCommittees = function() {
+    setTimeout(function() {
+      var box = document.getElementById('accLiveCommitteesWrap');
+      if (!box || typeof API === 'undefined' || typeof API.committees !== 'function') return;
+      var escFn = typeof esc === 'function' ? esc : function(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+      var faFn = typeof fa === 'function' ? fa : function(n) { return String(n); };
+      API.committees().then(function(r) {
+        var list = (r && (r.committees || r.items)) || (Array.isArray(r) ? r : []);
+        var cntEl = document.getElementById('accLiveCommCount');
+        if (cntEl && list.length) cntEl.textContent = faFn(list.length) + ' کمیته مصوب';
+        var el = document.getElementById('accLiveCommitteesWrap');
+        if (!el || !list.length) return;
+        el.innerHTML = '<div class="committees-grid">' + list.map(function(c) {
+          return '<div class="committee-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<h4 style="font-size:14px;font-weight:800;color:var(--th);margin:0;">' + escFn(c.name || 'کمیته') + '</h4>' +
+              '<span style="font-size:11.5px;background:rgba(80,160,240,0.18);color:#70b8ff;padding:3px 8px;border-radius:6px;font-weight:700;">' + escFn(c.meeting_frequency || 'ماهانه') + '</span>' +
+            '</div>' +
+            '<div style="font-size:12px;color:var(--tm);line-height:1.8;margin-top:4px">' +
+              escFn(String(c.purpose || c.description || 'پایش مصوبات و صورت‌جلسات ادواری کمیته').slice(0, 110)) +
+            '</div>' +
+            '<div style="display:flex;justify-content:flex-end;margin-top:8px;">' +
+              '<button type="button" class="btn btn-sm btn-o" onclick="if(typeof go===\'function\') go(\'committees\');">مشاهده صورت‌جلسات ‹</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+      }).catch(function() {});
+    }, 0);
     return `
       <div class="panel g" style="margin-bottom:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
           <div>
-            <h3 style="font-size:16px; font-weight:800; color:var(--gd); margin:0 0 4px 0;">کمیته‌های بیمارستانی و مدیریت مصوبات ادواری</h3>
+            <h3 style="font-size:16px; font-weight:800; color:var(--gd); margin:0 0 4px 0;">کمیته‌های بیمارستانی و مدیریت مصوبات ادواری (<span id="accLiveCommCount">۲۴ کمیته مصوب</span>)</h3>
             <p style="font-size:12.5px; color:var(--tm); margin:0;">داشبورد پایش کمیته‌های الزامی وزارت بهداشت، تقویم جلسات، پیگیری مصوبات و راستی‌آزمایی اقدامات</p>
           </div>
-          <button type="button" class="btn btn-g btn-sm" onclick="openNewMeetingModal()">+ ثبت صورتجلسه جدید</button>
+          <button type="button" class="btn btn-g btn-sm" onclick="openNewMeetingModal()">+ مدیریت کمیته‌ها و صورت‌جلسات</button>
         </div>
-        <div class="committees-grid">
-          ${hospitalCommitteesData.map(c => `
-            <div class="committee-card">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <h4 style="font-size:14.5px; font-weight:800; color:var(--th); margin:0;">${c.name}</h4>
-                <span style="font-size:11.5px; background:rgba(80,160,240,0.18); color:#70b8ff; padding:3px 8px; border-radius:6px; font-weight:700;">${c.meetings} جلسه</span>
-              </div>
-              <div style="font-size:12.5px; color:var(--tm); line-height:1.8;">
-                رئیس: <b style="color:var(--th);">${c.chair}</b> | دبیر: <b style="color:var(--th);">${c.secretary}</b>
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-                  <span style="color:var(--td);">درصد تحقق مصوبات:</span>
-                  <span class="committee-gauge-val">${c.percent}٪</span>
-                </div>
-                <div style="height:6px; background:rgba(255,255,255,0.08); border-radius:4px; overflow:hidden;">
-                  <div style="width:${c.percent}%; height:100%; background:${c.percent >= 85 ? 'var(--ok)' : 'var(--gd)'}; border-radius:4px;"></div>
-                </div>
-              </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-                <span style="font-size:11px; color:var(--td);">آخرین جلسه: ${c.lastDate}</span>
-                <button type="button" class="btn btn-sm btn-doc-gen policy" onclick="viewCommitteeMinutes('${c.id}', '${jsArg(c.name)}')">مشاهده صورتجلسه</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
+        <div id="accLiveCommitteesWrap"><div class="empty">در حال بارگذاری کمیته‌های واقعی…</div></div>
       </div>
     `;
   };
@@ -468,43 +498,76 @@
     }
   };
 
-  // ۵. رندر تب خطاهای پزشکی و ۲۸ Never Event
+  // ۵. رندر تب خطاهای پزشکی و ۲۸ Never Event (متصل به ماژول واقعی گزارش خطا با ذخیره و کد رهگیری)
   window.renderAccErrors = function() {
+    setTimeout(function() {
+      var box = document.getElementById('accLiveErrorsWrap');
+      if (!box || typeof API === 'undefined' || typeof API.medicalErrors !== 'function') return;
+      var perms = (window.S && window.S.user && window.S.user.permissions) || [];
+      if (!perms.includes('manage_medical_error_reports')) {
+        box.innerHTML = '<div style="padding:14px;border-radius:10px;background:rgba(212,175,90,0.08);border:1px solid rgba(212,175,90,0.25);font-size:13px;color:var(--th);line-height:1.9">برای ثبت محرمانه خطا یا واقعه ناخواسته و دریافت <b>کد رهگیری رسمی</b>، روی دکمه «+ ثبت گزارش خطای پزشکی» بزنید. مشاهده فهرست گزارش‌های ثبت‌شده صرفاً برای سمت‌های دارای مجوز مدیریت خطا فعال است.</div>';
+        return;
+      }
+      API.medicalErrors().then(function(r) {
+        var list = (r && r.reports) || [];
+        var el = document.getElementById('accLiveErrorsWrap');
+        if (!el) return;
+        if (!list.length) {
+          el.innerHTML = '<div class="empty">هنوز گزارش خطایی در این دوره ثبت نشده است.</div>';
+          return;
+        }
+        el.innerHTML = '<div class="errors-list-grid">' + list.slice(0, 12).map(function(e) {
+          var sev = String(e.severity || 'ثبت‌نشده');
+          var hi = sev.indexOf('شدید') !== -1 || sev.indexOf('بحرانی') !== -1;
+          var escFn = typeof esc === 'function' ? esc : function(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+          return '<div class="error-item-card">' +
+            '<div style="flex:1;">' +
+              '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">' +
+                '<span style="font-weight:800;font-size:14px;color:var(--th);">' + escFn(String(e.description || '').slice(0, 120)) + '</span>' +
+                '<span style="font-size:11.5px;color:var(--gdl);font-weight:700">(' + escFn(e.tracking_code || 'بدون کد') + ')</span>' +
+              '</div>' +
+              '<div style="font-size:12.5px;color:var(--tm);line-height:1.8;">' +
+                'بخش وقوع: <b style="color:var(--th);">' + escFn(e.error_ward || 'ثبت‌نشده') + '</b> | دسته: <b>' + escFn(e.error_category || '—') + '</b> | RCA: <b>' + (e.needs_rca ? 'نیاز دارد' : 'خیر') + '</b>' +
+              '</div>' +
+            '</div>' +
+            '<div style="text-align:left;">' +
+              '<span class="error-severity-badge ' + (hi ? 'severity-high' : 'severity-medium') + '">' + escFn(sev) + '</span>' +
+              '<div style="font-size:11.5px;color:var(--ok);font-weight:700;margin-top:6px;">' + escFn(e.evaluation_status || 'در انتظار بررسی') + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+      }).catch(function() {
+        var el = document.getElementById('accLiveErrorsWrap');
+        if (el) el.innerHTML = '<div class="empty">برای مشاهده یا ثبت گزارش، وارد ماژول گزارش خطا شوید.</div>';
+      });
+    }, 0);
     return `
       <div class="panel g" style="margin-bottom:20px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
           <div>
             <h3 style="font-size:16px; font-weight:800; color:var(--gd); margin:0 0 4px 0;">ثبت خطاهای پزشکی، وقایع ناخواسته درمانی و ۲۸ Never Events</h3>
-            <p style="font-size:12.5px; color:var(--tm); margin:0;">سامانه گزارش‌دهی ناشناس، تحلیل ریشه‌ای (RCA)، اقدام اصلاحی فوری و ارتقای ایمنی بیمار</p>
+            <p style="font-size:12.5px; color:var(--tm); margin:0;">سامانه رسمی ثبت محرمانه با ذخیره در پایگاه داده، صدور کد رهگیری یکتا و تحلیل ریشه‌ای (RCA)</p>
           </div>
-          <button type="button" class="btn btn-g btn-sm" onclick="openNewErrorModal()">+ گزارش خطای پزشکی</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-o btn-sm" onclick="if(typeof go==='function') go('errors');">مشاهده کارتابل خطاها</button>
+            <button type="button" class="btn btn-g btn-sm" onclick="openNewErrorModal()">+ ثبت گزارش خطای پزشکی</button>
+          </div>
         </div>
-        <div class="errors-list-grid">
-          ${hospitalErrorsData.map(e => `
-            <div class="error-item-card">
-              <div style="flex:1;">
-                <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                  <span style="font-weight:800; font-size:14.5px; color:var(--th);">${e.title}</span>
-                  <span style="font-size:11px; color:var(--td);">(${e.id})</span>
-                </div>
-                <div style="font-size:12.5px; color:var(--tm); line-height:1.8;">
-                  محل وقوع: <b style="color:var(--th);">${e.ward}</b> | تاریخ: <b>${e.date}</b> | تحلیل ریشه‌ای: <b>${e.rca}</b>
-                </div>
-              </div>
-              <div style="text-align:left;">
-                <span class="error-severity-badge ${e.severity.includes('E') || e.severity.includes('I') ? 'severity-high' : 'severity-medium'}">${e.severity}</span>
-                <div style="font-size:11.5px; color:var(--ok); font-weight:700; margin-top:6px;">✓ ${e.status}</div>
-              </div>
-            </div>
-          `).join('')}
-        </div>
+        <div id="accLiveErrorsWrap"><div class="empty">در حال بارگذاری گزارش‌های واقعی…</div></div>
       </div>
     `;
   };
 
   window.openNewErrorModal = function() {
-    if (typeof window.go === 'function') {
-      window.go('clinical-safety');
+    if (typeof window.newErrorReport === 'function' && typeof window.go === 'function') {
+      if (typeof window.MER === 'object' && window.MER) {
+        window.MER.view = 'form';
+        window.MER.needsRca = false;
+        window.MER.lastCode = null;
+      }
+      window.go('errors');
+    } else if (typeof window.go === 'function') {
+      window.go('errors');
     }
   };
 

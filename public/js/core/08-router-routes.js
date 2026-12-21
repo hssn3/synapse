@@ -508,6 +508,7 @@ function go(p, opts = {}){
   }
   if(!isValidAppPage(p)) p = defaultLanding();
   if(!$('content')) return;
+  if(typeof GAnim !== 'undefined' && typeof GAnim.killAllIn === 'function') GAnim.killAllIn($('content'));
   if(typeof API !== 'undefined' && typeof API.resetRouteAbort === 'function') API.resetRouteAbort();
   closeAllModalsAndDrawers();
   S.page=p;

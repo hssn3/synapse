@@ -34,7 +34,7 @@ function renderEntry(){
           <button class="btn btn-o" onclick="goFeaturesPublic()">مشاهده ماژول‌ها</button>
         </div>
         <div class="quick-demo-wrap">
-          <div class="quick-demo-title">⚡ ورود سریع به نسخه نمایشی (ویژه جلسه معرفی — بدون نیاز به رمز)</div>
+          <div class="quick-demo-title">🔐 ورود به پنل سمت‌های کلیدی (نیازمند رمز عبور اختصاصی)</div>
           <div class="quick-demo-grid">
             <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('hospital_president', this)">
               <b>🏛️ ریاست بیمارستان</b>

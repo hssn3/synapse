@@ -211,26 +211,43 @@ const TEHRAN_OFFSET_MS = 3.5*3600000;
 // هر «حالا» با همین اختلاف تصحیح می‌شود (بدون رفت‌وبرگشت شبکه در هر فراخوانی).
 let SRV_SKEW_MS = 0;      // serverNow - clientNow ؛ صفر یعنی هنوز/هرگز همگام نشده
 let SRV_SYNCED = false;
+let _srvSyncPromise = null;
 async function syncServerTime(){
-  try{
-    const t0=Date.now();
-    const r=await fetch('/api/server-time',{cache:'no-store'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const d=await r.json();
-    const t1=Date.now();
-    const srv=Date.parse(d.utc);
-    if(!isFinite(srv)) throw new Error('پاسخ نامعتبر');
-    // نیمی از زمانِ رفت‌وبرگشت را جبران می‌کنیم تا تأخیر شبکه به‌حساب انحراف گذاشته نشود
-    SRV_SKEW_MS = srv - (t0 + (t1-t0)/2);
-    SRV_SYNCED = true;
-    if(Math.abs(SRV_SKEW_MS)>120000)
-      console.warn('[زمان] ساعت این دستگاه '+Math.round(SRV_SKEW_MS/60000)+' دقیقه با سرور اختلاف دارد؛ تصحیح شد.');
-    return true;
-  }catch(e){
-    // شکست همگام‌سازی نباید برنامه را بشکند — به ساعت خام دستگاه برمی‌گردیم
-    console.warn('[زمان] همگام‌سازی با ساعت سرور ناموفق بود؛ فعلاً از ساعت همین دستگاه استفاده می‌شود:', e.message);
-    return false;
-  }
+  if(_srvSyncPromise) return _srvSyncPromise;
+  _srvSyncPromise = (async ()=>{
+    let ctrl = null, timer = null;
+    try{
+      if(typeof AbortController !== 'undefined'){
+        ctrl = new AbortController();
+        timer = setTimeout(()=>ctrl.abort(), 3000);
+      }
+      const t0=Date.now();
+      const r=await fetch('/api/server-time',{
+        cache:'no-store',
+        credentials:'same-origin',
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      const d=await r.json();
+      const t1=Date.now();
+      const srv=Date.parse(d.utc);
+      if(!isFinite(srv)) throw new Error('پاسخ نامعتبر');
+      // نیمی از زمانِ رفت‌وبرگشت را جبران می‌کنیم تا تأخیر شبکه به‌حساب انحراف گذاشته نشود
+      SRV_SKEW_MS = srv - (t0 + (t1-t0)/2);
+      SRV_SYNCED = true;
+      if(Math.abs(SRV_SKEW_MS)>120000)
+        console.warn('[زمان] ساعت این دستگاه '+Math.round(SRV_SKEW_MS/60000)+' دقیقه با سرور اختلاف دارد؛ تصحیح شد.');
+      return true;
+    }catch(e){
+      // شکست همگام‌سازی نباید برنامه را بشکند — به ساعت خام دستگاه برمی‌گردیم
+      console.warn('[زمان] همگام‌سازی با ساعت سرور ناموفق بود؛ فعلاً از ساعت همین دستگاه استفاده می‌شود:', e.message);
+      return false;
+    }finally{
+      if(timer) clearTimeout(timer);
+      _srvSyncPromise = null;
+    }
+  })();
+  return _srvSyncPromise;
 }
 // هر ۴۵ دقیقه یک‌بار تازه‌سازی — نه پایش دائم، فقط جلوگیری از دررفتنِ تدریجی ساعت
 function startServerTimeSync(){

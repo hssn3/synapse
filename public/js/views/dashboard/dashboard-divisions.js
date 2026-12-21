@@ -107,10 +107,10 @@ function renderDash(){
         <span class="kpi-title">سنجه‌های تکمیل‌شده</span>
         <span class="kpi-icon">✓</span>
       </div>
-      <div class="kpi-value">${fa(st.f)} <span style="font-size:1.1rem;font-weight:600;color:var(--tm);margin-right:2px">/ ${fa(st.all||395)}</span></div>
+      <div class="kpi-value">${fa(st.f)} <span style="font-size:1.1rem;font-weight:600;color:var(--tm);margin-right:2px">/ ${fa(st.total||st.all||395)}</span></div>
       <div class="kpi-footer">
         <span class="trend-badge trend-up">↑ ${fa(st.pct)}٪ انطباق</span>
-        <span>از کل ۳۹۵ سنجه</span>
+        <span>${st.na ? `${fa(st.total)} قابل ارزیابی از ${fa(st.all)} سنجه` : `از کل ${fa(st.all||395)} سنجه`}</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-ok" style="width:${st.pct}%"></div></div>
     </div>
@@ -123,7 +123,7 @@ function renderDash(){
       <div class="kpi-value">${fa(sfPct)}٪</div>
       <div class="kpi-footer">
         <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT||121)}</span>
-        <span>سنجه‌های الزامی</span>
+        <span>${(st.sfT && st.sfT < 121) ? `قابل ارزیابی (از ۱۲۱ سنجه ایمنی)` : 'سنجه‌های الزامی ایمنی'}</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
     </div>

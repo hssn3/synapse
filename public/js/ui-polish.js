@@ -101,19 +101,21 @@
 
   /* ---------- اجرای همه: اسکن خوشه‌ای با debounce ---------- */
   function run() {
+    if (document.hidden) return;
     var boxes, i;
-    try { polishLabels(document); } catch (e) { /* noop */ }
     try { boxes = document.querySelectorAll('.pbody, .modal-box'); } catch (e) { boxes = []; }
+    if (!boxes.length) return;
     for (i = 0; i < boxes.length; i++) {
+      try { polishLabels(boxes[i]); } catch (e) { /* noop */ }
       try { injectGuide(boxes[i]); } catch (e) { /* noop */ }
       try { markButtons(boxes[i]); } catch (e) { /* noop */ }
     }
   }
   var pending = false;
   function schedule() {
-    if (pending) return;
+    if (pending || document.hidden) return;
     pending = true;
-    setTimeout(function () { pending = false; run(); }, 200);
+    setTimeout(function () { pending = false; run(); }, 400);
   }
 
   function boot() {

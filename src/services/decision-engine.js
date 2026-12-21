@@ -109,7 +109,7 @@ const ROLE_ACCREDITATION_MAP = {
     ],
     monthlyDuties: [
       { key: 'qc_monthly_committee', title: 'برگزاری کمیته پایش و سنجش کیفیت و ثبت صورت‌جلسه', desc: 'تنظیم دستورکار، ارائه گزارش شاخص‌ها و پیگیری مصوبات (الف-1-4).', page: 'committees', measureCode: 'الف-1-4-2', priority: 'critical' },
-      { key: 'qc_monthly_kpi_entry', title: 'به‌روزرسانی کارت امتیازی متوازن (BSC) و شاخص‌ها', desc: 'تحلیل روند ۶۷ شاخص کلیدی و ثبت مداخلات بهبود (الف-1-3).', page: 'bsc', measureCode: 'الف-1-3-1', priority: 'high' },
+      { key: 'qc_monthly_kpi_entry', title: 'به‌روزرسانی کارت امتیازی متوازن (BSC) و شاخص‌ها', desc: 'تحلیل روند ۷۵ شاخص کلیدی و ثبت مداخلات بهبود (الف-1-3).', page: 'bsc', measureCode: 'الف-1-3-1', priority: 'high' },
     ],
     yearlyDuties: [
       { key: 'qc_yearly_program', title: 'تدوین و ارزشیابی اثربخشی برنامه جامع ارتقای کیفیت', desc: 'سنجش تحقق اهداف عملیاتی و طراحی پروژه‌های بهبود سال آتی (الف-1-1).', page: 'programs', measureCode: 'الف-1-1-1', priority: 'critical' },
