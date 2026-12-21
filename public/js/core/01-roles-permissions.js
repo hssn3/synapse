@@ -302,10 +302,11 @@ function applyTheme(mode,save){
   if(btn){
     btn.style.display='';
     btn.setAttribute('aria-pressed', String(m==='dark'));
-    btn.setAttribute('aria-label', m==='light' ? '   ' : '    ');
+    btn.setAttribute('aria-label', m==='light' ? 'تغییر به حالت تیره' : 'تغییر به حالت روشن');
+    btn.textContent = m==='light' ? '🌙' : '☀';
   }
   const fab=document.getElementById('synThemeFab');
-  if(fab) fab.innerHTML = m==='light' ? '  ' : '   ';
+  if(fab) fab.textContent = m==='light' ? '🌙 حالت تیره' : '☀️ تم روشن کلینیکی';
 }
 function applyAnim(on,save){
   document.documentElement.setAttribute('data-anim', on?'on':'off');
