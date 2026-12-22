@@ -291,8 +291,11 @@
     }
     static validateValue(def, val, isRequired) {
       const title = (def && def.title) || 'این فیلد';
-      if (val === undefined || val === null || val === '') {
+      if (val === undefined || val === null || (typeof val === 'string' && val.trim() === '')) {
         return isRequired ? `لطفاً فیلد الزامی «${title}» را تکمیل فرمایید.` : null;
+      }
+      if (typeof val === 'number' && !Number.isFinite(val)) {
+        return `«${title}» باید عدد باشد.`;
       }
       if ((def.type === 'number' || def.type === 'integer') && typeof val !== 'number') {
         return `«${title}» باید عدد باشد.`;
