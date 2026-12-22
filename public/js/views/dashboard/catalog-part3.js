@@ -392,7 +392,7 @@ const ROLE_ICONS={
   occupational_health_officer:'shield', environmental_health_officer:'flag',
   anonymous_reporter:'message'
 };
-function roleIcon(code){ return ic(ROLE_ICONS[code]||'user'); }
+function roleIcon(code){ const c=(typeof canonicalRoleCode==='function'?canonicalRoleCode(code):code); return ic(ROLE_ICONS[c]||'user'); }
 
 let HOSP_ROLES=[]; let REQUIRE_PW=false; let CUR_HID=null;
 async function loadHospitalRoles(hid){

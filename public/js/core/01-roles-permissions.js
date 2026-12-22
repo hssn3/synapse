@@ -34,6 +34,19 @@ const ROLE_ALIAS_TO_CANONICAL = {
 };
 function canonicalRoleCode(code){ return ROLE_ALIAS_TO_CANONICAL[code] || code; }
 
+// برچسب فارسی سمت برای همه کدها: چند نقش اصلی در ROLE_FA نبودند و کدهای
+// مستعار هم برچسب نداشتند، پس مسئول سنجه با کد مستعار (مثل safety_officer)
+// در نماهای شواهد/جست‌وجو/گزارش «—» می‌شد و در گروه‌بندی گزارش با بقیه
+// بی‌برچسب‌ها یکی می‌شد. اول نقش‌های اصلی جاافتاده، بعد مستعار از اصلی.
+Object.assign(ROLE_FA, {
+  pharmacist:'داروساز', lab_manager:'مسئول آزمایشگاه',
+  imaging_manager:'مسئول تصویربرداری', blood_bank:'مسئول بانک خون',
+  disaster_officer:'مسئول بحران و بلایا',
+});
+for (const [alias, canonical] of Object.entries(ROLE_ALIAS_TO_CANONICAL)) {
+  if (!ROLE_FA[alias] && ROLE_FA[canonical]) ROLE_FA[alias] = ROLE_FA[canonical];
+}
+
 // برچسب فارسی هر مجوز + ماژولی که به آن تعلق دارد — برای فرم ساخت/ویرایش نقش سفارشی.
 // کلیدها باید دقیقاً با رشته‌های permissions در جدول roles یکی باشند.
 const PERM_GROUPS = [
