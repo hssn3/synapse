@@ -154,18 +154,26 @@
       inputEl.addEventListener('change', sync);
 
       wrap.appendChild(inputEl);
+      const describedBy = [];
       const help = (this.uiSchema[name] || {})['ui:help'] || def.description;
       if (help) {
         const helpEl = document.createElement('div');
         helpEl.className = 'ef-help';
+        helpEl.id = `${this.uid}-help-${name}`;
         helpEl.textContent = help;
         wrap.appendChild(helpEl);
+        describedBy.push(helpEl.id);
       }
       const errEl = document.createElement('div');
       errEl.className = 'ef-error';
+      errEl.id = `${this.uid}-error-${name}`;
       errEl.setAttribute('role', 'alert');
       errEl.style.display = 'none';
       wrap.appendChild(errEl);
+      describedBy.push(errEl.id);
+      // راهنما و پیام خطا باید به خود فیلد وصل باشند تا خواننده صفحه آن‌ها را
+      // همراه فیلد بخواند؛ بدون این اتصال خطا برای کاربر کم‌بینا گم می‌شود.
+      inputEl.setAttribute('aria-describedby', describedBy.join(' '));
       this.inputs[name] = inputEl;
       return wrap;
     }
