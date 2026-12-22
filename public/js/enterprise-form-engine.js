@@ -291,11 +291,21 @@
     }
     static validateValue(def, val, isRequired) {
       const title = (def && def.title) || 'این فیلد';
+      if (def === false) return `«${title}» مجاز نیست.`;
       if (val === undefined || val === null || (typeof val === 'string' && val.trim() === '')) {
         return isRequired ? `لطفاً فیلد الزامی «${title}» را تکمیل فرمایید.` : null;
       }
       if (typeof val === 'number' && !Number.isFinite(val)) {
         return `«${title}» باید عدد باشد.`;
+      }
+      if (Array.isArray(def.type)) {
+        const matchesType = t => t === 'null' ? val === null
+          : t === 'array' ? Array.isArray(val)
+          : t === 'object' ? (typeof val === 'object' && val !== null && !Array.isArray(val))
+          : t === 'integer' ? Number.isInteger(val)
+          : t === 'number' ? typeof val === 'number'
+          : typeof val === t;
+        if (!def.type.some(matchesType)) return `«${title}» قالب درستی ندارد.`;
       }
       if ((def.type === 'number' || def.type === 'integer') && typeof val !== 'number') {
         return `«${title}» باید عدد باشد.`;
@@ -320,6 +330,7 @@
         if (def.minItems !== undefined && val.length < def.minItems) return `«${title}» دست‌کم ${def.minItems} مورد داشته باشد.`;
         if (def.maxItems !== undefined && val.length > def.maxItems) return `«${title}» حداکثر ${def.maxItems} مورد داشته باشد.`;
         if (def.uniqueItems && new Set(val.map(v => JSON.stringify(v))).size !== val.length) return `«${title}» نباید مورد تکراری داشته باشد.`;
+        if (def.items === false && val.length) return `«${title}» نباید موردی داشته باشد.`;
         if (def.items && typeof def.items === 'object' && !Array.isArray(def.items)) {
           for (const item of val) {
             const err = EnterpriseFormEngine.validateValue({ title, ...def.items }, item, true);
@@ -337,8 +348,34 @@
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
         if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
       }
-      if (def.type === 'object' && typeof val === 'object' && !Array.isArray(val)) {
+      if ((def.type === 'object' || def.properties || def.patternProperties) && typeof val === 'object' && val !== null && !Array.isArray(val)) {
         const props = (def.properties && typeof def.properties === 'object') ? def.properties : {};
+        const keyCount = Object.keys(val).length;
+        if (def.minProperties !== undefined && keyCount < def.minProperties) return `«${title}» دست‌کم ${def.minProperties} فیلد داشته باشد.`;
+        if (def.maxProperties !== undefined && keyCount > def.maxProperties) return `«${title}» حداکثر ${def.maxProperties} فیلد داشته باشد.`;
+        for (const [key, deps] of Object.entries(def.dependentRequired || {})) {
+          if (!(key in val)) continue;
+          for (const dep of (Array.isArray(deps) ? deps : [])) {
+            if (val[dep] === undefined || val[dep] === null || (typeof val[dep] === 'string' && val[dep].trim() === '')) {
+              return `با وجود «${key}»، فیلد «${dep}» هم الزامی است.`;
+            }
+          }
+        }
+        const patternProps = Object.entries(def.patternProperties || {}).map(([pat, sub]) => {
+          let re; try { re = new RegExp(pat); } catch { re = null; }
+          return [re, sub];
+        }).filter(([re]) => re);
+        for (const [key, subVal] of Object.entries(val)) {
+          if (props[key] === false) return `«${title}» فیلد «${key}» را نمی‌پذیرد.`;
+          for (const [re, sub] of patternProps) {
+            if (!re.test(key)) continue;
+            if (sub === false) return `«${title}» فیلد «${key}» را نمی‌پذیرد.`;
+            if (sub && typeof sub === 'object') {
+              const err = EnterpriseFormEngine.validateValue({ title: key, ...sub }, subVal, false);
+              if (err) return err;
+            }
+          }
+        }
         for (const req of (Array.isArray(def.required) ? def.required : [])) {
           const sub = props[req] || {};
           const err = EnterpriseFormEngine.validateValue({ title: sub.title || req, ...sub }, val[req], true);
@@ -351,6 +388,7 @@
         }
         for (const key of Object.keys(val)) {
           if (key in props) continue;
+          if (patternProps.some(([re]) => re.test(key))) continue;
           if (def.additionalProperties === false) return `«${title}» فیلد اضافی «${key}» دارد.`;
           if (def.additionalProperties && typeof def.additionalProperties === 'object') {
             const err = EnterpriseFormEngine.validateValue({ title: key, ...def.additionalProperties }, val[key], false);
@@ -360,6 +398,22 @@
       }
       if ('const' in def && JSON.stringify(val) !== JSON.stringify(def.const)) return `«${title}» باید مقدار ثابت مجاز باشد.`;
       if (def.enum && !def.enum.some(e => JSON.stringify(e) === JSON.stringify(val))) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
+      const subErr = sub => sub === true ? null
+        : sub === false ? `«${title}» مجاز نیست.`
+        : (sub && typeof sub === 'object')
+          ? EnterpriseFormEngine.validateValue({ title, ...sub }, val, false)
+          : null;
+      if (Array.isArray(def.allOf)) {
+        for (const sub of def.allOf) { const err = subErr(sub); if (err) return err; }
+      }
+      if (Array.isArray(def.anyOf) && def.anyOf.length && !def.anyOf.some(sub => !subErr(sub))) {
+        return `«${title}» با هیچ‌یک از قالب‌های مجاز نمی‌خواند.`;
+      }
+      if (Array.isArray(def.oneOf) && def.oneOf.length
+          && def.oneOf.filter(sub => !subErr(sub)).length !== 1) {
+        return `«${title}» باید دقیقاً با یکی از قالب‌های مجاز بخواند.`;
+      }
+      if (def.not !== undefined && !subErr(def.not)) return `«${title}» قالب مجاز ندارد.`;
       return null;
     }
 
