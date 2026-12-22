@@ -337,6 +337,26 @@
             if (err) return err;
           }
         }
+        if (Array.isArray(def.prefixItems)) {
+          for (let i = 0; i < Math.min(def.prefixItems.length, val.length); i += 1) {
+            const sub = def.prefixItems[i];
+            if (sub === false) return `«${title}» در جایگاه ${i + 1} موردی نمی‌پذیرد.`;
+            if (sub && typeof sub === 'object') {
+              const err = EnterpriseFormEngine.validateValue({ title, ...sub }, val[i], true);
+              if (err) return err;
+            }
+          }
+        }
+        if (def.contains !== undefined) {
+          const matchCount = val.filter(item => def.contains === true
+            || (def.contains && typeof def.contains === 'object'
+              && !EnterpriseFormEngine.validateValue({ title, ...def.contains }, item, false))).length;
+          const minContains = def.minContains !== undefined ? def.minContains : 1;
+          if (matchCount < minContains) return `«${title}» دست‌کم ${minContains} مورد مطابق قالب مجاز داشته باشد.`;
+          if (def.maxContains !== undefined && matchCount > def.maxContains) {
+            return `«${title}» حداکثر ${def.maxContains} مورد مطابق قالب مجاز داشته باشد.`;
+          }
+        }
       }
       if (typeof val === 'string') {
         if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
@@ -348,7 +368,11 @@
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
         if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
       }
-      if ((def.type === 'object' || def.properties || def.patternProperties) && typeof val === 'object' && val !== null && !Array.isArray(val)) {
+      if ((def.type === 'object' || def.properties || def.patternProperties || def.required
+          || def.dependentRequired || def.dependentSchemas || def.propertyNames
+          || def.minProperties !== undefined || def.maxProperties !== undefined
+          || def.additionalProperties !== undefined)
+          && typeof val === 'object' && val !== null && !Array.isArray(val)) {
         const props = (def.properties && typeof def.properties === 'object') ? def.properties : {};
         const keyCount = Object.keys(val).length;
         if (def.minProperties !== undefined && keyCount < def.minProperties) return `«${title}» دست‌کم ${def.minProperties} فیلد داشته باشد.`;
@@ -395,6 +419,23 @@
             if (err) return err;
           }
         }
+        if (def.propertyNames !== undefined) {
+          for (const key of Object.keys(val)) {
+            if (def.propertyNames === false) return `«${title}» فیلد «${key}» را نمی‌پذیرد.`;
+            if (def.propertyNames && typeof def.propertyNames === 'object'
+                && EnterpriseFormEngine.validateValue({ title: key, ...def.propertyNames }, key, true)) {
+              return `نام فیلد «${key}» در «${title}» مجاز نیست.`;
+            }
+          }
+        }
+        for (const [key, sub] of Object.entries(def.dependentSchemas || {})) {
+          if (!(key in val)) continue;
+          if (sub === false) return `«${title}» با وجود «${key}» مجاز نیست.`;
+          if (sub && typeof sub === 'object') {
+            const err = EnterpriseFormEngine.validateValue({ title, ...sub }, val, false);
+            if (err) return err;
+          }
+        }
       }
       if ('const' in def && JSON.stringify(val) !== JSON.stringify(def.const)) return `«${title}» باید مقدار ثابت مجاز باشد.`;
       if (def.enum && !def.enum.some(e => JSON.stringify(e) === JSON.stringify(val))) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
@@ -414,6 +455,11 @@
         return `«${title}» باید دقیقاً با یکی از قالب‌های مجاز بخواند.`;
       }
       if (def.not !== undefined && !subErr(def.not)) return `«${title}» قالب مجاز ندارد.`;
+      if (def.if !== undefined) {
+        const conditionMet = !subErr(def.if);
+        if (conditionMet && def.then !== undefined) { const err = subErr(def.then); if (err) return err; }
+        if (!conditionMet && def.else !== undefined) { const err = subErr(def.else); if (err) return err; }
+      }
       return null;
     }
 
