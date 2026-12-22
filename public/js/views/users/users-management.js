@@ -591,6 +591,11 @@ ROLE_GUIDES.infection_supervisor = ROLE_GUIDES.infection_control_supervisor;
 ROLE_GUIDES.breastfeeding = ROLE_GUIDES.breastfeeding_specialist;
 ROLE_GUIDES.nurse = ROLE_GUIDES.staff_nurse;
 ROLE_GUIDES.supervisor_clinical = ROLE_GUIDES.clinical_supervisor;
+ROLE_GUIDES.safety_officer = ROLE_GUIDES.patient_safety_officer;
+ROLE_GUIDES.env_health = ROLE_GUIDES.environmental_health_officer;
+ROLE_GUIDES.equipment = ROLE_GUIDES.medical_equipment_engineer;
+ROLE_GUIDES.him_officer = ROLE_GUIDES.medical_records_manager;
+ROLE_GUIDES.hr_officer = ROLE_GUIDES.hr_manager;
 
 function roleGuide(){ return ROLE_GUIDES[S.user && S.user.role_code] || ROLE_GUIDES._default; }
 function rgKey(){ return 'roleguide_seen_'+((S.user&&S.user.role_code)||'x'); }

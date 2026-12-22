@@ -69,6 +69,20 @@ const ROLE_FA = {
   maternity_supervisor: 'مسئول زایشگاه و مادر و نوزاد',
   outpatient_manager: 'مسئول درمانگاه و سرپایی',
   cssd_officer: 'مسئول استریلیزاسیون (CSSD)',
+  // نقش‌های اصلی رجیستری که در این جدول نبودند و در خروجی اکسل با کد
+  // انگلیسی خام چاپ می‌شدند؛ برچسب‌ها هم‌خوان با ROLE_FA فرانت‌اند.
+  quality_control_manager: 'مدیر بهبود کیفیت',
+  accreditation_manager: 'مدیر اعتباربخشی',
+  technical_officer: 'مسئول فنی',
+  nutrition_manager: 'مدیر تغذیه',
+  financial_manager: 'مدیر مالی',
+  accounting_manager: 'مدیر حسابداری',
+  medical_equipment_engineer: 'مسئول مهندسی تجهیزات پزشکی',
+  logistics_manager: 'مدیر خدمات پشتیبانی',
+  pharmacist: 'داروساز',
+  blood_bank: 'مسئول بانک خون',
+  disaster_officer: 'مسئول بحران و بلایا',
+  anonymous_reporter: 'گزارش‌دهنده ناشناس',
   all: 'همه نقش‌ها',
 };
 
