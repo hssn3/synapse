@@ -319,6 +319,15 @@
         default: return true;
       }
     }
+    // کلید یکتای مقدار برای برابری عمیق: ترتیب کلیدهای شیء نباید مهم باشد
+    // (هم‌رفتار با Ajv در سرور؛ JSON.stringify خام به ترتیب کلید حساس است).
+    static canonicalKey(val) {
+      if (Array.isArray(val)) return `[${val.map(v => EnterpriseFormEngine.canonicalKey(v)).join(',')}]`;
+      if (val && typeof val === 'object') {
+        return `{${Object.keys(val).sort().map(k => `${JSON.stringify(k)}:${EnterpriseFormEngine.canonicalKey(val[k])}`).join(',')}}`;
+      }
+      return JSON.stringify(val);
+    }
     static validateValue(def, val, isRequired) {
       const title = (def && def.title) || 'این فیلد';
       if (def === false) return `«${title}» مجاز نیست.`;
@@ -359,7 +368,7 @@
         if (isRequired && val.length === 0) return `لطفاً فیلد الزامی «${title}» را تکمیل فرمایید.`;
         if (def.minItems !== undefined && val.length < def.minItems) return `«${title}» دست‌کم ${def.minItems} مورد داشته باشد.`;
         if (def.maxItems !== undefined && val.length > def.maxItems) return `«${title}» حداکثر ${def.maxItems} مورد داشته باشد.`;
-        if (def.uniqueItems && new Set(val.map(v => JSON.stringify(v))).size !== val.length) return `«${title}» نباید مورد تکراری داشته باشد.`;
+        if (def.uniqueItems && new Set(val.map(v => EnterpriseFormEngine.canonicalKey(v))).size !== val.length) return `«${title}» نباید مورد تکراری داشته باشد.`;
         if (def.items === false && val.length) return `«${title}» نباید موردی داشته باشد.`;
         if (def.items && typeof def.items === 'object' && !Array.isArray(def.items)) {
           for (const item of val) {
@@ -470,8 +479,8 @@
           }
         }
       }
-      if ('const' in def && JSON.stringify(val) !== JSON.stringify(def.const)) return `«${title}» باید مقدار ثابت مجاز باشد.`;
-      if (def.enum && !def.enum.some(e => JSON.stringify(e) === JSON.stringify(val))) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
+      if ('const' in def && EnterpriseFormEngine.canonicalKey(val) !== EnterpriseFormEngine.canonicalKey(def.const)) return `«${title}» باید مقدار ثابت مجاز باشد.`;
+      if (def.enum && !def.enum.some(e => EnterpriseFormEngine.canonicalKey(e) === EnterpriseFormEngine.canonicalKey(val))) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
       const subErr = sub => sub === true ? null
         : sub === false ? `«${title}» مجاز نیست.`
         : (sub && typeof sub === 'object')
