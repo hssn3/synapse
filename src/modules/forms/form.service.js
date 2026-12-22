@@ -6,6 +6,7 @@ const { evaluatePolicy } = require('../rbac/policy-engine');
 const Ajv = require('ajv');
 const { parseJalaliDateStr } = require('../../config/jalali');
 const { canonicalRole } = require('../../config/role-registry');
+const { isValidFormat, FORMAT_LABELS } = require('./format-check');
 // strict: false — چرا (۱۴۰۵/۰۸/۱۶): اسکیماهای فرم از کلیدهای مخصوصِ رابط کاربری
 // مثل «show_if» استفاده می‌کنند که کلیدویژه‌ی استاندارد JSON Schema نیستند. در ajv 6
 // این‌ها بی‌صدا نادیده گرفته می‌شدند؛ از ajv 8 حالت strict پیش‌فرض است و کامپایل
@@ -265,6 +266,16 @@ class FormService {
         const parsed = parseJalaliDateStr(data[fieldName]);
         if (!parsed) throw new Error(`تاریخ شمسی فیلد «${def.title || fieldName}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`);
         data[fieldName] = parsed;
+      }
+    }
+
+    // ۲٫۸. قالب‌های استاندارد (date/time/email/uri/...) را Ajv بدون ajv-formats
+    // نادیده می‌گیرد؛ مقدار بدقالب نباید ذخیره شود.
+    for (const [fieldName, def] of Object.entries(props)) {
+      if (def && def.format && def.format !== 'jalali-date'
+          && data[fieldName] !== undefined && data[fieldName] !== ''
+          && !isValidFormat(def.format, data[fieldName])) {
+        throw new Error(`فیلد «${def.title || fieldName}» باید ${FORMAT_LABELS[def.format] || 'قالب معتبر'} باشد.`);
       }
     }
 

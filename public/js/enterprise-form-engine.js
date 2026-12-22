@@ -289,6 +289,36 @@
         .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
         .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
     }
+    static isValidFormat(format, val) {
+      if (typeof val !== 'string') return true;
+      switch (format) {
+        case 'email': return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+        case 'date': {
+          const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(val);
+          if (!m) return false;
+          const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+          return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+        }
+        case 'time': return /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)?$/.test(val);
+        case 'date-time': {
+          const m = /^(\d{4}-\d{2}-\d{2})[Tt ](.+)$/.exec(val);
+          return !!m && EnterpriseFormEngine.isValidFormat('date', m[1])
+            && EnterpriseFormEngine.isValidFormat('time', m[2]) && /(Z|[+-]\d{2}:\d{2})$/i.test(val);
+        }
+        case 'uri': case 'uri-reference': case 'iri': {
+          try { return !!new URL(val).protocol; } catch { return format === 'uri-reference' && !/\s/.test(val); }
+        }
+        case 'uuid': return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+        case 'ipv4': {
+          const parts = val.split('.');
+          return parts.length === 4 && parts.every(x => /^\d{1,3}$/.test(x) && +x <= 255);
+        }
+        case 'ipv6': { try { return new URL(`http://[${val}]/`).hostname.length > 2; } catch { return false; } }
+        case 'hostname': return /^(?=.{1,253}$)[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(val);
+        case 'regex': { try { new RegExp(val); return true; } catch { return false; } }
+        default: return true;
+      }
+    }
     static validateValue(def, val, isRequired) {
       const title = (def && def.title) || 'این فیلد';
       if (def === false) return `«${title}» مجاز نیست.`;
@@ -366,7 +396,10 @@
           if (!re.test(val)) return `قالب «${title}» درست نیست.`;
         }
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
-        if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
+        if (def.format && !EnterpriseFormEngine.isValidFormat(def.format, val)) {
+          const labels = { email: 'ایمیل معتبر', date: 'تاریخ معتبر (YYYY-MM-DD)', time: 'ساعت معتبر (HH:MM)', 'date-time': 'تاریخ و ساعت معتبر', uri: 'نشانی اینترنتی معتبر', uuid: 'شناسه یکتای معتبر', ipv4: 'آدرس شبکه معتبر', ipv6: 'آدرس شبکه معتبر', hostname: 'نام دامنه معتبر', regex: 'الگوی معتبر' };
+          return `«${title}» باید ${labels[def.format] || 'قالب معتبر'} باشد.`;
+        }
       }
       if ((def.type === 'object' || def.properties || def.patternProperties || def.required
           || def.dependentRequired || def.dependentSchemas || def.propertyNames
