@@ -300,6 +300,10 @@
       if ((def.type === 'number' || def.type === 'integer') && typeof val !== 'number') {
         return `«${title}» باید عدد باشد.`;
       }
+      if (def.type === 'string' && typeof val !== 'string') return `«${title}» باید متن باشد.`;
+      if (def.type === 'boolean' && typeof val !== 'boolean') return `«${title}» باید بله/خیر باشد.`;
+      if (def.type === 'array' && !Array.isArray(val)) return `«${title}» باید فهرست باشد.`;
+      if (def.type === 'object' && (typeof val !== 'object' || Array.isArray(val))) return `«${title}» قالب درستی ندارد.`;
       if (typeof val === 'number') {
         if (def.type === 'integer' && !Number.isInteger(val)) return `«${title}» باید عدد صحیح باشد.`;
         if (def.minimum !== undefined && val < def.minimum) return `«${title}» نباید کمتر از ${def.minimum} باشد.`;
@@ -308,7 +312,10 @@
       if (typeof val === 'string') {
         if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
         if (def.maxLength !== undefined && val.length > def.maxLength) return `«${title}» حداکثر ${def.maxLength} نویسه باشد.`;
-        if (def.pattern && !(new RegExp('^(?:' + def.pattern + ')$')).test(val)) return `قالب «${title}» درست نیست.`;
+        if (def.pattern) {
+          let re; try { re = new RegExp('^(?:' + def.pattern + ')$'); } catch { return `قالب «${title}» درست نیست.`; }
+          if (!re.test(val)) return `قالب «${title}» درست نیست.`;
+        }
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
         if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
       }
