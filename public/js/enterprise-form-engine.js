@@ -337,7 +337,29 @@
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;
         if (def.format === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) return `«${title}» باید ایمیل معتبر باشد.`;
       }
-      if (def.enum && !def.enum.includes(val)) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
+      if (def.type === 'object' && typeof val === 'object' && !Array.isArray(val)) {
+        const props = (def.properties && typeof def.properties === 'object') ? def.properties : {};
+        for (const req of (Array.isArray(def.required) ? def.required : [])) {
+          const sub = props[req] || {};
+          const err = EnterpriseFormEngine.validateValue({ title: sub.title || req, ...sub }, val[req], true);
+          if (err) return err;
+        }
+        for (const [key, sub] of Object.entries(props)) {
+          if ((def.required || []).includes(key) || val[key] === undefined) continue;
+          const err = EnterpriseFormEngine.validateValue({ title: (sub && sub.title) || key, ...(sub || {}) }, val[key], false);
+          if (err) return err;
+        }
+        for (const key of Object.keys(val)) {
+          if (key in props) continue;
+          if (def.additionalProperties === false) return `«${title}» فیلد اضافی «${key}» دارد.`;
+          if (def.additionalProperties && typeof def.additionalProperties === 'object') {
+            const err = EnterpriseFormEngine.validateValue({ title: key, ...def.additionalProperties }, val[key], false);
+            if (err) return err;
+          }
+        }
+      }
+      if ('const' in def && JSON.stringify(val) !== JSON.stringify(def.const)) return `«${title}» باید مقدار ثابت مجاز باشد.`;
+      if (def.enum && !def.enum.some(e => JSON.stringify(e) === JSON.stringify(val))) return `«${title}» باید یکی از گزینه‌های مجاز باشد.`;
       return null;
     }
 
