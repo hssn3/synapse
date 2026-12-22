@@ -308,6 +308,24 @@
         if (def.type === 'integer' && !Number.isInteger(val)) return `«${title}» باید عدد صحیح باشد.`;
         if (def.minimum !== undefined && val < def.minimum) return `«${title}» نباید کمتر از ${def.minimum} باشد.`;
         if (def.maximum !== undefined && val > def.maximum) return `«${title}» نباید بیشتر از ${def.maximum} باشد.`;
+        if (typeof def.exclusiveMinimum === 'number' && val <= def.exclusiveMinimum) return `«${title}» باید بیشتر از ${def.exclusiveMinimum} باشد.`;
+        if (typeof def.exclusiveMaximum === 'number' && val >= def.exclusiveMaximum) return `«${title}» باید کمتر از ${def.exclusiveMaximum} باشد.`;
+        if (typeof def.multipleOf === 'number' && def.multipleOf > 0) {
+          const q = val / def.multipleOf;
+          if (Math.abs(q - Math.round(q)) > 1e-9) return `«${title}» باید مضربی از ${def.multipleOf} باشد.`;
+        }
+      }
+      if (Array.isArray(val)) {
+        if (isRequired && val.length === 0) return `لطفاً فیلد الزامی «${title}» را تکمیل فرمایید.`;
+        if (def.minItems !== undefined && val.length < def.minItems) return `«${title}» دست‌کم ${def.minItems} مورد داشته باشد.`;
+        if (def.maxItems !== undefined && val.length > def.maxItems) return `«${title}» حداکثر ${def.maxItems} مورد داشته باشد.`;
+        if (def.uniqueItems && new Set(val.map(v => JSON.stringify(v))).size !== val.length) return `«${title}» نباید مورد تکراری داشته باشد.`;
+        if (def.items && typeof def.items === 'object' && !Array.isArray(def.items)) {
+          for (const item of val) {
+            const err = EnterpriseFormEngine.validateValue({ title, ...def.items }, item, true);
+            if (err) return err;
+          }
+        }
       }
       if (typeof val === 'string') {
         if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;

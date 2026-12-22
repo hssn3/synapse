@@ -12,7 +12,7 @@ describe('validateValue type/pattern guards', () => {
     assert.match(Engine.validateValue({title:'تأیید',type:'boolean'}, 'بله', true), /بله\/خیر/);
     assert.equal(Engine.validateValue({title:'تأیید',type:'boolean'}, false, true), null);
     assert.match(Engine.validateValue({title:'فهرست',type:'array'}, 'x', true), /فهرست/);
-    assert.equal(Engine.validateValue({title:'فهرست',type:'array'}, [], true), null);
+    assert.equal(Engine.validateValue({title:'فهرست',type:'array'}, [], false), null);
     assert.match(Engine.validateValue({title:'داده',type:'object'}, [], true), /قالب/);
   });
   it('invalid pattern returns error instead of throwing', () => {
