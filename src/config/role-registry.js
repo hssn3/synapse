@@ -37,13 +37,41 @@ const ROLE_ALIASES = {
   hr_officer: 'hr_manager',
 };
 
-/** نام فارسی سمت‌های کلیدی (فقط سمت، بدون نام شخص/بیمارستان) */
+/** نام فارسی همه سمت‌های اصلی (فقط سمت، بدون نام شخص/بیمارستان).
+ * عنوان‌ها با عنوان نقشه موتور تصمیم‌گیری هم‌خوان‌اند تا یک سمت در دو
+ * صفحه با دو نام دیده نشود؛ تست role-titles-all-canonical نگهبان آن است. */
 const ROLE_TITLES_FA = {
-  nursing_director: 'مدیر پرستاری',
+  admin: 'مدیر داخلی',
   quality_control_manager: 'مدیر بهبود کیفیت',
   hospital_president: 'ریاست بیمارستان',
   accreditation_manager: 'مدیر اعتباربخشی',
   technical_officer: 'مسئول فنی',
+  hr_manager: 'مدیر منابع انسانی',
+  occupational_health_officer: 'مسئول بهداشت حرفه‌ای',
+  environmental_health_officer: 'مسئول بهداشت محیط',
+  nutrition_manager: 'مدیر تغذیه',
+  financial_manager: 'مدیر مالی',
+  accounting_manager: 'مدیر حسابداری',
+  patient_safety_officer: 'مسئول ایمنی بیمار',
+  medical_equipment_engineer: 'مسئول مهندسی تجهیزات پزشکی',
+  it_manager: 'مدیر فناوری اطلاعات (IT)',
+  medical_records_manager: 'مسئول مدارک پزشکی و فناوری اطلاعات سلامت',
+  social_worker: 'مددکار اجتماعی',
+  logistics_manager: 'مدیر خدمات پشتیبانی',
+  nursing_director: 'مدیر پرستاری',
+  nursing_office_assistant: 'مسئول دفتر پرستاری',
+  education_supervisor: 'سوپروایزر آموزشی',
+  clinical_supervisor: 'سوپروایزر بالینی',
+  infection_control_supervisor: 'سوپروایزر کنترل عفونت',
+  head_nurse: 'سرپرستار',
+  breastfeeding_specialist: 'کارشناس شیر مادر',
+  pharmacist: 'داروساز',
+  lab_manager: 'مسئول آزمایشگاه',
+  imaging_manager: 'مسئول تصویربرداری',
+  blood_bank: 'مسئول بانک خون',
+  disaster_officer: 'مسئول بحران و بلایا',
+  staff_nurse: 'پرستار',
+  anonymous_reporter: 'گزارش‌دهنده ناشناس',
 };
 
 function canonicalRole(code) {
