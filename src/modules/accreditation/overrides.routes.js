@@ -233,8 +233,13 @@ router.get('/search', authRequired, hospitalScope, (req, res) => {
       const params = src.hasHosp ? [req.hospitalId] : [];
       const tokenClauses = searchTerms.map((tk) => {
         const lk = '%' + tk + '%';
-        src.cols.forEach(() => params.push(lk));
-        return '(' + src.cols.map(c => `${c} LIKE ?`).join(' OR ') + ')';
+        const parts = [];
+        for (const c of src.cols) {
+          params.push(lk);
+          params.push(lk);
+          parts.push(`${c} LIKE ? OR REPLACE(REPLACE(${c}, char(8204), ''), ' ', '') LIKE ?`);
+        }
+        return '(' + parts.join(' OR ') + ')';
       });
       const sql = `${src.select} WHERE ${src.baseWhere} AND ${tokenClauses.join(' AND ')} ${src.orderLimit}`;
       const rows = query(sql, params).rows;

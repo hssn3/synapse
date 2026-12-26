@@ -10,7 +10,13 @@ function emailConfigured() {
   return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+function smsSafeMode() {
+  const v = String(process.env.SMS_SAFE_MODE || '').trim().toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes' || v === 'on';
+}
+
 function smsConfigured() {
+  if (smsSafeMode()) return false;
   return !!(process.env.SMS_PROVIDER && process.env.SMS_API_KEY);
 }
 
@@ -49,6 +55,10 @@ async function sendEmail(to, subject, text) {
 
 async function sendSms(to, text) {
   try {
+    if (smsSafeMode()) {
+      console.log(`[Notify] SMS_SAFE_MODE فعال است — ارسال پیامک مسدود شد → ${to || '-'}`);
+      return { delivered: false, reason: 'sms_safe_mode' };
+    }
     if (!to) return { delivered: false, reason: 'no_number' };
     if (!smsConfigured()) {
       console.log(`[Notify] پیامک پیکربندی نشده — ارسال نشد → ${to}`);

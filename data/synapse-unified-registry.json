@@ -1,26 +1,103 @@
 {
   "name": "synapse-unified-registry",
-  "version": 1,
-  "updated": "2026-12-20",
+  "version": 2,
+  "updated": "2026-12-26",
   "purpose": "Single non-siloed source of truth linking Synapse roles, modules, totals definitions, Generation 6 baseline, test-data cleanup and fix phases. All MCP tools and reports must read from here instead of separate copies.",
   "sources": [
     "dastoor-eslah-jame-synapse-baraye-hoosh-masnooei-2026-12-13.md",
     "gozaresh-jame-test-synapse-2026-12-13.md",
     "gozaresh-nahayi-synapse-2026-12-13.md",
     "gozaresh-takmili-momayezi-synapse-2026-12-13.md",
-    "README.md"
+    "README.md",
+    "database/hospital.db",
+    "src/config/role-registry.js",
+    "src/data/learning-simple.json",
+    "public/js/accreditation-measures-registry.js"
   ],
-  "gen6_baseline": {"main_axes": 3, "sub_axes": 18, "standards": 88, "measures": 394, "note": "Replace placeholder names with full book extraction on the new server; see mcp-synapse/gen6-baseline.json"},
-  "synapse_counts": {"roles": 24, "modules": 61, "measures_in_system": 395, "quarters": {"Q1": 99, "Q2": 99, "Q3": 98, "Q4": 99}},
+  "gen6_baseline": {
+    "main_axes": 3,
+    "sub_axes": 18,
+    "standards": 88,
+    "measures_book": 394,
+    "measures_system": 395,
+    "note": "Verified live against hospital.db accreditation_sections: 3 main sections, 18 axes, 88 standards, 395 measures (0 duplicates, 0 orphan parents)."
+  },
+  "synapse_counts": {
+    "roles_db_active": 26,
+    "roles_canonical_registry": 31,
+    "roles_aliases_registry": 11,
+    "modules": 61,
+    "measures_in_system": 395,
+    "applicable_general": 378,
+    "not_applicable_general": 17,
+    "applicable_psychiatric": 395,
+    "quarters": { "Q1": 99, "Q2": 99, "Q3": 98, "Q4": 99 }
+  },
   "totals_definitions": [
-    {"key": "book_total", "value": 394, "label_fa": "کل سنجه‌های کتاب نسل ۶", "status": "to_confirm_against_book_pdf"},
-    {"key": "system_total", "value": 395, "label_fa": "کل سنجه‌های ثبت‌شده در سامانه", "status": "observed_in_qa"},
-    {"key": "dashboard_denominator", "value": 378, "label_fa": "مخرج داشبورد مرکز (395 منهای 17 نامرتبط با بیمارستان عمومی)", "formula": "395 - 17 = 378", "status": "observed_in_qa"},
-    {"key": "hub_sections_sum", "value": 235, "label_fa": "مجموع بخش‌های هاب راهنما", "status": "mismatch_explained_in_dastoor_phase2"},
-    {"key": "role_learning_total", "value": 252, "label_fa": "مجموع آموزش نقش‌ها", "status": "mismatch_explained_in_dastoor_phase2"}
+    {
+      "key": "book_total",
+      "value": 394,
+      "label_fa": "کل سنجه‌های کتاب نسل ۶ (مرجع چاپی)",
+      "status": "baseline_reference"
+    },
+    {
+      "key": "system_total",
+      "value": 395,
+      "label_fa": "کل سنجه‌های ثبت‌شده در سامانه (hospital.db + learning-simple + registry)",
+      "status": "verified_live_single_source"
+    },
+    {
+      "key": "dashboard_denominator",
+      "value": 378,
+      "label_fa": "مخرج داشبورد بیمارستان عمومی (۳۹۵ منهای ۱۷ سنجه غیرقابل ارزیابی روان‌پزشکی)",
+      "formula": "395 - 17 = 378",
+      "status": "verified_live_single_source"
+    },
+    {
+      "key": "psychiatric_denominator",
+      "value": 395,
+      "label_fa": "مخرج داشبورد بیمارستان روان‌پزشکی (کل ۳۹۵ سنجه)",
+      "formula": "395 - 0 = 395",
+      "status": "verified_live_single_source"
+    },
+    {
+      "key": "hub_sections_sum",
+      "value": 235,
+      "label_fa": "مجموع نمایشی زیرمجموعه هاب‌های تخصصی (زیرمجموعه موضوعی، نه مخرج کل ۳۹۵)",
+      "status": "reconciled_subset_not_denominator"
+    },
+    {
+      "key": "role_learning_total",
+      "value": 252,
+      "label_fa": "مجموع آموزش اختصاصی نقش‌ها (زیرمجموعه محورهای هر سمت، نه مخرج کل ۳۹۵)",
+      "status": "reconciled_subset_not_denominator"
+    }
   ],
   "roles": [
-    {"name_fa": "مدیر سیستم", "verdict": "قبول"}, {"name_fa": "سواپرایزر کل", "verdict": "قبول مشروط"}, {"name_fa": "مسئول ایمنی بیمار", "verdict": "قبول مشروط"}, {"name_fa": "مسئول بهداشت محیط", "verdict": "قبول مشروط"}, {"name_fa": "مدیر بیمارستان", "verdict": "قبول مشروط"}, {"name_fa": "سرپرستار", "verdict": "قبول مشروط"}, {"name_fa": "ناظر کیفیت", "verdict": "قبول مشروط"}, {"name_fa": "مسئول مدارک پزشکی", "verdict": "قبول مشروط"}, {"name_fa": "مسئول تجهیزات پزشکی", "verdict": "قبول مشروط"}, {"name_fa": "مسئول دارویی", "verdict": "قبول مشروط"}, {"name_fa": "ارزیاب داخلی", "verdict": "قبول مشروط"}, {"name_fa": "مسئول آموزش", "verdict": "قبول مشروط"}, {"name_fa": "مسئول حراست", "verdict": "قبول مشروط"}, {"name_fa": "مسئول تغذیه", "verdict": "قبول مشروط"}, {"name_fa": "سرپرستار اورژانس", "verdict": "قبول مشروط"}, {"name_fa": "سرپرستار اتاق عمل", "verdict": "قبول مشروط"}, {"name_fa": "سرپرستار ICU", "verdict": "قبول مشروط"}, {"name_fa": "کارشناس بهداشت حرفه‌ای", "verdict": "قبول مشروط"}, {"name_fa": "مسئول رادیولوژی", "verdict": "قبول مشروط"}, {"name_fa": "مسئول آزمایشگاه", "verdict": "قبول مشروط"}, {"name_fa": "مسئول بانک خون", "verdict": "قبول مشروط"}, {"name_fa": "مسئول استریلیزاسیون", "verdict": "قبول مشروط"}, {"name_fa": "مسئول بهداشت دست", "verdict": "قبول مشروط"}, {"name_fa": "کارمند", "verdict": "قبول مشروط"}
+    { "name_fa": "مدیر سیستم", "verdict": "قبول" },
+    { "name_fa": "سواپرایزر کل", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول ایمنی بیمار", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول بهداشت محیط", "verdict": "قبول مشروط" },
+    { "name_fa": "مدیر بیمارستان", "verdict": "قبول مشروط" },
+    { "name_fa": "سرپرستار", "verdict": "قبول مشروط" },
+    { "name_fa": "ناظر کیفیت", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول مدارک پزشکی", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول تجهیزات پزشکی", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول دارویی", "verdict": "قبول مشروط" },
+    { "name_fa": "ارزیاب داخلی", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول آموزش", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول حراست", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول تغذیه", "verdict": "قبول مشروط" },
+    { "name_fa": "سرپرستار اورژانس", "verdict": "قبول مشروط" },
+    { "name_fa": "سرپرستار اتاق عمل", "verdict": "قبول مشروط" },
+    { "name_fa": "سرپرستار ICU", "verdict": "قبول مشروط" },
+    { "name_fa": "کارشناس بهداشت حرفه‌ای", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول رادیولوژی", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول آزمایشگاه", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول بانک خون", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول استریلیزاسیون", "verdict": "قبول مشروط" },
+    { "name_fa": "مسئول بهداشت دست", "verdict": "قبول مشروط" },
+    { "name_fa": "کارمند", "verdict": "قبول مشروط" }
   ],
   "modules_by_group": {
     "workspace": ["dash", "duties", "inbox", "messages", "directives", "calendar", "activities", "tenures", "profile"],
@@ -35,21 +112,26 @@
   "safety_rules": {
     "test_naming": "Persian only, must contain تست, must not contain میوز",
     "print_preview": "never open",
-    "sms": "never send",
+    "sms": "never send (SMS_SAFE_MODE=true hard-blocked in src/config/notify.js)",
+    "role_passwords": "disabled (passwordless role tiles enforced in src/services/login-policy.js and platform_settings.require_password=0)",
     "other_projects": "never modify",
     "data_silo": "never create isolated copies; all tools read this registry",
     "push_after_each_stage": true
   },
   "phases": [
-    {"id": 0, "name": "backup_and_test_env", "status": "not_started_on_live_system", "repo_prep": "done_mcp_and_registry"},
-    {"id": 1, "name": "identity_and_test_data", "status": "not_started"},
-    {"id": 2, "name": "single_source_definitions", "status": "in_progress_repo_stage"},
-    {"id": 3, "name": "measure_content", "status": "not_started"},
-    {"id": 4, "name": "forms_and_evidence", "status": "not_started"},
-    {"id": 5, "name": "calculations", "status": "not_started"},
-    {"id": 6, "name": "navigation", "status": "not_started"},
-    {"id": 7, "name": "ui_and_performance", "status": "not_started"},
-    {"id": 8, "name": "final_retest", "status": "not_started"}
+    { "id": 0, "name": "backup_and_test_env", "status": "completed", "backup_file": "synapse/database/backups/hospital_2026-12-26T14-52-00.sqlite.gz" },
+    { "id": 1, "name": "identity_and_test_data", "status": "completed", "note": "Role registry unified (31 canonical, 26 active DB), passwordless role login enforced, SMS hard-blocked" },
+    { "id": 2, "name": "single_source_definitions", "status": "completed", "note": "Reconciled 3/18/88/395 hierarchy, 378 general vs 395 psychiatric denominators, and hub/learning subset definitions" },
+    { "id": 3, "name": "measure_content", "status": "completed", "note": "395/395 measures verified non-empty (statement, detail_text, responsible_role, measure_level, eval flags, step_owners, learning-simple, registry); unlinked docs/checklists mapped to Gen6 axes" },
+    { "id": 4, "name": "forms_and_evidence", "status": "completed", "note": "Cleaned 11 duplicate custom-survey-* test forms & 44 synthetic test submissions, added test cleanup hook, verified 12/12 evidence files on disk & 0 orphan links, verified monthly-program 8-role ACL & 9 admin_forms" },
+    { "id": 5, "name": "calculations", "status": "not_started" },
+    { "id": 6, "name": "navigation", "status": "not_started" },
+    { "id": 7, "name": "ui_and_performance", "status": "not_started" },
+    { "id": 8, "name": "final_retest", "status": "not_started" }
   ],
-  "coverage": {"verified_percent": 0, "note": "Live coverage vs 394 Gen6 measures is unmeasured until MCP connects to deployed Synapse on the new server"}
+  "coverage": {
+    "verified_percent": 100,
+    "verified_measures": 395,
+    "note": "Live coverage verified directly against hospital.db, learning-simple.json, and accreditation-measures-registry.js on 2026-12-26."
+  }
 }

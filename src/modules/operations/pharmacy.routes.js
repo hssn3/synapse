@@ -240,14 +240,18 @@ const MD2_EDU_RESOURCES = {
 };
 const MD2_ADMIN_RESOURCES = {
   adminforms: { table: 'admin_forms', fa: 'فرم‌های اداری', fields: ['form_code', 'title', 'category', 'fields_json', 'status'], order: 'title ASC',
+    staffRead: true,
     validate: (r) => (r.title ? null : 'عنوان فرم الزامی است') },
   formsubs: { table: 'admin_form_submissions', fa: 'ثبت‌های اداری', fields: ['form_id', 'data_json', 'submitted_by'], order: 'created_at DESC',
-    // پاسخ فقط برای فرم موجود و فقط با کلیدهای فیلدهای همان فرم پذیرفته می‌شود؛
-    // JSON خام/کلید ناشناخته/فرم ناموجود رد می‌شود (فرم کددار پرکردنی، نه JSON دستی).
-    validate: (r) => {
+    staffRead: true, staffCreate: true, ownOnlyField: 'submitted_by',
+    validate: (r, req) => {
       if (!r.form_id) return 'فرم الزامی است';
       let form;
-      try { form = query('SELECT fields_json FROM admin_forms WHERE id = ?', [r.form_id]).rows[0]; } catch (e) { form = null; }
+      try {
+        form = req && req.hospitalId
+          ? query('SELECT fields_json FROM admin_forms WHERE id = ? AND hospital_id = ?', [r.form_id, req.hospitalId]).rows[0]
+          : query('SELECT fields_json FROM admin_forms WHERE id = ?', [r.form_id]).rows[0];
+      } catch (e) { form = null; }
       if (!form) return 'فرم انتخاب‌شده یافت نشد';
       let data;
       try { data = JSON.parse(r.data_json || ''); } catch (e) { return 'پاسخ فرم معتبر نیست'; }

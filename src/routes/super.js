@@ -343,8 +343,12 @@ router.get('/settings', (req, res) => {
   const pw = query('SELECT value FROM platform_settings WHERE key = ?', ['require_password']).rows[0];
   const pf = query('SELECT value FROM platform_settings WHERE key = ?', ['profile_fields_enabled']).rows[0];
   const lt = query('SELECT value FROM platform_settings WHERE key = ?', ['light_theme_enabled']).rows[0];
+  const loginPolicy = require('../services/login-policy');
   res.json({
     require_password: pw ? pw.value === '1' : false,
+    // مقدار مؤثر: ورود سمت‌ها طبق دستور مالک ۲۰۲۶-۱۲-۲۵ هرگز رمز نمی‌خواهد؛ فقط پنل دولوپر رمز دارد
+    require_password_effective: loginPolicy.effectivePasswordRequired(pw ? pw.value : undefined),
+    passwordless_allowed_by_env: loginPolicy.passwordlessAllowedByEnv(),
     profile_fields_enabled: pf ? pf.value === '1' : true,
     light_theme_enabled: lt ? lt.value === '1' : true,
   });
@@ -679,7 +683,7 @@ router.put('/hospitals/:id/assistant', [
 // استفاده می‌کند نه از ردیفِ ذخیره‌شده، تا کاربر بتواند لینک/مدل/توکنِ تازه را
 // امتحان کند بدون اینکه اول مجبور باشد ذخیره کند. اگر api_key در فرم خالی باشد
 // (یعنی کاربر می‌خواهد کلید ذخیره‌شده را تست کند)، همان کلیدِ دیتابیس برداشته می‌شود.
-// تغییر رمز خودِ سوپرادمین. رمز پیش‌فرض (SuperAdmin@2026) در مخزن پیداست و تا
+// تغییر رمز خودِ سوپرادمین. رمز پیش‌فرض قدیمی در مخزن عمومی منتشر شده بود و تا
 // امروز هیچ راهی برای عوض‌کردنش از داخل برنامه نبود — یعنی هرکسی که آدرس پنل را
 // حدس می‌زد به کل پلتفرم و همه‌ی بیمارستان‌ها دسترسی کامل داشت.
 // رمز فعلی دوباره پرسیده می‌شود: نشستِ باز روی یک کامپیوترِ رهاشده نباید برای

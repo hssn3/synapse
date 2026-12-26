@@ -30,7 +30,9 @@
   function matchQ(hay, q) {
     var h = norm(hay), toks = norm(q).split(' ').filter(Boolean);
     if (!toks.length) return true;
-    return toks.every(function (t) { return h.indexOf(t) !== -1; });
+    /* «پیشگیری» و «پیش‌گیری» یکی‌اند: علاوه بر متن عادی، نسخهٔ بدون فاصله هم مقایسه می‌شود */
+    var hc = h.replace(/\s+/g, '');
+    return toks.every(function (t) { return h.indexOf(t) !== -1 || hc.indexOf(t) !== -1; });
   }
   function faW(w) { return fa(String(w)).replace('.', '٫'); }
 

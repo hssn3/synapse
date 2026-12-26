@@ -322,7 +322,11 @@ class FormService {
   // data_json می‌گرفت و پاسخ همکارانش نشت می‌کرد. بدون کاربر: خالی.
   async listSubmissions(hospitalId, formIdOrSlug, user) {
     const form = formRepo.findFormByIdOrSlug(hospitalId, formIdOrSlug);
-    if (!form) throw new Error('فرم یافت نشد');
+    if (!form) {
+      const err = new Error('فرم یافت نشد');
+      err.status = 404;
+      throw err;
+    }
     if (!user || !user.id) return [];
     // client_token شناسه ضدتکرار ارسال است و نباید در فهرست ثبت‌ها برگردد.
     const all = formRepo.findSubmissions(hospitalId, form.id)
@@ -336,9 +340,17 @@ class FormService {
     // این، داشتنِ مجوز approve روی فرمِ خود، بازبینیِ پاسخِ بیمارستانِ دیگر را
     // ممکن می‌کرد (subId فقط یک UUID است).
     const form = formRepo.findFormByIdOrSlug(reviewerUser.hospital_id, formIdOrSlug);
-    if (!form) throw new Error('فرم یافت نشد');
+    if (!form) {
+      const err = new Error('فرم یافت نشد');
+      err.status = 404;
+      throw err;
+    }
     const sub = formRepo.findSubmissionById(reviewerUser.hospital_id, submissionId);
-    if (!sub || sub.form_id !== form.id) throw new Error('پاسخ ثبت‌شده یافت نشد');
+    if (!sub || sub.form_id !== form.id) {
+      const err = new Error('پاسخ ثبت‌شده یافت نشد');
+      err.status = 404;
+      throw err;
+    }
     // گردش‌کار یک‌طرفه است: فقط ثبتِ در انتظار (submitted) بازبینی می‌شود؛
     // تأیید/رد دوباره وضعیت نهایی را بی‌سروصدا عوض می‌کرد. رد بدون دلیل هم
     // برای پرکننده قابل پیگیری نیست و ثبت‌کننده نباید پاسخ خودش را تأیید کند.

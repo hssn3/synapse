@@ -398,10 +398,15 @@
         }
       }
       if (typeof val === 'string') {
-        if (def.minLength !== undefined && val.length < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
-        if (def.maxLength !== undefined && val.length > def.maxLength) return `«${title}» حداکثر ${def.maxLength} نویسه باشد.`;
+        // طول در JSON Schema/Ajv با نقطه‌کد یونیکد شمرده می‌شود، نه واحد UTF-16؛
+        // ایموجی/نویسه‌های بیرون BMP یک نویسه‌اند، نه دو.
+        const codePointLength = [...val].length;
+        if (def.minLength !== undefined && codePointLength < def.minLength) return `«${title}» دست‌کم ${def.minLength} نویسه باشد.`;
+        if (def.maxLength !== undefined && codePointLength > def.maxLength) return `«${title}» حداکثر ${def.maxLength} نویسه باشد.`;
         if (def.pattern) {
-          let re; try { re = new RegExp('^(?:' + def.pattern + ')$'); } catch { return `قالب «${title}» درست نیست.`; }
+          // pattern در JSON Schema لنگر ندارد (تطبیق جزئی، مثل Ajv سرور)؛
+          // لنگرگذاری کامل مقدار معتبر سرور را در کلاینت رد می‌کرد.
+          let re; try { re = new RegExp(def.pattern); } catch { return `قالب «${title}» درست نیست.`; }
           if (!re.test(val)) return `قالب «${title}» درست نیست.`;
         }
         if (EnterpriseFormEngine.isJalaliField(def, def) && !EnterpriseFormEngine.parseJalaliDate(val)) return `تاریخ شمسی «${title}» معتبر نیست؛ قالب درست: ۱۴۰۵/۰۱/۰۱`;

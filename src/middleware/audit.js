@@ -6,6 +6,14 @@ const { uuid } = require('../utils/db');
 
 async function logAction({ hospitalId, userId, action, targetTable = null, targetId = null, oldValue = null, newValue = null, ipAddress = null }) {
   try {
+    if (!hospitalId) {
+      query(
+        `INSERT INTO super_audit_log (id, super_admin_id, action, target_table, target_id, old_value, new_value, ip_address)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [uuid(), userId || null, action, targetTable, targetId, oldValue ? JSON.stringify(oldValue) : null, newValue ? JSON.stringify(newValue) : null, ipAddress]
+      );
+      return;
+    }
     query(
       `INSERT INTO audit_log (id, hospital_id, user_id, action, target_table, target_id, old_value, new_value, ip_address)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,

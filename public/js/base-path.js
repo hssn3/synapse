@@ -4,8 +4,36 @@
   // /synapse on a root deploy rewrote /api/server-time to
   // /synapse/api/server-time, which returned SPA HTML instead of JSON
   // (server-time sync JSON parse error, first root request failing).
-  var BASE = (location.pathname === '/synapse' || location.pathname.indexOf('/synapse/') === 0)
-    ? '/synapse' : '';
+  function detectBase() {
+    try {
+      var p = String((typeof location !== 'undefined' && location.pathname) || '');
+      if (p === '/synapse' || p.indexOf('/synapse/') === 0 || /^\/proxy\/[^/]+\/synapse(?:\/|$)/.test(p)) {
+        return '/synapse';
+      }
+      if (p === '/proxy' || p.indexOf('/proxy/') === 0) {
+        var s = String((typeof location !== 'undefined' && location.search) || '');
+        var qUrl = '';
+        if (typeof URLSearchParams !== 'undefined') {
+          qUrl = new URLSearchParams(s).get('url') || '';
+        } else {
+          var m = s.match(/[?&]url=([^&]+)/);
+          if (m) qUrl = decodeURIComponent(m[1].replace(/\+/g, ' '));
+        }
+        if (qUrl) {
+          try {
+            var u = new URL(qUrl, (typeof location !== 'undefined' && location.origin) || 'https://hsssn.ir');
+            if (u.pathname === '/synapse' || u.pathname.indexOf('/synapse/') === 0) {
+              return '/synapse';
+            }
+          } catch (e) {
+            if (/(?:^|\/)synapse(?:\/|[?#]|$)/.test(qUrl)) return '/synapse';
+          }
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  var BASE = detectBase();
   window.__SYNAPSE_BASE__ = BASE;
 
   var APP_ROOT_RE = /^\/(api|img|bg|fonts|css|js|dist|public|accreditation|uploads|admin313|healthz|catalog\.html|index\.html|sw\.js|manifest\.json|apple-touch-icon\.png)(?:[/?#]|$)/;

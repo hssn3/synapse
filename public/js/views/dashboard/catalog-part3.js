@@ -23,7 +23,7 @@ function renderEntry(){
         <span class="lglow lglow-a" aria-hidden="true"></span>
         <span class="lglow lglow-b" aria-hidden="true"></span>
         <p class="lpill"><span class="ldot" aria-hidden="true"></span> سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت — یک بستر ابری</p>
-        <h1>  <span class="lgrad">  </span>    </h1>
+        <h1>سیناپس؛ <span class="lgrad">نظارت، اعتباربخشی و پایش سلامت</span></h1>
         <p>ساختار سازمانی و سلسله‌مراتب پرستاری، کارتابل و پیام‌رسانی، کمیته‌ها، مدیریت خطر و ایمنی بیمار،
            کارت امتیازی متوازن (BSC)، آموزش کارکنان و مستندات کنترل‌شده — و در کنار همه‌ی این‌ها، ماژول
            اعتباربخشی با درخت کامل سنجه‌های ویرایش ششم. همه در یک سامانه‌ی واحد برای هر مرکز درمانی.
@@ -84,11 +84,11 @@ function renderEntry(){
             </div>
             
             <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-              <a href="/synapse/catalog.html" target="_blank" class="btn-catalog-gold" style="font-size:0.88rem;padding:11px 22px">
+              <a href="/synapse/catalog.html" target="_blank" rel="noopener noreferrer" class="btn-catalog-gold" style="font-size:0.88rem;padding:11px 22px">
                 <span>📖 ورود به کاتالوگ تمام‌صفحه دیجیتال ✨</span>
                 <span style="font-size:14px">↗</span>
               </a>
-              <a href="/synapse/accreditation/policy.html" target="_blank" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
+              <a href="/synapse/accreditation/policy.html" target="_blank" rel="noopener noreferrer" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
                 <span>📋 پورتال سنجه‌ها و خط‌مشی‌ها</span>
                 <span style="font-size:14px">↗</span>
               </a>
@@ -154,7 +154,7 @@ function renderEntry(){
           </div>
 
           <div class="cat-chapters-grid">
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#accreditation" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#accreditation" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۱ // ارزیابی</span>
                 <div class="cat-chapter-title">🏛️ موتور سنجه‌ها و اعتباربخشی</div>
@@ -163,7 +163,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده فصل و سنجه‌ها</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#clinical-sop" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#clinical-sop" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۲ // درمان و بالین</span>
                 <div class="cat-chapter-title">🩺 فرآیندهای ۲۳گانه SOP بالینی</div>
@@ -172,7 +172,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده مسیر افقی SOP</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#safety-never-events" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#safety-never-events" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:#fca5a5">بخش ۳ // ایمنی بیمار</span>
                 <div class="cat-chapter-title">🛡️ وقایع ۲۸گانه Never Events</div>
@@ -181,7 +181,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده سیستم ایمنی</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#intelligence" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#intelligence" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۴ // داشبورد مدیران</span>
                 <div class="cat-chapter-title">📊 کارت امتیازی (BSC) و نظارت</div>
@@ -190,7 +190,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده هوش مدیریتی</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#dana-copilot" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#dana-copilot" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(16,160,185,0.15);border-color:rgba(16,160,185,0.4);color:#6ed5e7">بخش ۵ // هوش مصنوعی</span>
                 <div class="cat-chapter-title">🧠 دستیار هوشمند بالینی دانا</div>
@@ -199,7 +199,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده دستیار دانا AI</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#comparison" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#comparison" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۶ // مقایسه</span>
                 <div class="cat-chapter-title">⚖️ ماتریس تمایز با سیستم‌های سنتی</div>
@@ -208,7 +208,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده جدول مقایسه</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/accreditation/policy.html" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/accreditation/policy.html" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۷ // مستندات رسمی</span>
                 <div class="cat-chapter-title">📑 خط‌مشی‌ها، چک‌لیست و فلوچارت</div>
@@ -217,7 +217,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده پورتال اسناد</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#demo" target="_blank">
+            <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#demo" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(212,175,90,0.22);color:#fff">بخش ۸ // استقرار</span>
                 <div class="cat-chapter-title">🚀 جلسه دمو و ارزیابی مقدماتی</div>
@@ -347,11 +347,21 @@ async function renderHospitalLogin(hid){
         <div id="loginZone" class="hide">
           <div class="lcard-sep"><span>سمت خود را انتخاب کنید</span></div>
           <div id="roleMosaic"><div class="dempty">در حال بارگذاری سمت‌ها…</div></div>
+          <div style="text-align:center;margin-top:12px">
+            <button type="button" class="btn btn-o" id="classicLoginToggle" aria-expanded="false" aria-controls="classicLoginBox">ورود با نام کاربری و رمز عبور</button>
+          </div>
+          <form id="classicLoginBox" class="hide" style="margin-top:12px" autocomplete="on" onsubmit="return false">
+            <div class="fg"><label for="cl_u">نام کاربری</label><input id="cl_u" autocomplete="username" dir="ltr"></div>
+            <div class="fg"><label for="cl_p">رمز عبور</label><input id="cl_p" type="password" autocomplete="current-password" dir="ltr"></div>
+            <div id="cl_err" role="alert" style="color:var(--dn);font-size:13px;margin-bottom:10px;display:none"></div>
+            <button type="submit" class="btn btn-g btn-full" id="cl_btn">ورود</button>
+          </form>
         </div>
       </div>
     </div>
   </div>`;
   loadHospitalRoles(hid);
+  wireClassicLogin();
   // اگر کاربر پیش از رفرش «ورود کارکنان» را زده بود، همان‌جا بازش می‌کنیم.
   if(isWanted) toggleLoginZone(false);
   try{
@@ -395,6 +405,23 @@ const ROLE_ICONS={
 function roleIcon(code){ const c=(typeof canonicalRoleCode==='function'?canonicalRoleCode(code):code); return ic(ROLE_ICONS[c]||'user'); }
 
 let HOSP_ROLES=[]; let REQUIRE_PW=false; let CUR_HID=null;
+// ورود کلاسیک با نام کاربری و رمز — کنار کاشی‌های سمت؛ از همان /api/auth/login استفاده می‌کند.
+function wireClassicLogin(){
+  const t=$('classicLoginToggle'), f=$('classicLoginBox'); if(!t||!f) return;
+  t.addEventListener('click',()=>{
+    const open=f.classList.toggle('hide')===false;
+    t.setAttribute('aria-expanded',open?'true':'false');
+    if(open){ const u=$('cl_u'); if(u) u.focus(); }
+  });
+  f.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const u=($('cl_u').value||'').trim(), p=$('cl_p').value||'', err=$('cl_err'), btn=$('cl_btn');
+    if(!u||!p){ err.textContent='نام کاربری و رمز عبور را وارد کنید.'; err.style.display='block'; return; }
+    err.style.display='none'; btn.disabled=true;
+    try{ const r=await API.login(u,p); S.user=r.user; await enterApp(); if(window.RbacGuard) RbacGuard.sync(); }
+    catch(ex){ err.textContent=(ex&&ex.message)||'ورود ناموفق بود'; err.style.display='block'; btn.disabled=false; }
+  });
+}
 async function loadHospitalRoles(hid){
   CUR_HID=hid;
   const box=$('roleMosaic'); if(!box) return;

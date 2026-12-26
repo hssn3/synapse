@@ -33,7 +33,7 @@ function injectSettingsDrawer(){
 
   function openDrawer(o){ dw.classList.toggle('open',o); if(o){ dw.scrollTop=0; const f=dw.querySelector('button,input'); if(f) f.focus(); } }
   window.toggleSettDrawer=openDrawer; // فراخوانی از آیتم «تنظیمات ظاهری» در پاپ‌آور منو
-  document.addEventListener('click',e=>{ if(dw.classList.contains('open') && !dw.contains(e.target) && !(e.target.closest && e.target.closest('#dockMenuAppearance'))) openDrawer(false); });
+  document.addEventListener('click',e=>{ if(dw.classList.contains('open') && !dw.contains(e.target) && !(e.target.closest && e.target.closest('#dockMenuAppearance, [data-open-sett-drawer]'))) openDrawer(false); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && dw.classList.contains('open')) openDrawer(false); });
 
   $('sdShineR').addEventListener('input',e=>applyShineVar(+e.target.value,true));
@@ -45,6 +45,8 @@ function injectSettingsDrawer(){
     applyShineVar(32,true); applySpeedVar(100,true); applyGlowVar(28,true);
     applyAnim(!PREFERS_REDUCE,true); applySnap(false,true); applyFontSizeVar('md',true);
     applyNumerals('fa',true);
+    // «بازگردانی پیش‌فرض» تم را هم به پیش‌فرض روشن برمی‌گرداند (قبلاً تم تاریک می‌ماند)
+    if(typeof applyTheme==='function') applyTheme('light',true);
   });
 
   const p=readPrefs();

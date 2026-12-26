@@ -2,6 +2,44 @@
 const API = {
   _routeCtrl: null,
   _handling401: false,
+  _base() {
+    if (typeof window !== 'undefined' && typeof window.__SYNAPSE_BASE__ === 'string' && window.__SYNAPSE_BASE__) {
+      return window.__SYNAPSE_BASE__.replace(/\/+$/, '');
+    }
+    try {
+      const p = (typeof location !== 'undefined' && location.pathname) ? String(location.pathname) : '';
+      if (p === '/synapse' || p.startsWith('/synapse/') || /^\/proxy\/[^/]+\/synapse(?:\/|$)/.test(p)) {
+        return '/synapse';
+      }
+      if (p === '/proxy' || p.startsWith('/proxy/')) {
+        const s = (typeof location !== 'undefined' && location.search) ? String(location.search) : '';
+        let qUrl = '';
+        if (typeof URLSearchParams !== 'undefined') {
+          qUrl = new URLSearchParams(s).get('url') || '';
+        } else {
+          const m = s.match(/[?&]url=([^&]+)/);
+          if (m) qUrl = decodeURIComponent(m[1].replace(/\+/g, ' '));
+        }
+        if (qUrl) {
+          try {
+            const u = new URL(qUrl, (typeof location !== 'undefined' && location.origin) || 'https://hsssn.ir');
+            if (u.pathname === '/synapse' || u.pathname.startsWith('/synapse/')) return '/synapse';
+          } catch (e) {
+            if (/(?:^|\/)synapse(?:\/|[?#]|$)/.test(qUrl)) return '/synapse';
+          }
+        }
+      }
+    } catch (e) {}
+    return '';
+  },
+  _url(path) {
+    const p = String(path || '');
+    const apiPath = (p === '/api' || p.startsWith('/api/')) ? p : ('/api' + (p.startsWith('/') ? p : '/' + p));
+    const base = this._base();
+    if (!base) return apiPath;
+    if (apiPath === base || apiPath.startsWith(base + '/')) return apiPath;
+    return base + apiPath;
+  },
   resetRouteAbort() {
     try { if (this._routeCtrl) this._routeCtrl.abort(); } catch (e) {}
     this._routeCtrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
@@ -45,7 +83,7 @@ const API = {
     }
   },
   async _upload(path, fd, fallbackErr) {
-    const res = await fetch('/api' + path, { method: 'POST', credentials: 'include', body: fd });
+    const res = await fetch(this._url(path), { method: 'POST', credentials: 'include', body: fd });
     const d = await res.json().catch(() => ({}));
     if (res.status === 401) {
       this._handleUnauthorized(path);
@@ -73,7 +111,7 @@ const API = {
     }
     let res;
     try {
-      res = await fetch('/api' + path, fetchOpts);
+      res = await fetch(this._url(path), fetchOpts);
     } catch (e) {
       if (e && e.name === 'AbortError') e.isAbort = true;
       throw e;
