@@ -617,6 +617,15 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
       LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ?
       WHERE m.level_type = 'measure'
         AND COALESCE(ms.status, 'not_reviewed') <> 'not_applicable'
+        AND (
+          COALESCE(ms.status, 'not_reviewed') IN ('non_compliant', 'not_reviewed', 'partial')
+          OR (
+            ms.status = 'full_compliant' AND (
+              SELECT COUNT(*) FROM evidence_files ef
+              WHERE ef.entity_type = 'measure' AND ef.entity_id = m.id AND ef.hospital_id = ?
+            ) = 0
+          )
+        )
         AND (m.responsible_role IN (${ownerPlaceholders}) OR (${axisFilters}))
       ORDER BY
         CASE WHEN m.responsible_role IN (${ownerPlaceholders}) THEN 0 ELSE 1 END,
@@ -635,7 +644,7 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
         m.code ASC
       LIMIT 8
     `;
-    const rows = query(riskQuery, [hospitalId, hospitalId, ...ownerCodes, ...ownerCodes, hospitalId]).rows || [];
+    const rows = query(riskQuery, [hospitalId, hospitalId, hospitalId, ...ownerCodes, ...ownerCodes, hospitalId]).rows || [];
     rows.forEach((r) => {
       let riskLabel = 'بررسی‌نشده';
       let riskClass = 'warn';

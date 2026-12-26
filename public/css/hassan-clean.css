@@ -2049,10 +2049,38 @@ html[data-theme="light"] {
   font-weight: 700;
 }
 
+.hassan-mgmt-grid--support {
+  grid-template-columns: repeat(2, 1fr);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.hassan-mgmt-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(236, 213, 153, 0.85);
+  margin-top: 6px;
+}
+
+.hassan-mgmt-pct {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
 @media (max-width: 1200px) {
   .hassan-mgmt-grid,
   .hassan-subaxis-grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .hassan-mgmt-grid--support {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -2065,6 +2093,7 @@ html[data-theme="light"] {
 
 @media (max-width: 560px) {
   .hassan-mgmt-grid,
+  .hassan-mgmt-grid--support,
   .hassan-subaxis-grid {
     grid-template-columns: 1fr;
   }

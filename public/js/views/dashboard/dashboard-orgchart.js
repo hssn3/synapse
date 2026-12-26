@@ -182,6 +182,17 @@ function docTypeLabel(text){
 function selectRootAxis(secCode){
   S.openSec = secCode;
   S.accDepth = 1;
+  if (window.HassanState) {
+    window.HassanState.currentSection = secCode === 'الف' ? 'management' : (secCode === 'ج' ? 'support' : 'care');
+    window.HassanState.currentSubView = 'grid';
+    window.HassanState.selectedAxisCode = null;
+    window.HassanState.selectedAxisTitle = '';
+    window.HassanState.selectedStandardCode = null;
+    window.HassanState.selectedStandardTitle = '';
+    window.HassanState.selectedMeasureCode = null;
+    window.HassanState.selectedMeasureTitle = '';
+    if (window.HassanHub && typeof window.HassanHub.saveState === 'function') window.HassanHub.saveState();
+  }
   const mine = myAxes();
   const firstAx = (mine.find(x => x.sec.code === secCode) || {}).ax;
   if(firstAx) S.axis = firstAx.code;

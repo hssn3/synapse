@@ -76,11 +76,14 @@ function buildMilestonesRaw() {
       desc: 'سنجه‌هایی که نشان ایمنی بیمار دارند در نمره‌ی نهایی دو برابر اثر می‌گذارند؛ در «سنجه‌ها»، برای هر یک از این سنجه‌ها وضعیت را از «هنوز بررسی نشده» به یکی از سه وضعیت واقعی (منطبق کامل/جزئی/غیرمنطبق) تغییر دهید.',
       page: 'measures', permission: 'edit_measure_status',
       progress(hospitalId) {
-        const total = query(`SELECT COUNT(*) c FROM accreditation_sections
-          WHERE level_type = 'measure' AND patient_safety_flag = 1`).rows[0].c;
+        const total = query(`SELECT COUNT(*) c FROM accreditation_sections m
+          LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ?
+          WHERE m.level_type = 'measure' AND m.patient_safety_flag = 1
+            AND COALESCE(ms.status, 'not_reviewed') <> 'not_applicable'`, [hospitalId]).rows[0].c;
         const have = query(`SELECT COUNT(*) c FROM measure_status ms
           JOIN accreditation_sections m ON ms.measure_id = m.id
-          WHERE ms.hospital_id = ? AND m.patient_safety_flag = 1 AND ms.status != 'not_reviewed'`, [hospitalId]).rows[0].c;
+          WHERE ms.hospital_id = ? AND m.patient_safety_flag = 1
+            AND ms.status NOT IN ('not_reviewed', 'not_applicable')`, [hospitalId]).rows[0].c;
         return { have, total };
       },
       done(hospitalId) {

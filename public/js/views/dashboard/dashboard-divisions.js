@@ -122,8 +122,8 @@ function renderDash(){
       </div>
       <div class="kpi-value"><span class="pct-num"><span>٪</span><span>${fa(sfPct)}</span></span></div>
       <div class="kpi-footer">
-        <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT||121)}</span>
-        <span>سنجه‌های الزامی</span>
+        <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT)}</span>
+        <span>سنجه‌های ایمنی قابل ارزیابی</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
     </div>

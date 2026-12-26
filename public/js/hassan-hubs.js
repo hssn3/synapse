@@ -585,7 +585,24 @@
     `;
   }
 
-  // رندر هاب ۱۰ کارتی مراقبت و درمان
+  // استخراج آمار زنده محور (تعداد استاندارد، سنجه قابل ارزیابی و درصد انطباق) برای کارت‌های بخش الف/ب/ج
+  function axisCardMetaHtml(axisCode) {
+    if (!window.S || !Array.isArray(window.S.sections)) return '';
+    const target = normCode(axisCode);
+    let found = null;
+    window.S.sections.forEach(sec => {
+      if (found) return;
+      (sec.axes || []).forEach(ax => {
+        if (!found && normCode(ax.code) === target) found = ax;
+      });
+    });
+    if (!found) return '';
+    const stdCount = (found.standards || []).length;
+    const st = typeof calc === 'function' ? calc(found.measures || []) : { total: (found.measures || []).length, pct: 0 };
+    return `<div class="hassan-mgmt-meta"><span>${fa(stdCount)} استاندارد · ${fa(st.total)} سنجه</span><span class="hassan-mgmt-pct">${fa(st.pct)}٪</span></div>`;
+  }
+
+  // رندر هاب ۹ کارتی مراقبت و درمان (ب-1 تا ب-9)
   window.renderHassanCareHub = function() {
     HassanState.currentSection = 'care';
     HassanState.currentSubView = 'grid';
@@ -596,6 +613,7 @@
           ${ax.icon}
         </div>
         <div class="hassan-mgmt-title">${ax.title}</div>
+        ${axisCardMetaHtml(ax.code)}
         <div class="hassan-mgmt-line"></div>
       </div>
     `).join('');
@@ -624,6 +642,7 @@
           ${ax.icon}
         </div>
         <div class="hassan-mgmt-title">${ax.title}</div>
+        ${ax.isSafety ? '' : axisCardMetaHtml(ax.code)}
         <div class="hassan-mgmt-line"></div>
       </div>
     `).join('');
@@ -652,6 +671,7 @@
           ${ax.icon}
         </div>
         <div class="hassan-mgmt-title">${ax.title}</div>
+        ${axisCardMetaHtml(ax.code)}
         <div class="hassan-mgmt-line"></div>
       </div>
     `).join('');
@@ -660,7 +680,7 @@
       <div class="hassan-dark-hub">
         ${renderHassanTopNav('support')}
         ${renderHassanSubBar('<span class="hassan-active-crumb">حمایت از گیرنده خدمت</span>', true, "go('acc')")}
-        <div class="hassan-mgmt-grid" style="grid-template-columns:repeat(2, 1fr);max-width:720px;margin:0 auto">
+        <div class="hassan-mgmt-grid hassan-mgmt-grid--support">
           ${cardsHtml}
         </div>
       </div>
@@ -1074,7 +1094,7 @@
     const secName = HassanState.currentSection || 'care';
     const secLabel = secName === 'management' ? 'رهبری و مدیریت' : (secName === 'support' ? 'حمایت از گیرنده خدمت' : 'مراقبت و درمان');
 
-    const allAxes = [...(window.ALL_CARE_AXES || []), ...(window.ALL_MANAGEMENT_AXES || []), ...(window.ALL_SUPPORT_AXES || [])];
+    const allAxes = [...CARE_AXES, ...MANAGEMENT_AXES, ...SUPPORT_AXES];
     const ax = allAxes.find(a => normCode(a.code) === normCode(axisCode));
     const axisTitle = ax ? ax.title : axisCode;
 
@@ -1715,7 +1735,17 @@
 
   // رندر داینامیک هوشمند بر مبنای وضعیت فعلی
   window.renderHassanDynamic = function(section) {
-    section = section || HassanState.currentSection || 'care';
+    const prevSection = HassanState.currentSection;
+    section = section || prevSection || 'care';
+    if (prevSection && section !== prevSection) {
+      HassanState.currentSubView = 'grid';
+      HassanState.selectedAxisCode = null;
+      HassanState.selectedAxisTitle = '';
+      HassanState.selectedStandardCode = null;
+      HassanState.selectedStandardTitle = '';
+      HassanState.selectedMeasureCode = null;
+      HassanState.selectedMeasureTitle = '';
+    }
     HassanState.currentSection = section;
 
     switch (HassanState.currentSubView) {

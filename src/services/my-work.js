@@ -71,9 +71,9 @@ const SIGNALS = [
       const codes = codesForAny(ctx.roleCode);
       return c(
         `SELECT COUNT(*) c FROM accreditation_sections m
+         LEFT JOIN measure_status s ON s.measure_id = m.id AND s.hospital_id = ?
          WHERE m.level_type = 'measure' AND m.responsible_role IN (${codes.map(() => '?').join(',')})
-           AND NOT EXISTS (SELECT 1 FROM measure_status s
-             WHERE s.measure_id = m.id AND s.hospital_id = ?)`, [...codes, h]);
+           AND COALESCE(s.status, 'not_reviewed') = 'not_reviewed'`, [h, ...codes]);
     } },
 
   { key: 'committee_actions_overdue', bucket: 'today', perms: ['view_committees', 'manage_committees'], page: 'committees',

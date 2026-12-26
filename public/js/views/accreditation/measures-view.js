@@ -122,7 +122,7 @@ function renderMeasures(){
     $('ptitle').textContent = activeSec ? activeSec.title : 'زیرمحورها';
 
     // رندر هاب‌های کارتی طراحی اولیه حسن منطبق بر اسکرین‌شات‌های مرجع (media_1789657297009.png و 12_36_54 و 12_37_09)
-    if((typeof renderHassanCareHub === 'function' || typeof renderHassanCareHub === 'function') && S.hassanCleanMode !== false){
+    if((typeof renderHassanDynamic === 'function' || typeof renderHassanCareHub === 'function') && S.hassanCleanMode !== false){
       const clearGlobalCrumb = () => { const nb = $('navcrumb'); if (nb) nb.innerHTML = ''; };
       if(activeSec && activeSec.code === 'ب'){
         $('content').innerHTML = (typeof renderHassanDynamic === 'function' ? renderHassanDynamic('care') : renderHassanCareHub());

@@ -172,7 +172,7 @@
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
             '<button type="button" class="gen6-tool-btn" title="مقایسه نمره خودارزیابی بخش‌ها با ممیزی داخلی و ارزیابی بیرونی و کشف سنجه‌های بدون فایل شاهد" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
-            '<button type="button" class="gen6-tool-btn" title="پایش ۱۲۱ سنجه ایمنی بیمار (★) با داده‌های زنده بخش‌ها و کنترل تاریخ بازنگری خط‌مشی‌ها و SOPها" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
+            '<button type="button" class="gen6-tool-btn" title="پایش ' + faNum(ps.total || 117) + ' سنجه ایمنی بیمار قابل ارزیابی (★) با داده‌های زنده بخش‌ها و کنترل تاریخ بازنگری خط‌مشی‌ها و SOPها" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
             '<button type="button" class="gen6-tool-btn" title="شاخص‌های عملکردی (KPI) خارج از حد هدف و وضعیت جلسات و مصوبات معوق کمیته‌های بیمارستانی" onclick="openGen6KpiCommModal(\'kpi\')">📈 شاخص‌ها و کمیته‌ها</button>' +
             '<button type="button" class="gen6-tool-btn" title="انتخاب خدماتی که در بیمارستان شما وجود ندارد (مثل روان‌پزشکی یا رادیوتراپی) تا به‌صورت خودکار غیرقابل ارزیابی (NA) شوند" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
             '<button type="button" class="gen6-tool-btn" title="فهرست سنجه‌های ناقص به ترتیب اثر روی امتیاز و ساخت خودکار اقدام اصلاحی (CAPA) با یک کلیک" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +

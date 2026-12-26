@@ -23,7 +23,8 @@
     "note": "Verified live against hospital.db accreditation_sections: 3 main sections, 18 axes, 88 standards, 395 measures (0 duplicates, 0 orphan parents)."
   },
   "synapse_counts": {
-    "roles_db_active": 26,
+    "roles_db_active": 31,
+    "roles_login_tiles_active": 30,
     "roles_canonical_registry": 31,
     "roles_aliases_registry": 11,
     "modules": 61,
@@ -31,6 +32,9 @@
     "applicable_general": 378,
     "not_applicable_general": 17,
     "applicable_psychiatric": 395,
+    "safety_total_system": 121,
+    "safety_applicable_general": 117,
+    "safety_not_applicable_general": 4,
     "quarters": { "Q1": 99, "Q2": 99, "Q3": 98, "Q4": 99 }
   },
   "totals_definitions": [
