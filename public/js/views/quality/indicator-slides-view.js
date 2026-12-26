@@ -364,12 +364,12 @@ function drawIndicatorSlidesView() {
         <div class="islide-header-info">
           <div class="islide-badge-chip">◈ سامانه جامع پایش، تحلیل و ثبت شاخص‌های ${esc(getHospitalName())}</div>
           <h2 class="islide-page-title">داشبورد تحلیلی و ابزار جامع شاخص‌ها (۱۴۰۴ - ۱۴۰۵)</h2>
-          <div class="islide-page-sub">تحلیل خط‌به‌خط، داده‌های ماهانه، نمودارهای مقایسه‌ای و ثبت مقادیر ${fa(totalCount)} شاخص در ۷ سرفصل کلان</div>
+          <div class="islide-page-sub">تحلیل خط‌به‌خط، داده‌های ماهانه، نمودارهای مقایسه‌ای و ثبت مقادیر ۷۶ شاخص در ۷ سرفصل کلان</div>
         </div>
 
         <div class="islide-top-actions">
           <div class="islide-search-box">
-            <input type="text" placeholder="جستجو در ${fa(totalCount)} شاخص…" value="${esc(ISLIDE_STATE.searchQuery)}" oninput="onSlideSearch(this.value)">
+            <input type="text" placeholder="جستجو در ۷۶ شاخص…" value="${esc(ISLIDE_STATE.searchQuery)}" oninput="onSlideSearch(this.value)">
             <span class="search-icon-hint">🔍</span>
           </div>
 
@@ -378,7 +378,7 @@ function drawIndicatorSlidesView() {
             <button class="btn btn-o btn-sm ${ISLIDE_STATE.viewMode === 'slide' ? 'btn-active' : ''}" onclick="setSlideViewMode('slide')" title="پرزنتیشن و اسلایدهای تحلیلی">
               📽️ پرزنتیشن و اسلایدها
             </button>
-            <button class="btn btn-o btn-sm ${ISLIDE_STATE.viewMode === 'grid' ? 'btn-active' : ''}" onclick="setSlideViewMode('grid')" title="گالری تمام شاخص‌ها">
+            <button class="btn btn-o btn-sm ${ISLIDE_STATE.viewMode === 'grid' ? 'btn-active' : ''}" onclick="setSlideViewMode('grid')" title="گالری تمام ۷۶ شاخص">
               ▦ گالری شاخص‌ها (${fa(totalCount)})
             </button>
             <button class="btn btn-o btn-sm ${ISLIDE_STATE.viewMode === 'editor' ? 'btn-active' : ''}" onclick="setSlideViewMode('editor')" title="ابزار ورود و ویرایش داده‌های ماهانه اکسل">
@@ -446,7 +446,7 @@ function renderSlidePlayer(slide, list) {
   const idx = list.indexOf(slide);
   const total = list.length;
   const theme = ISLIDE_THEMES[slide.section_id] || { primary: '#38bdf8', secondary: '#f59e0b', bg: 'rgba(56,189,248,0.08)', border: '#0284c7' };
-  const canEdit = hasPerm('manage_indicators') || hasPerm('manage_indicator_slides') || hasPerm('manage_bsc') || (S.user && ['admin', 'nursing_director', 'hospital_president', 'quality_control_manager'].includes(S.user.role_code));
+  const canEdit = hasPerm('manage_indicators') || hasPerm('manage_indicator_slides') || hasPerm('manage_bsc') || (S.user && ['admin', 'nursing_director', 'hospital_president', 'quality_control_manager'].includes(canonicalRoleCode(S.user.role_code)));
   const accred = getAccreditationStandardForSlide(slide);
   const metrics = calculateSlideMetrics(slide);
 

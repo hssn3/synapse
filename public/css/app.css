@@ -182,7 +182,7 @@ html[data-anim="off"] *{animation-duration:.001ms!important}
    طبق درخواست کاربر، همه‌ی دکمه‌های شناور (راهنما، تنظیمات نمایش، خانه) در یک ستون
    واحد پایین-چپ جمع شده‌اند تا نه با هم و نه با محتوای صفحه تداخل نداشته باشند —
    از بالا به پایین: راهنما (طلایی) → تنظیمات نمایش (پالت) → خانه. */
-.floatdock{position:fixed;left:18px;bottom:18px;z-index:9990;display:flex !important;flex-direction:column;gap:10px;align-items:flex-start}
+.floatdock{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9990;display:flex !important;flex-direction:column;gap:10px;align-items:flex-start}
 #guideDockBtn, #guidePanel {display:none !important}
 .dock-btn{width:46px;height:46px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;position:relative;
   cursor:pointer;font-family:inherit;font-size:18px;background:rgba(6,13,24,.9);border:1px solid var(--bd);
@@ -251,7 +251,7 @@ html[data-theme="light"] .settdrawer{background:rgba(255,255,255,.96)}
   background:rgba(245,240,224,.06);border:1px solid var(--bd);color:var(--th);font-size:16px}
 html[data-theme="light"] .themebtn{background:rgba(9,19,36,.06)}
 @media(max-width:700px){
-  .floatdock{left:10px;bottom:10px;gap:8px}
+  .floatdock{left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:8px}
   .dock-btn{width:40px;height:40px;font-size:16px}
   .settdrawer{left:10px;bottom:calc(10px + 2*40px + 1*8px + 12px);width:calc(100vw - 20px)}
   .dockmenu{width:min(200px,calc(100vw - 20px))}
@@ -695,7 +695,12 @@ cursor:pointer;color:var(--tm);margin-bottom:2px;transition:.15s}
 .nitem:hover{background:rgba(255,255,255,.05);color:var(--th)}
 .nitem.on{background:linear-gradient(90deg,rgba(212,175,90,.2),rgba(212,175,90,.04));color:var(--gdl);font-weight:700;
 box-shadow:inset 0 0 0 1px rgba(212,175,90,.22),0 2px 14px rgba(212,175,90,.14)}
-.nitem .ic{width:18px;text-align:center}
+/* منوی کناری بریده: متن بلند سمت/بخش در فلکس min-width:auto دارد و زیر
+   overflow:hidden سایدبار بریده می‌شد و شمارنده روی عنوان می‌نشست؛ متن
+   حالا جمع/شکسته می‌شود و آیکون و شمارنده ثابت می‌مانند. */
+.nitem .ic{width:18px;text-align:center;flex:none}
+.nitem .ntxt,.navgroup-hd .ngt,.sect,.axi .anm{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.6}
+.nitem .nbadge,.cnt,.chev,.nlock{flex:none}
 /* آیتم منوی «بخش خریداری‌نشده» — همچنان دیده و کلیک‌پذیر است (تجربه‌ی upsell)، فقط کم‌رنگ‌تر با قفل */
 .nitem-locked{opacity:.55}
 .nitem-locked:hover{opacity:.85}
@@ -1417,11 +1422,11 @@ html[data-theme="light"] .duty-cad{background:rgba(212,175,90,.2)}
 }
 
 /* ---- گوشه‌ی چرخ‌دنده‌ی «مدیر داخلی» (نقش admin) ---- */
-.admin-gear{position:fixed;left:18px;bottom:18px;z-index:60;width:44px;height:44px;border-radius:50%;
+.admin-gear{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:60;width:44px;height:44px;border-radius:50%;
   border:1px solid var(--bds);background:linear-gradient(160deg,rgba(10,26,61,.94),rgba(8,17,31,.94));
   color:var(--gdl);font-size:19px;cursor:pointer;box-shadow:var(--glow-gd);transition:transform .2s}
 .admin-gear:hover{transform:rotate(35deg) scale(1.05)}
-.admin-gear-panel{position:fixed;left:18px;bottom:70px;z-index:60;width:270px;padding:12px;
+.admin-gear-panel{position:fixed;right:18px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:60;width:270px;padding:12px;
   display:flex;flex-direction:column;gap:6px}
 .agp-t{font-size:12px;color:var(--gdl);font-weight:700;margin-bottom:2px}
 .agp-sub{font-size:10.5px;color:var(--td);margin:2px 0 -2px}
@@ -1432,7 +1437,7 @@ html[data-theme="light"] .duty-cad{background:rgba(212,175,90,.2)}
 .agp-i .ic{font-size:16px;color:var(--gdl);width:20px;text-align:center;flex-shrink:0}
 .agp-i b{display:block;font-size:12.5px;color:var(--th)}
 .agp-i span{display:block;font-size:10.5px;color:var(--td);margin-top:2px;line-height:1.5}
-@media(max-width:700px){ .admin-gear{left:12px;bottom:12px} .admin-gear-panel{left:12px;bottom:62px;width:calc(100vw - 24px);max-width:300px} }
+@media(max-width:700px){ .admin-gear{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))} .admin-gear-panel{right:12px;bottom:calc(62px + env(safe-area-inset-bottom,0px));width:calc(100vw - 24px);max-width:300px} }
 
 /* ---- پرسنل و برنامه‌ی شیفت (public/js/shift-schedule.js) ---- */
 .ss-grid-wrap{overflow-x:auto;max-width:100%}
@@ -1631,14 +1636,14 @@ tr.ss-cust-row td{background:rgba(212,175,90,.10);font-size:9.5px;padding:3px 6p
   background:rgba(125,145,190,.10);color:var(--tx);padding:0 12px;font-size:13px;font-family:inherit}
 .gsearch input:focus{outline:none;border-color:var(--gdl);background:rgba(125,145,190,.16)}
 .gsres{position:absolute;top:calc(100% + 6px);inset-inline:0;z-index:60;max-height:60vh;overflow-y:auto;
-  background:var(--pan,#12203a);border:1px solid var(--bd);border-radius:12px;
+  background:var(--gb,#ffffff);color:var(--th,#0f172a);border:1px solid var(--bd,#dde5ef);border-radius:12px;
   box-shadow:0 18px 44px rgba(0,0,0,.42);padding:6px}
 .gsres.hide{display:none}
-.gs-head{font-size:11.5px;color:var(--mut);padding:6px 10px 8px}
+.gs-head{font-size:11.5px;color:var(--td,#64748b);padding:6px 10px 8px}
 .gs-grp{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;
   color:var(--gdl);font-weight:700;padding:8px 10px 4px;border-top:1px solid var(--bd);margin-top:4px}
 .gs-grp:first-of-type{border-top:0;margin-top:0}
-.gs-grp i{font-style:normal;color:var(--mut);font-weight:400}
+.gs-grp i{font-style:normal;color:var(--td,#64748b);font-weight:400}
 .gs-item{padding:7px 10px;border-radius:8px;cursor:pointer}
 .gs-item:hover,.gs-item.on{background:rgba(125,145,190,.16)}
 /* متنِ سنجه‌ها گاهی چند بند است؛ بدون این محدودیت، یک نتیجه کلِ پنجره را
@@ -1646,9 +1651,9 @@ tr.ss-cust-row td{background:rgba(212,175,90,.10);font-size:9.5px;padding:3px 6p
 .gs-t{font-size:13px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;
   -webkit-box-orient:vertical;overflow:hidden}
 .gs-t mark{background:rgba(226,183,92,.28);color:inherit;border-radius:3px;padding:0 2px}
-.gs-s{font-size:11px;color:var(--mut);margin-top:2px;display:flex;gap:6px;align-items:center}
+.gs-s{font-size:11px;color:var(--td,#64748b);margin-top:2px;display:flex;gap:6px;align-items:center}
 .gs-s code{direction:ltr;background:rgba(125,145,190,.14);border-radius:5px;padding:0 5px}
-.gs-empty{padding:14px 10px;font-size:12.5px;color:var(--mut);text-align:center}
+.gs-empty{padding:14px 10px;font-size:12.5px;color:var(--td,#64748b);text-align:center}
 @media (max-width:900px){ .gsearch{order:9;flex-basis:100%;max-width:none;margin:8px 0 0} }
 @media print{ .gsearch{display:none!important} }
 

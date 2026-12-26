@@ -68,9 +68,7 @@
     if (MX.level && String(m.l) !== MX.level) return false;
     if (MX.safe && !m.f) return false;
     if (!MX.q) return true;
-    var q = U.normSearch(MX.q);
-    var hay = U.normSearch(m.c + ' ' + m.s + ' ' + m.ax + ' ' + (m.std || ''));
-    return hay.indexOf(q) !== -1 || hay.replace(/\s+/g, '').indexOf(q.replace(/\s+/g, '')) !== -1;
+    return U.matchQ(m.c + ' ' + m.s, MX.q);
   }
 
   function measureRow(m) {

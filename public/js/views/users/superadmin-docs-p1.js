@@ -129,7 +129,7 @@ const MODULE_DOCS=[
     roles:'بدون نیاز به ورود؛ فقط rate-limit روی فرم‌های ثبت.',
     deps:'لینک «درگاه همگانی ↗» کنار هر بیمارستان در تب «بیمارستان‌ها و بکاپ» همین پنل، به همین دروازه می‌رود.',
     apis:[{m:'GET',p:'/api/public/hospitals',auth:'بدون ورود',resp:'فهرست بیمارستان‌های فعال برای صفحه‌ی انتخاب مرکز'},
-      {m:'GET',p:'/entry/hospital/:id/roles',auth:'بدون ورود',resp:'فهرست سمت‌های فعال مرکز برای صفحه انتخاب سمت (ورود با رمز عبور الزامی)'}]},
+      {m:'GET',p:'/entry/hospital/:id/roles',auth:'بدون ورود',resp:'نقش‌های قابل ورود سریع برای آن بیمارستان (dev/demo)'}]},
   {id:'programs', name:'برنامه‌های بهبود', purpose:'پیشنهاد اقدام بهبود، جریان تأیید/رد و پیگیری پیشرفت.',
     fe:'public/js/app.js → renderPrograms() (خط ۶۹۲۸)',
     be:'src/routes/api.js → GET/POST/PUT/DELETE /programs* (خط ۳۲۸۸-۳۳۸۵)، approve/reject (خط ۳۳۵۸-۳۳۵۹)',

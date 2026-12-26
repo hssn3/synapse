@@ -1,10 +1,45 @@
 (function () {
-  var BASE = '/synapse';
+  // Mount detection: shared-host subpath deploy lives under /synapse,
+  // the dedicated server serves the app at the domain root. Hardcoding
+  // /synapse on a root deploy rewrote /api/server-time to
+  // /synapse/api/server-time, which returned SPA HTML instead of JSON
+  // (server-time sync JSON parse error, first root request failing).
+  function detectBase() {
+    try {
+      var p = String((typeof location !== 'undefined' && location.pathname) || '');
+      if (p === '/synapse' || p.indexOf('/synapse/') === 0 || /^\/proxy\/[^/]+\/synapse(?:\/|$)/.test(p)) {
+        return '/synapse';
+      }
+      if (p === '/proxy' || p.indexOf('/proxy/') === 0) {
+        var s = String((typeof location !== 'undefined' && location.search) || '');
+        var qUrl = '';
+        if (typeof URLSearchParams !== 'undefined') {
+          qUrl = new URLSearchParams(s).get('url') || '';
+        } else {
+          var m = s.match(/[?&]url=([^&]+)/);
+          if (m) qUrl = decodeURIComponent(m[1].replace(/\+/g, ' '));
+        }
+        if (qUrl) {
+          try {
+            var u = new URL(qUrl, (typeof location !== 'undefined' && location.origin) || 'https://hsssn.ir');
+            if (u.pathname === '/synapse' || u.pathname.indexOf('/synapse/') === 0) {
+              return '/synapse';
+            }
+          } catch (e) {
+            if (/(?:^|\/)synapse(?:\/|[?#]|$)/.test(qUrl)) return '/synapse';
+          }
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  var BASE = detectBase();
   window.__SYNAPSE_BASE__ = BASE;
 
   var APP_ROOT_RE = /^\/(api|img|bg|fonts|css|js|dist|public|accreditation|uploads|admin313|healthz|catalog\.html|index\.html|sw\.js|manifest\.json|apple-touch-icon\.png)(?:[/?#]|$)/;
 
   function withBase(url) {
+    if (!BASE) return url;
     if (typeof url !== 'string' || !url) return url;
     if (url === BASE || url.indexOf(BASE + '/') === 0 || url.indexOf(BASE + '?') === 0 || url.indexOf(BASE + '#') === 0) {
       return url;
@@ -73,7 +108,7 @@
     navigator.serviceWorker.register = function (scriptURL, options) {
       var u = typeof scriptURL === 'string' ? withBase(scriptURL) : scriptURL;
       var opts = Object.assign({}, options || {});
-      if (!opts.scope) opts.scope = BASE + '/';
+      if (!opts.scope) opts.scope = BASE ? BASE + '/' : '/';
       return origReg(u, opts);
     };
   }

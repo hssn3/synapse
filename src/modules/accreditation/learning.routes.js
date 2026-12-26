@@ -14,6 +14,8 @@ const {
   loadOverrides, headNurseWardsOf, codeCmp,
 } = require('../common');
 const { ROLE_AXES } = require('../../config/role-axes');
+const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
+const { ownersForMeasure, normalizeFa, ownerHit } = require('./step-owners-reference');
 
 const SEP = '\uf0a7';
 
@@ -102,23 +104,11 @@ function unique(list) {
   return [...new Set((list || []).filter(Boolean))];
 }
 
-function normalizeFa(value) {
-  return String(value == null ? '' : value)
-    .replace(/[\u064A\u0649]/g, 'ی')
-    .replace(/\u0643/g, 'ک')
-    .replace(/[\u200c\u200e\u200f]/g, ' ')
-    .replace(/[()\[\]{}«»"'،؛:.,\/\\\-–—_]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-function parseOwners(raw) {
-  if (Array.isArray(raw)) return raw.map(x => (x == null ? null : String(x)));
-  try {
-    const parsed = JSON.parse(raw || '[]');
-    return Array.isArray(parsed) ? parsed.map(x => (x == null ? null : String(x))) : [];
-  } catch (e) { return []; }
+// کد مستعار نقش باید همان دامنهٔ آموزشی و برچسب‌های سمتِ کد اصلی را بگیرد؛
+// وگرنه مثلاً مسئول ایمنی بیمار با کد مستعار محور اضافه و برچسب «گام سمت شما»
+// را از دست می‌دهد، در حالی که با کد اصلی هر دو را دارد.
+function learningRoleCode(user) {
+  return canonicalRole(user && user.role_code) || (user && user.role_code);
 }
 
 function splitDetail(text) {
@@ -127,7 +117,9 @@ function splitDetail(text) {
 
 // گام‌ها هم‌طول آرایهٔ مالکان‌اند؛ هر بخش اضافه (معمولاً توضیح یا شرط احراز) مالک گام نیست.
 function splitSteps(measure) {
-  const owners = parseOwners(measure.step_owners);
+  // اگر ستون step_owners دیتابیس خالی باشد، مالکان از JSON مرجع کتاب خوانده
+  // می‌شوند تا «سنجه مرتبط» و برچسب «گام سمت شما» صفر/ناپدید نشوند.
+  const owners = ownersForMeasure(measure);
   const segments = splitDetail(measure.detail_text);
   const stepCount = owners.length ? Math.min(owners.length, segments.length) : segments.length;
   const steps = segments.slice(0, stepCount).map((text, i) => ({
@@ -151,9 +143,12 @@ function wardInfoOf(user) {
 }
 
 function axesOfRole(roleCode) {
+  // responsible_role سنجه ممکن است با کد اصلی یا مستعار ذخیره شده باشد؛ هر دو شکل خوانده شود.
+  const canonical = canonicalRole(roleCode);
+  const codes = canonical ? codesForCanonical(canonical) : [roleCode];
   const rows = query(
-    "SELECT code FROM accreditation_sections WHERE level_type = 'measure' AND responsible_role = ?",
-    [roleCode]
+    `SELECT code FROM accreditation_sections WHERE level_type = 'measure' AND responsible_role IN (${codes.map(() => '?').join(',')})`,
+    codes
   ).rows;
   return unique(rows.map(r => axisCodeOf(r.code)));
 }
@@ -179,9 +174,9 @@ function learningScope(user, wards) {
   const sources = {};
   for (const code of base) sources[code] = 'role';
 
-  const known = Object.prototype.hasOwnProperty.call(ROLE_AXES, user.role_code);
+  const known = Object.prototype.hasOwnProperty.call(ROLE_AXES, learningRoleCode(user));
   const fallback = known ? [] : axesOfRole(user.role_code);
-  for (const code of (LEARNING_EXTRA_AXES[user.role_code] || []).concat(fallback)) {
+  for (const code of (LEARNING_EXTRA_AXES[learningRoleCode(user)] || []).concat(fallback)) {
     if (!sources[code]) sources[code] = 'role-extra';
   }
 
@@ -233,30 +228,19 @@ function makeMatcher(user, wards) {
     }
   }
 
-  const roleAliases = (ROLE_OWNER_ALIASES[user.role_code] || []).slice();
+  const roleAliases = (ROLE_OWNER_ALIASES[learningRoleCode(user)] || []).slice();
   roleAliases.forEach(x => {
     const n = normalizeFa(x);
     if (n) roleKeys.add(n);
   });
 
-  const teamAliases = (TEAM_OWNER_ALIASES[user.role_code] || []).slice();
+  const teamAliases = (TEAM_OWNER_ALIASES[learningRoleCode(user)] || []).slice();
   teamAliases.forEach(x => {
     const n = normalizeFa(x);
     if (n) teamKeys.add(n);
   });
 
-  function hit(key, owner) {
-    if (!key || !owner) return false;
-    if (key === owner) return true;
-    const asciiKey = /^[a-z0-9 ]+$/.test(key);
-    const asciiOwner = /^[a-z0-9 ]+$/.test(owner);
-    if (asciiKey || asciiOwner) {
-      const kt = key.split(' ').filter(Boolean);
-      const ot = owner.split(' ').filter(Boolean);
-      return kt.some(t => t.length >= 2 && ot.includes(t));
-    }
-    return key.length >= 4 && (key.includes(owner) || owner.includes(key));
-  }
+  const hit = ownerHit;
 
   return function match(owner) {
     const o = normalizeFa(owner);

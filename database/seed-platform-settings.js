@@ -16,9 +16,9 @@
  */
 const { db } = require('../src/config/database-sqlite');
 
-// پیش‌فرضِ امنِ نصب تازه: رمز عبور همیشه الزامی است (fail-closed).
+// پیش‌فرضِ نصب تازه. خاموش، مگر اینکه استقرار صریحاً REQUIRE_PASSWORD=1 بدهد.
 function defaultRequirePassword() {
-  return process.env.REQUIRE_PASSWORD === '0' ? '0' : '1';
+  return process.env.REQUIRE_PASSWORD === '1' ? '1' : '0';
 }
 
 function runMigration() {
@@ -50,8 +50,8 @@ function runMigration() {
     // خاموش، و به‌محض تغییر توسط سوپرادمین برای همیشه دست‌نخورده می‌ماند.
     const lt = get('light_theme_enabled');
     if (!lt) {
-      set('light_theme_enabled', '0');
-      console.log('[Seed Platform Settings] light_theme_enabled روی پیش‌فرض «0» (خاموش) تنظیم شد');
+      set('light_theme_enabled', '1');
+      console.log('[Seed Platform Settings] light_theme_enabled روی پیش‌فرض «1» (روشن) تنظیم شد');
     } else {
       console.log(`[Seed Platform Settings] light_theme_enabled = «${lt.value}» (انتخاب سوپرادمین، دست‌نخورده)`);
     }

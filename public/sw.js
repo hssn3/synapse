@@ -1,7 +1,7 @@
 'use strict';
 // Service Worker حداقلی PWA — نسخه باندل‌شده (Phase 9)
 // فقط پوسته و فایل‌های استاتیک باندل‌شده را کش می‌کند؛ API هرگز کش نمی‌شود.
-const CACHE = 'hosp-v42-wave2-hotfix';
+const CACHE = 'hosp-v44-proxy-base';
 const SHELL = [
   '/synapse/',
   '/synapse/index.html',
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (e) => {
 
   if (NETWORK_FIRST.some((rx) => rx.test(url.pathname))) {
     e.respondWith(
-      fetch(new Request(e.request, { cache: 'no-store' }))
+      fetch(e.request)
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});

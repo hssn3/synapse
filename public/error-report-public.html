@@ -25,17 +25,17 @@
       یک «کد رهگیری» دریافت می‌کنید. درج نام گزارش‌دهنده الزامی نیست.</div>
     <form id="f">
       <div class="grid2">
-        <div><label>بخش بروز خطا</label><input name="error_ward" maxlength="120" placeholder="مثال: بخش جراحی زنان"></div>
-        <div><label>بخش گزارش‌دهنده</label><input name="department" maxlength="120" placeholder="مثال: مدیریت خدمات پرستاری"></div>
+        <div><label for="e_ward">بخش بروز خطا</label><input name="error_ward" id="e_ward" maxlength="120" placeholder="مثال: بخش جراحی زنان"></div>
+        <div><label for="e_department">بخش گزارش‌دهنده</label><input name="department" id="e_department" maxlength="120" placeholder="مثال: مدیریت خدمات پرستاری"></div>
       </div>
       <div class="grid2">
-        <div><label>دسته‌بندی خطا</label><input name="error_category" maxlength="120" placeholder="مثال: دارویی / تشخیصی / تجهیزات"></div>
+        <div><label for="e_category">دسته‌بندی خطا</label><input name="error_category" id="e_category" maxlength="120" placeholder="مثال: دارویی / تشخیصی / تجهیزات"></div>
         <div><label for="severity">شدت خطا</label><select name="severity" id="severity">
           <option value="">—</option><option>خفیف</option><option>متوسط</option><option>شدید</option><option>بحرانی</option>
         </select></div>
       </div>
-      <label class="req">شرح خطا و اقدامات انجام‌شده</label>
-      <textarea name="description" required placeholder="آنچه رخ داد، عوارض ایجادشده و اقداماتی که انجام شد"></textarea>
+      <label class="req" for="e_description">شرح خطا و اقدامات انجام‌شده</label>
+      <textarea name="description" id="e_description" required placeholder="آنچه رخ داد، عوارض ایجادشده و اقداماتی که انجام شد"></textarea>
       <div class="grid2">
         <div><label for="is_self_declaration">آیا این گزارش خوداظهاری است؟</label><select name="is_self_declaration" id="is_self_declaration">
           <option value="0">خیر</option><option value="1">بله</option></select></div>
@@ -43,8 +43,8 @@
           <option value="0">خیر</option><option value="1">بله</option></select></div>
       </div>
       <div id="rcaw" style="display:none">
-        <label class="req">متن تحلیل ریشه‌ای (RCA)</label>
-        <textarea name="rca_text" placeholder="علل ریشه‌ای، زنجیرهٔ رخداد و اقدامات اصلاحی پیشنهادی"></textarea>
+        <label class="req" for="e_rca">متن تحلیل ریشه‌ای (RCA)</label>
+        <textarea name="rca_text" id="e_rca" placeholder="علل ریشه‌ای، زنجیرهٔ رخداد و اقدامات اصلاحی پیشنهادی"></textarea>
       </div>
       <button type="submit" id="sb">ثبت گزارش</button>
     </form>
@@ -57,74 +57,40 @@
 (function(){
   var m = location.pathname.match(/\/public\/error-report\/([^/?#]+)/);
   var hospital = m ? decodeURIComponent(m[1]) : new URLSearchParams(location.search).get('hospital');
-  var formEl = document.getElementById('f');
   var msg = document.getElementById('msg'), btn = document.getElementById('sb');
-  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function show(cls, text){ msg.className = 'msg ' + cls; msg.textContent = text; }
   function showHtml(cls, html){ msg.className = 'msg ' + cls; msg.innerHTML = html; }
-  function bindHospital(hid){
-    hospital = hid;
-    var backHref = '/?hospital=' + encodeURIComponent(hospital);
+  if (!hospital) show('err', 'شناسه بیمارستان در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی بیمارستان استفاده کنید.');
+  else {
+    var backHref = '/public/services/' + encodeURIComponent(hospital);
     document.getElementById('back').href = backHref;
     document.getElementById('closeTop').href = backHref;
-    initPubLetterhead(hospital);
   }
-  if (!hospital) {
-    formEl.style.display = 'none';
-    fetch('/api/public/hospitals').then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
-      var list = (d && d.hospitals) || [];
-      if (list.length === 1 && list[0].id) {
-        bindHospital(list[0].id);
-        formEl.style.display = '';
-      } else {
-        show('err', 'شناسه مرکز در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی مرکز استفاده کنید.');
-      }
-    }).catch(function(){
-      show('err', 'شناسه مرکز در نشانی صفحه وجود ندارد. لطفاً از لینک/کد QR رسمی مرکز استفاده کنید.');
-    });
-  } else {
-    bindHospital(hospital);
-  }
+  initPubLetterhead(hospital);
 
   // متن RCA فقط وقتی لازم است دیده شود — همان رفتار شرطی فرم داخل سامانه
   document.getElementById('nr').addEventListener('change', function(){
     document.getElementById('rcaw').style.display = this.value === '1' ? '' : 'none';
   });
 
-  formEl.addEventListener('submit', function(e){
+  document.getElementById('f').addEventListener('submit', function(e){
     e.preventDefault();
-    if (!hospital || btn.disabled) return;
+    if (!hospital) return;
     var body = { hospital_id: hospital, is_anonymous: true };
     new FormData(e.target).forEach(function(v, k){ body[k] = String(v).trim(); });
-    if (!body.description) { show('err', 'شرح خطا الزامی است'); return; }
     body.needs_rca = body.needs_rca === '1';
     body.is_self_declaration = body.is_self_declaration === '1';
-    if (body.needs_rca && !body.rca_text) { show('err', 'در صورت نیاز به تحلیل ریشه‌ای، متن آن الزامی است'); return; }
     btn.disabled = true;
-    btn.textContent = 'در حال ثبت…';
     fetch('/api/public/medical-error', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     }).then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
       .then(function(res){
-        if (!res.ok || !res.d || !res.d.tracking_code) {
-          show('err', (res.d && res.d.error) || 'خطا در ثبت گزارش');
-          btn.disabled = false;
-          btn.textContent = 'ثبت گزارش';
-          return;
-        }
+        if (!res.ok) { show('err', res.d.error || 'خطا در ثبت گزارش'); btn.disabled = false; return; }
         e.target.style.display = 'none';
-        var code = String(res.d.tracking_code);
-        showHtml('ok', 'گزارش شما با موفقیت ذخیره شد. کد رهگیری: <b dir="ltr">' + esc(code) + '</b> — لطفاً آن را نگه دارید.' +
-          '<br><button type="button" id="copyCodeBtn" style="margin-top:10px;padding:6px 14px;border-radius:8px;cursor:pointer">کپی کد رهگیری</button> ' +
-          '<a class="backbtn" href="' + (hospital ? '/?hospital=' + encodeURIComponent(hospital) : '/') + '">بازگشت به خدمات ›</a>');
-        var cb = document.getElementById('copyCodeBtn');
-        if (cb) cb.addEventListener('click', function(){
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(code).then(function(){ cb.textContent = '✓ کپی شد'; }).catch(function(){});
-          }
-        });
+        showHtml('ok', 'گزارش شما ثبت شد. کد رهگیری: <b>' + res.d.tracking_code + '</b> — لطفاً آن را نگه دارید.' +
+          '<br><a class="backbtn" href="' + (hospital ? '/public/services/' + encodeURIComponent(hospital) : '/') + '">بازگشت به خدمات ›</a>');
       })
-      .catch(function(){ show('err', 'ارتباط با سرور برقرار نشد'); btn.disabled = false; btn.textContent = 'ثبت گزارش'; });
+      .catch(function(){ show('err', 'ارتباط با سرور برقرار نشد'); btn.disabled = false; });
   });
 })();
 </script>

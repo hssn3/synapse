@@ -26,7 +26,7 @@ const CreateFormVersionSchema = z.object({
 const UpdateFormPermissionsSchema = z.object({
   permissions: z.array(z.object({
     role_code: z.string(),
-    can_view: z.boolean().default(true),
+    can_view: z.boolean().default(false), // fail-closed: نبودِ مقدار یعنی عدم دسترسی، مثل بقیه مجوزها
     can_fill: z.boolean().default(false),
     can_edit: z.boolean().default(false),
     can_approve: z.boolean().default(false),
@@ -38,18 +38,7 @@ const UpdateFormPermissionsSchema = z.object({
 // اعتبارسنجی بررسی پاسخ فرم
 const ReviewSubmissionSchema = z.object({
   status: z.enum(['approved', 'rejected']),
-  rejection_reason: z.string().nullable().optional()
-}).superRefine((val, ctx) => {
-  if (val.status === 'rejected') {
-    const reason = typeof val.rejection_reason === 'string' ? val.rejection_reason.trim() : '';
-    if (!reason) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['rejection_reason'],
-        message: 'دلیل رد پاسخ الزامی است'
-      });
-    }
-  }
+  rejection_reason: z.string().optional()
 });
 
 module.exports = {

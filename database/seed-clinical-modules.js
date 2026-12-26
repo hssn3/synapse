@@ -2,10 +2,11 @@
 // جداول ماژول‌های بالینی: Morse Fall Scale, Braden Scale, Critical Values Alerting, ADR, HSI, Medical Waste Logs
 
 const Database = require('better-sqlite3');
-const path = require('path');
+// مسیر از src/config/paths.js — نه path.join(__dirname,'hospital.db')؛
+// مسیر ثابت یعنی با DATA_DIR جداول در فایل دیگری ساخته می‌شدند و اپ آن‌ها را نمی‌دید.
+const { dbPath } = require('../src/config/paths');
 
 function runMigration() {
-  const dbPath = path.join(__dirname, 'hospital.db');
   const db = new Database(dbPath);
 
   console.log('[ClinicalModules] Creating clinical module tables...');
@@ -180,7 +181,7 @@ function runMigration() {
       corrective_actions TEXT,
       follow_up_date TEXT,
       
-      status TEXT DEFAULT 'completed',
+      status TEXT DEFAULT 'in_progress',
       reviewed_by TEXT,
       review_date TEXT,
       notes TEXT,
@@ -207,7 +208,7 @@ function runMigration() {
       autoclaved_kg REAL DEFAULT 0,
 
       autoclave_cycle_no TEXT,
-      spore_test_status TEXT DEFAULT 'negative',
+      spore_test_status TEXT DEFAULT 'pending',
       chemical_indicator_pass INTEGER DEFAULT 0,
       disposal_manifest_no TEXT,
       contractor_truck_no TEXT,

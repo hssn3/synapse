@@ -3,13 +3,15 @@
  * Tests: Schema generation, Ajv compilation, Dynamic Form Submission,
  * Field-level ACLs, and Immutable Versioning.
  */
-const { describe, it, before } = require('node:test');
+const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const formService = require('../src/modules/forms/form.service');
 const { db } = require('../src/config/database-sqlite');
 
 describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
   let testHospitalId;
+  const createdFormIds = [];
+  const createdSubmissionIds = [];
   const nurseUser = { id: 'usr-nurse-test', role_code: 'nurse', hospital_id: 'test-hosp' };
   const headNurseUser = { id: 'usr-hn-test', role_code: 'head_nurse', hospital_id: 'test-hosp' };
 
@@ -18,6 +20,20 @@ describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
     testHospitalId = hosp ? hosp.id : 'hosp-default';
     nurseUser.hospital_id = testHospitalId;
     headNurseUser.hospital_id = testHospitalId;
+  });
+
+  after(() => {
+    try {
+      for (const sid of createdSubmissionIds) {
+        db.prepare('DELETE FROM form_submissions WHERE id = ?').run(sid);
+      }
+      for (const fid of createdFormIds) {
+        db.prepare('DELETE FROM form_submissions WHERE form_id = ?').run(fid);
+        db.prepare('DELETE FROM form_permissions WHERE form_id = ?').run(fid);
+        db.prepare('DELETE FROM form_versions WHERE form_id = ?').run(fid);
+        db.prepare('DELETE FROM forms WHERE id = ?').run(fid);
+      }
+    } catch (_) {}
   });
 
   it('۱. بازیابی ساختار فرم پیش‌فرض ماهانه (JSON Schema v7)', async () => {
@@ -41,6 +57,7 @@ describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
     };
 
     const res = await formService.submitForm(testHospitalId, 'monthly-program', headNurseUser, validData);
+    createdSubmissionIds.push(res.submissionId);
     assert.ok(res.submissionId);
     assert.equal(res.status, 'submitted');
     assert.equal(res.version, 1);
@@ -69,6 +86,7 @@ describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
     };
 
     const res = await formService.submitForm(testHospitalId, 'monthly-program', nurseUser, nurseSubmission);
+    createdSubmissionIds.push(res.submissionId);
     assert.ok(res.submissionId);
 
     // بررسی داده‌های ذخیره‌شده در دیتابیس
@@ -101,6 +119,7 @@ describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
     });
 
     assert.ok(newForm);
+    createdFormIds.push(newForm.id);
     assert.equal(newForm.slug, testSlug);
     assert.equal(newForm.version.schema.title, "پرسشنامه ایمنی بیمار بخش");
 
@@ -121,6 +140,7 @@ describe('📋 Enterprise Form Engine — Schema-Driven Tests', () => {
     };
 
     const sub = await formService.submitForm(testHospitalId, 'monthly-program', headNurseUser, validData);
+    createdSubmissionIds.push(sub.submissionId);
     const reviewRes = await formService.reviewSubmission('monthly-program', sub.submissionId, { id: 'usr-sup-test', hospital_id: testHospitalId }, {
       status: 'approved',
       rejection_reason: null

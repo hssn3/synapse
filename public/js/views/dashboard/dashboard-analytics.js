@@ -2,7 +2,6 @@
  * Dashboard Live Analytics
  * Part of Modular Frontend Architecture (Zero-Monolith)
  */
-let __accDecSeq = 0;
 async function loadAccDecisionEngine() {
   const box = $('accDecisionEngine');
   if (!box) return;
@@ -11,19 +10,26 @@ async function loadAccDecisionEngine() {
   const isOpen = !!window.__accDecisionOpen;
   box.classList.toggle('collapsed', !isOpen);
 
-  const seq = ++__accDecSeq;
   try {
     const data = await API.smartDecisions();
-    if (seq !== __accDecSeq || S.page !== 'acc') return;
-    const curBox = $('accDecisionEngine');
-    if (!curBox) return;
-    if (!data) { curBox.remove(); return; }
+    if (!data) { box.remove(); return; }
+
+    // عدد بنر = تعداد سنجه‌های مسیر همان سمت (از دادهٔ واقعی کاربر)، نه کل کتاب
+    let scopeCount = 0;
+    try {
+      if (typeof myAxes === 'function') {
+        scopeCount = myAxes().reduce((n, x) => n + ((x.ax && x.ax.measures) || []).length, 0);
+      }
+    } catch (e) { scopeCount = 0; }
+    const badgeText = scopeCount
+      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ مسیر سمت شما`
+      : 'توصیه برخط بر اساس سنجه‌های مسیر سمت شما';
 
     const top = data.topAction;
     const roadmap = data.roadmap || {};
     const measures = data.measuresAtRisk || [];
 
-    curBox.innerHTML = `
+    box.innerHTML = `
       <div class="acc-decision-hd" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}"
            title="باز و بستن بخش" onclick="toggleAccDecisionEngine()"
            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAccDecisionEngine();}">
@@ -33,7 +39,7 @@ async function loadAccDecisionEngine() {
         </div>
         <div class="acc-decision-badge">
           <span>✨</span>
-          <span>توصیه برخط بر اساس ${fa(395)} سنجه ملی</span>
+          <span>${badgeText}</span>
         </div>
         <span class="acc-decision-chevron" aria-hidden="true">▾</span>
       </div>
@@ -284,8 +290,8 @@ function renderAccHub(){
               <div class="acc-committee-hero-icon">🏛️</div>
               <div>
                 <div class="acc-committee-hero-t">کمیته‌های تخصصی و راهبردی بیمارستان</div>
-                <div class="acc-committee-hero-d">
-                  <span id="accCommHeroCount">۲۴</span> کمیته مصوب وزارت بهداشت · جلسات ماهانه و فصلی، دستور جلسات و مصوبات در حال اجرا
+                <div class="acc-committee-hero-d" id="accCommitteeHeroCount">
+                  کمیته‌های مصوب · جلسات ماهانه و فصلی، دستور جلسات و مصوبات در حال اجرا
                 </div>
               </div>
             </div>
@@ -312,52 +318,46 @@ function renderAccHub(){
     </div>
   `;
 
-  // بارگذاری غیرمسدودکننده کارت شروع سریع، کارنامه اجرایی و موتور تصمیم‌گیرنده پس از رنگ‌آمیزی فریم اول
-  const bootAccPanels = () => {
-    if (S.page !== 'acc') return;
-    if (window.SynapseAcademy && typeof SynapseAcademy.mountBeginnerStartCard === 'function') {
-      SynapseAcademy.mountBeginnerStartCard();
-    }
-    if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
-    loadAccDecisionEngine();
+  // بارگذاری کارت شروع سریع، کارنامه اجرایی و موتور تصمیم‌گیرنده
+  if (window.SynapseAcademy && typeof SynapseAcademy.mountBeginnerStartCard === 'function') {
+    SynapseAcademy.mountBeginnerStartCard();
+  }
+  if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
+  loadAccDecisionEngine();
 
-    // شمارش واقعی کمیته‌ها برای کارت هیرو
-    if (typeof API !== 'undefined' && typeof API.committees === 'function') {
-      API.committees().then(res => {
-        if (S.page !== 'acc') return;
-        const list = (res && (res.committees || res.items)) || (Array.isArray(res) ? res : []);
-        const cEl = $('accCommHeroCount');
-        if (cEl && list.length) cEl.textContent = fa(list.length);
-      }).catch(() => {});
-    }
+  // شمارش واقعی خطاهای باز برای بج (در صورت داشتن مجوز)
+  const uPerms = (S.user && S.user.permissions) || [];
+  if (uPerms.includes('manage_medical_error_reports')) {
+    API.medicalErrors().then(res => {
+      const list = res.reports || res.errors || (Array.isArray(res) ? res : []);
+      const b = $('accErrorBadgeCount');
+      if (b && list.length) b.textContent = `${fa(list.length)} مورد ثبت‌شده`;
+    }).catch(() => {});
+  }
 
-    // شمارش واقعی خطاهای باز برای بج (در صورت داشتن مجوز)
-    const uPerms = (S.user && S.user.permissions) || [];
-    if (uPerms.includes('manage_medical_error_reports')) {
-      API.medicalErrors().then(res => {
-        if (S.page !== 'acc') return;
-        const list = res.reports || res.errors || (Array.isArray(res) ? res : []);
-        const b = $('accErrorBadgeCount');
-        if (b && list.length) b.textContent = `${fa(list.length)} مورد ثبت‌شده`;
-      }).catch(() => {});
-    }
-  };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(bootAccPanels);
-  else setTimeout(bootAccPanels, 0);
+  // شمار واقعی کمیته‌ها از همان منبع صفحه کمیته‌ها (عدد ثابت قبلی با صفحه ناسازگار بود)
+  if (typeof API !== 'undefined' && API.committees) {
+    API.committees().then(res => {
+      const list = (res && res.committees) || [];
+      const el = $('accCommitteeHeroCount');
+      if (el && list.length) el.textContent = `${fa(list.length)} کمیته مصوب · جلسات ماهانه و فصلی، دستور جلسات و مصوبات در حال اجرا`;
+    }).catch(() => {});
+  }
 
-  // انیمیشن‌های سبک ورود (بدون لوپ بی‌پایان pulseNeedsFill برای جلوگیری از فریز CPU)
+  // انیمیشن‌های ورود
   const root=$('content');
   GAnim.staggerIn('.hub-h', root);
   GAnim.staggerIn('.hub-ring-wrap', root);
   GAnim.staggerIn('.secard', root);
   GAnim.staggerIn('.acc-alert-card', root);
   GAnim.staggerIn('.acc-mcard', root);
-  root.querySelectorAll('.secard-bar > span[data-pct]').forEach((el,i)=>GAnim.growBar(el, +el.dataset.pct, {delay:.1+i*.06}));
-  root.querySelectorAll('.secard-pctnum[data-pct]').forEach((el,i)=>GAnim.countUp(el, +el.dataset.pct, {suffix:'٪', toFa:fa, delay:.1+i*.06}));
+  root.querySelectorAll('.secard-bar > span[data-pct]').forEach((el,i)=>GAnim.growBar(el, +el.dataset.pct, {delay:.15+i*.08}));
+  root.querySelectorAll('.secard-pctnum[data-pct]').forEach((el,i)=>GAnim.countUp(el, +el.dataset.pct, {suffix:'٪', toFa:fa, delay:.15+i*.08}));
   const ringVal=root.querySelector('.hub-ring-val[data-pct]');
-  if(ringVal) GAnim.growRing(ringVal, +ringVal.dataset.pct, CIRC, {delay:.08});
+  if(ringVal) GAnim.growRing(ringVal, +ringVal.dataset.pct, CIRC, {delay:.1});
   const ringNum=root.querySelector('.hub-ring-pctnum[data-pct]');
-  if(ringNum) GAnim.countUp(ringNum, +ringNum.dataset.pct, {suffix:'٪', toFa:fa, delay:.08});
+  if(ringNum) GAnim.countUp(ringNum, +ringNum.dataset.pct, {suffix:'٪', toFa:fa, delay:.1});
+  GAnim.pulseNeedsFill('.secard.needs-fill .fillring', root);
 }
 
 // از کارت بخش، مستقیم به سنجه‌های همان بخش.

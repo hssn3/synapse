@@ -8,12 +8,7 @@
   let userPermissions = new Set();
   let currentRoleCode = null;
 
-  async function syncPermissions(force) {
-    if (!force && !(window.S && window.S.user)) {
-      userPermissions = new Set();
-      currentRoleCode = null;
-      return;
-    }
+  async function syncPermissions() {
     try {
       const res = await fetch('/api/rbac/my-permissions', { credentials: 'same-origin' });
       if (res.status === 401) {
@@ -36,13 +31,7 @@
 
   function can(resource, action) {
     if (userPermissions.has('*') || userPermissions.has('*:*:*')) return true;
-    if (!resource) return false;
-
-    // پشتیبانی از کلیدهای تخت (مثل edit_measure_status)
-    if (!action) {
-      return userPermissions.has(resource);
-    }
-
+    
     let domain = 'form';
     let target = resource;
     if (resource.includes(':')) {
@@ -51,31 +40,17 @@
       target = parts[1];
     }
 
-    const resUnderscore = target.replace(/-/g, '_');
-    const resDash = target.replace(/_/g, '-');
-    return userPermissions.has(`${domain}:${resUnderscore}:${action}`)
-      || userPermissions.has(`${domain}:${resDash}:${action}`)
-      || userPermissions.has(`${domain}:${resUnderscore}:*`)
-      || userPermissions.has(`${domain}:${resDash}:*`);
+    const key = `${domain}:${target}:${action}`;
+    const wildcard = `${domain}:${target}:*`;
+    
+    return userPermissions.has(key) || userPermissions.has(wildcard);
   }
 
   function applyRbacUiGuards() {
     document.querySelectorAll('[data-can]').forEach(el => {
-      const canSpec = String(el.getAttribute('data-can') || '').trim(); // "monthly_program:edit" | "form:monthly_program:approve" | "edit_measure_status"
-      if (!canSpec) return;
-      const parts = canSpec.split(':');
-      let isAllowed = false;
-      let actLabel = 'دسترسی';
-      if (parts.length >= 3) {
-        actLabel = parts.slice(2).join(':');
-        isAllowed = can(`${parts[0]}:${parts[1]}`, actLabel);
-      } else if (parts.length === 2) {
-        actLabel = parts[1];
-        isAllowed = can(parts[0], parts[1]);
-      } else {
-        actLabel = parts[0];
-        isAllowed = can(parts[0]);
-      }
+      const canSpec = el.getAttribute('data-can'); // format: "monthly_program:edit" or "form:monthly_program:approve"
+      const [res, act] = canSpec.split(':');
+      const isAllowed = can(res, act || 'view');
 
       const behavior = el.getAttribute('data-can-behavior') || 'disable';
 
@@ -86,7 +61,7 @@
           el.setAttribute('disabled', 'true');
           el.setAttribute('aria-disabled', 'true');
           el.classList.add('rbac-disabled');
-          el.title = `عدم صلاحیت دسترسی — اقدام «${actLabel}» برای نقش شما مجاز نیست.`;
+          el.title = `عدم صلاحیت دسترسی — اقدام «${act}» برای نقش شما مجاز نیست.`;
         }
       } else {
         if (behavior === 'hide') {
@@ -110,13 +85,10 @@
 
   window.can = can;
 
-  // همگام‌سازی فقط پس از احراز هویت؛ پیش از ورود هیچ درخواست 401 ارسال نمی‌شود
-  function maybeInitialSync() {
-    if (window.S && window.S.user) syncPermissions(true);
-  }
+  // همگام‌سازی پس از بارگذاری DOM
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', maybeInitialSync);
+    document.addEventListener('DOMContentLoaded', syncPermissions);
   } else {
-    maybeInitialSync();
+    syncPermissions();
   }
 })(window);

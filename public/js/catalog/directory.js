@@ -30,9 +30,7 @@
   function matchDir(m) {
     if (dirState.g !== 'all' && m.g !== dirState.g) return false;
     if (!dirState.q) return true;
-    var q = U.normSearch(dirState.q);
-    var hay = U.normSearch(m.t + ' ' + m.d + ' ' + m.k + ' ' + groupTitle(m.g));
-    return hay.indexOf(q) !== -1 || hay.replace(/\s+/g, '').indexOf(q.replace(/\s+/g, '')) !== -1;
+    return U.matchQ(m.t + ' ' + m.d + ' ' + m.k, dirState.q);
   }
 
   function renderTiles() {
@@ -75,7 +73,7 @@
   function renderDemo() {
     var tb = $('#demoRows');
     if (tb) tb.innerHTML = D.DEMO_ROWS.map(function (r) {
-      return '<tr><td>' + esc(r.r) + '</td><td class="p">نیازمند رمز اختصاصی</td></tr>';
+      return '<tr><td>' + esc(r.r) + '</td><td>در جلسهٔ ارائه</td></tr>';
     }).join('');
     var p = $('#demoPaths');
     if (p) p.innerHTML = D.PATHS.map(function (x) {

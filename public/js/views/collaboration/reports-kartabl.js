@@ -269,7 +269,7 @@ function renderProfile(){
   $('ptitle').textContent='پروفایل من';
   const u=S.user||{};
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
-  const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
+  const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge" style="overflow:hidden;padding:0">${avatarHtml}</div><div><h3>${esc(u.full_name||'')}</h3>
@@ -367,7 +367,7 @@ async function submitChangePassword(){
 // ==================== بانک دانش دانا ====================
 // گردش تأیید پاسخهای دانا: draft → تأییدِ صاحبِ مدارک → confirmed (سرو به دانا).
 // جای آن اینجا است نه پنل سوپرادمین: بازبینِ درست، مالکِ مدارکِ همان مرکز است
-// (ادمین/مدیر اعتباربخشی/مدیر کنترل کیفیت — همه manage_documents دارند).
+// (ادمین/مدیر اعتباربخشی/مدیر بهبود کیفیت — همه manage_documents دارند).
 let KNF='confirmed';
 function renderKnowledge(){
   $('ptitle').textContent='بانک دانش دانا';

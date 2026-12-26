@@ -62,10 +62,11 @@ function d2j(jdn) {
   } else {
     // تاریخ قبل از نوروزِ سالِ jy است → متعلق به سالِ قبل است. اگر سالِ قبلِ
     // آن (jy پس از کاهش) کبیسه باشد، اسفند ۳۰ روزه است و یک روز به طول سال
-    // اضافه می‌شود. مطابق تعریف jalCal بالا، leap === 0 یعنی خودِ سال کبیسه است
-    // (هم‌راستا با الگوریتم فرانت در 02-visual-theme.js).
+    // اضافه می‌شود. توجه: پرچم leap در این پروژه «۱ = کبیسه» است (برخلاف
+    // الگوریتم جلالی استاندارد که ۰ = کبیسه)، پس باید سالِ جدیدِ jy را دوباره
+    // پرس‌وجو کرد — r بالایی مربوط به سالِ قبل از کاهش است.
     jy -= 1; k += 179;
-    if (jalCal(jy).leap === 0) k += 1;
+    if (jalCal(jy).leap === 1) k += 1;
   }
   const jm2 = 7 + div(k, 30); const jd2 = (k % 30) + 1;
   return { jy, jm: jm2, jd: jd2 };
@@ -131,5 +132,21 @@ function jalaliMonthRange(jy, jm) {
   };
 }
 
-module.exports = { jalaliYearRange, jalaliMonthRange, safeYear, toJalali, toGregorian, todayJalali, JMONTHS,
+// اعتبارسنجی و نرمال‌سازی تاریخ شمسی متنی فرم‌ها: ارقام فارسی/عربی و جداکننده‌های
+// / - . پذیرفته می‌شود؛ خروجی نرمال YYYY/MM/DD با ارقام لاتین است، یا null اگر نامعتبر.
+function parseJalaliDateStr(v) {
+  if (typeof v !== 'string') return null;
+  const norm = v.trim()
+    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const m = /^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})$/.exec(norm);
+  if (!m) return null;
+  const jy = +m[1], jm = +m[2], jd = +m[3];
+  if (jy < 1200 || jy > 1600 || jm < 1 || jm > 12 || jd < 1) return null;
+  const dim = jm <= 6 ? 31 : jm <= 11 ? 30 : (jalCal(jy).leap === 0 ? 30 : 29);
+  if (jd > dim) return null;
+  return `${jy}/${pad(jm)}/${pad(jd)}`;
+}
+
+module.exports = { parseJalaliDateStr, jalaliYearRange, jalaliMonthRange, safeYear, toJalali, toGregorian, todayJalali, JMONTHS,
   TEHRAN_OFFSET_MS, tehranNow, tehranTodayStr };

@@ -33,7 +33,7 @@ function injectSettingsDrawer(){
 
   function openDrawer(o){ dw.classList.toggle('open',o); if(o){ dw.scrollTop=0; const f=dw.querySelector('button,input'); if(f) f.focus(); } }
   window.toggleSettDrawer=openDrawer; // فراخوانی از آیتم «تنظیمات ظاهری» در پاپ‌آور منو
-  document.addEventListener('click',e=>{ if(dw.classList.contains('open') && !dw.contains(e.target) && !(e.target.closest && e.target.closest('#dockMenuAppearance'))) openDrawer(false); });
+  document.addEventListener('click',e=>{ if(dw.classList.contains('open') && !dw.contains(e.target) && !(e.target.closest && e.target.closest('#dockMenuAppearance, [data-open-sett-drawer]'))) openDrawer(false); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape' && dw.classList.contains('open')) openDrawer(false); });
 
   $('sdShineR').addEventListener('input',e=>applyShineVar(+e.target.value,true));
@@ -45,6 +45,8 @@ function injectSettingsDrawer(){
     applyShineVar(32,true); applySpeedVar(100,true); applyGlowVar(28,true);
     applyAnim(!PREFERS_REDUCE,true); applySnap(false,true); applyFontSizeVar('md',true);
     applyNumerals('fa',true);
+    // «بازگردانی پیش‌فرض» تم را هم به پیش‌فرض روشن برمی‌گرداند (قبلاً تم تاریک می‌ماند)
+    if(typeof applyTheme==='function') applyTheme('light',true);
   });
 
   const p=readPrefs();
@@ -211,43 +213,28 @@ const TEHRAN_OFFSET_MS = 3.5*3600000;
 // هر «حالا» با همین اختلاف تصحیح می‌شود (بدون رفت‌وبرگشت شبکه در هر فراخوانی).
 let SRV_SKEW_MS = 0;      // serverNow - clientNow ؛ صفر یعنی هنوز/هرگز همگام نشده
 let SRV_SYNCED = false;
-let _srvSyncPromise = null;
 async function syncServerTime(){
-  if(_srvSyncPromise) return _srvSyncPromise;
-  _srvSyncPromise = (async ()=>{
-    let ctrl = null, timer = null;
-    try{
-      if(typeof AbortController !== 'undefined'){
-        ctrl = new AbortController();
-        timer = setTimeout(()=>ctrl.abort(), 3000);
-      }
-      const t0=Date.now();
-      const r=await fetch('/api/server-time',{
-        cache:'no-store',
-        credentials:'same-origin',
-        signal: ctrl ? ctrl.signal : undefined
-      });
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      const d=await r.json();
-      const t1=Date.now();
-      const srv=Date.parse(d.utc);
-      if(!isFinite(srv)) throw new Error('پاسخ نامعتبر');
-      // نیمی از زمانِ رفت‌وبرگشت را جبران می‌کنیم تا تأخیر شبکه به‌حساب انحراف گذاشته نشود
-      SRV_SKEW_MS = srv - (t0 + (t1-t0)/2);
-      SRV_SYNCED = true;
-      if(Math.abs(SRV_SKEW_MS)>120000)
-        console.warn('[زمان] ساعت این دستگاه '+Math.round(SRV_SKEW_MS/60000)+' دقیقه با سرور اختلاف دارد؛ تصحیح شد.');
-      return true;
-    }catch(e){
-      // شکست همگام‌سازی نباید برنامه را بشکند — به ساعت خام دستگاه برمی‌گردیم
-      console.warn('[زمان] همگام‌سازی با ساعت سرور ناموفق بود؛ فعلاً از ساعت همین دستگاه استفاده می‌شود:', e.message);
-      return false;
-    }finally{
-      if(timer) clearTimeout(timer);
-      _srvSyncPromise = null;
-    }
-  })();
-  return _srvSyncPromise;
+  try{
+    const t0=Date.now();
+    const r=await fetch('/api/server-time',{cache:'no-store',headers:{'Accept':'application/json'}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const ct=(r.headers.get('content-type')||'').toLowerCase();
+    if(ct.indexOf('application/json')===-1) throw new Error('پاسخ ساعت سرور JSON نیست ('+(ct||'بدون نوع')+')');
+    const d=await r.json();
+    const t1=Date.now();
+    const srv=Date.parse(d.utc);
+    if(!isFinite(srv)) throw new Error('پاسخ نامعتبر');
+    // نیمی از زمانِ رفت‌وبرگشت را جبران می‌کنیم تا تأخیر شبکه به‌حساب انحراف گذاشته نشود
+    SRV_SKEW_MS = srv - (t0 + (t1-t0)/2);
+    SRV_SYNCED = true;
+    if(Math.abs(SRV_SKEW_MS)>120000)
+      console.warn('[زمان] ساعت این دستگاه '+Math.round(SRV_SKEW_MS/60000)+' دقیقه با سرور اختلاف دارد؛ تصحیح شد.');
+    return true;
+  }catch(e){
+    // شکست همگام‌سازی نباید برنامه را بشکند — به ساعت خام دستگاه برمی‌گردیم
+    console.warn('[زمان] همگام‌سازی با ساعت سرور ناموفق بود؛ فعلاً از ساعت همین دستگاه استفاده می‌شود:', e.message);
+    return false;
+  }
 }
 // هر ۴۵ دقیقه یک‌بار تازه‌سازی — نه پایش دائم، فقط جلوگیری از دررفتنِ تدریجی ساعت
 function startServerTimeSync(){

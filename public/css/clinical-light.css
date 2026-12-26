@@ -586,14 +586,17 @@ html[data-theme="dark"] .gen6-axis-code {
 .quick-demo-btn span { font-size: 11.5px; color: var(--td, #64748b); }
 
 /* Floating 1-click Theme Toggle (Light Clinical / Dark) */
+/* روی صفحات ورود/عمومی داک پایین-چپ است، پس دکمه تم پایین-راست قرار می‌گیرد تا برخوردی نداشته باشند */
 .syn-theme-fab {
   position: fixed;
   bottom: 18px;
-  left: 18px;
-  z-index: 9500;
+  right: 18px;
+  left: auto;
+  z-index: 900;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   padding: 8px 13px;
   border-radius: 999px;
   border: 1px solid var(--bd, #cbd5e1);
@@ -606,12 +609,23 @@ html[data-theme="dark"] .gen6-axis-code {
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s;
 }
+/* در داشبورد دسکتاپ دکمه تم با فاصله ایمن کنار داک (عرض داک ~146px از چپ) می‌نشیند تا هیچ برخوردی نباشد */
+body.app-shell .syn-theme-fab {
+  left: 164px;
+  right: auto;
+  bottom: 24px;
+}
 .syn-theme-fab:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
 }
+.syn-theme-fab:focus-visible {
+  outline: 2px solid var(--gd, #0d9488);
+  outline-offset: 2px;
+}
 @media (max-width: 1024px) {
-  .syn-theme-fab { bottom: 78px; left: 12px; padding: 7px 11px; font-size: 11.5px; }
+  .syn-theme-fab { bottom: 14px; right: 12px; left: auto; padding: 7px 11px; font-size: 11.5px; }
+  body.app-shell .syn-theme-fab { bottom: calc(74px + env(safe-area-inset-bottom, 0px)); left: 12px; right: auto; }
 }
 /* Phase 3: Gen6 Governance Strip, Modals & Rank Simulator */
 .gen6-tool-btn {
@@ -895,9 +909,10 @@ html[data-theme="dark"] .acd-start-top .acd-eyebrow { color: #fde68a; }
   background: var(--gb, #ffffff); border: 1px solid var(--bd, #dde5ef); cursor: pointer; transition: transform 0.15s, border-color 0.15s;
 }
 .acd-start-step:hover { transform: translateY(-2px); border-color: #0d9488; }
-.acd-st-num {
+.acd-start-step .acd-st-num {
   width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
+  line-height: 1; text-align: center; padding: 0;
   background: linear-gradient(135deg, #0f3b66, #0d9488); color: #ffffff; font-weight: 900; font-size: 13px;
 }
 .acd-start-step b { display: block; font-size: 13px; font-weight: 800; color: var(--th, #0f172a); margin-bottom: 2px; }
@@ -946,4 +961,137 @@ html[data-theme="dark"] .acd-start-top .acd-eyebrow { color: #fde68a; }
 
 @media print {
   .syn-theme-fab, .gen6-exec-actions, .gen6-gov-cta, .acd-start-card, .acd-tabs-bar { display: none !important; }
+}
+
+/* ===== تم آرام و خوانا (اصلاح چشم‌نواز) =====
+   پس‌زمینه یکدست و ملایم، متن تیره‌تر و درشت‌تر، حذف برق/تابش/انیمیشن پس‌زمینه */
+html[data-theme="light"] {
+  --bg-primary: #edf1f6;
+  --bg-tertiary: #e6ecf3;
+  --em9: #edf1f6;
+  --td: #475569;
+  --text-muted: #475569;
+  --tm: #1e293b;
+  --text-secondary: #1e293b;
+  --bd: #cbd5e1;
+  --bds: #94a3b8;
+  --border-subtle: #d7e0ea;
+  --border-normal: #c3d0df;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.07);
+  --shadow-lg: 0 6px 18px rgba(15, 23, 42, 0.09);
+  --shine-i: 0;
+  --glow-i: 0;
+}
+html[data-theme="light"] body {
+  background: #edf1f6 !important;
+  background-image: none !important;
+  color: #0f172a !important;
+  font-size: 16px;
+  line-height: 1.85;
+  -webkit-font-smoothing: antialiased;
+}
+html[data-theme="light"] p,
+html[data-theme="light"] li,
+html[data-theme="light"] td,
+html[data-theme="light"] label {
+  line-height: 1.9;
+}
+html[data-theme="light"] small,
+html[data-theme="light"] .muted,
+html[data-theme="light"] .hint,
+html[data-theme="light"] .desc {
+  color: #475569 !important;
+}
+/* حذف افکت‌های آزاردهنده: برق کارت، تابش، شیشه‌ای، انیمیشن پس‌زمینه */
+html[data-theme="light"] *,
+html[data-theme="light"] *::before,
+html[data-theme="light"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+html[data-theme="light"] .bgt-stage,
+html[data-theme="light"] #bgt-stage,
+html[data-theme="light"] .bgfx,
+html[data-theme="light"] .lglow,
+html[data-theme="light"] .shine,
+html[data-theme="light"] .glow {
+  display: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="light"] * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.12s !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* کارت‌ها: سفید ساده با مرز مشخص، بدون گرادیان */
+html[data-theme="light"] .g,
+html[data-theme="light"] .card,
+html[data-theme="light"] .lcard,
+html[data-theme="light"] .pfcard,
+html[data-theme="light"] .lhero,
+html[data-theme="light"] .secard,
+html[data-theme="light"] .hub-card,
+html[data-theme="light"] .stat-card,
+html[data-theme="light"] .kpi-card,
+html[data-theme="light"] .panel {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+/* دکمه اصلی: آبی تیره یکدست و خوانا */
+html[data-theme="light"] .btn-primary,
+html[data-theme="light"] button.primary,
+html[data-theme="light"] .bp {
+  background: #0f3b66 !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid #0f3b66 !important;
+  box-shadow: none !important;
+}
+/* ورودی‌ها: مرز واضح، فونت درشت، فوکوس مشخص */
+html[data-theme="light"] input,
+html[data-theme="light"] select,
+html[data-theme="light"] textarea {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #94a3b8 !important;
+  font-size: 16px;
+}
+html[data-theme="light"] :focus-visible {
+  outline: 3px solid #0284c7 !important;
+  outline-offset: 2px !important;
+}
+/* جدول‌ها خواناتر */
+html[data-theme="light"] th {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html[data-theme="light"] tr:nth-child(even) td {
+  background: #f8fafc !important;
+}
+@media (max-width: 640px) {
+  html[data-theme="light"] body { font-size: 15.5px; }
+  html[data-theme="light"] input,
+  html[data-theme="light"] select,
+  html[data-theme="light"] textarea { font-size: 16px !important; }
+}
+
+/* ===== اصلاح‌های داشبورد: کسر/درصد RTL، pill موتور هوشمند ===== */
+/* کسر کارت بزرگ: جزیرهٔ LTR تا «۰ / ۲۵۲» بصری درست دیده شود */
+.kpi-frac { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.kpi-frac-den { font-size: 1.1rem; font-weight: 600; color: var(--tm); margin-left: 2px; }
+/* درصد بزرگ: ٪ سمت چپ عدد و عدد سمت راست، مثل ردیف‌های محور */
+.pct-num { display: inline-flex; direction: ltr; unicode-bidi: isolate; align-items: baseline; }
+/* pill موتور هوشمند: متن بریده/کم‌رنگ نشود و زیر هالهٔ ::before نرود */
+.acc-decision-hd, .acc-decision-body { position: relative; z-index: 1; }
+.acc-decision-badge { max-width: 100%; white-space: normal; line-height: 1.7; }
+html[data-theme="light"] .acc-decision-badge {
+  background: #e6f4f1;
+  border: 1px solid #99e2d8;
+  color: #0f5132;
 }

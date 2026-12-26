@@ -37,32 +37,69 @@ process.on('uncaughtException', (err) => {
 const app = express();
 
 // [SYNAPSE_SUBPATH_MIDDLEWARE]
+// پشتیبانی هم‌زمان از مسیر ریشه (/) و زیرمسیر (/synapse) حتی زمانی که BASE_PATH تنظیم نشده است
+// تا ارجاع‌های استاتیک /synapse/dist/* در index.html و catalog.html روی اجرای پیش‌فرض npm start خطای ۴۰۴ ندهند.
 const BASE_PATH = (process.env.BASE_PATH || '').replace(/\/+$/, '');
-if (BASE_PATH) {
-  app.use((req, res, next) => {
-    if (req.url === BASE_PATH) {
-      return res.redirect(301, BASE_PATH + '/');
+const SUBPATH_PREFIXES = Array.from(new Set([BASE_PATH, '/synapse'].filter(Boolean)));
+app.use((req, res, next) => {
+  for (const pfx of SUBPATH_PREFIXES) {
+    if (req.url === pfx) {
+      return res.redirect(301, pfx + '/');
     }
-    if (req.url.startsWith(BASE_PATH + '/') || req.url.startsWith(BASE_PATH + '?')) {
-      req.url = req.url.slice(BASE_PATH.length) || '/';
+    if (req.url.startsWith(pfx + '/') || req.url.startsWith(pfx + '?')) {
+      req.url = req.url.slice(pfx.length) || '/';
+      break;
     }
-    next();
-  });
-}
+  }
+  next();
+});
 
-app.set('trust proxy', 1);
+if (process.env.TRUST_PROXY !== '0') {
+  app.set('trust proxy', 1);
+}
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../views'));
 
 app.use(cookieParser());
 setupSecurity(app);
 
+// MCP مستقیم روی همین دامنه (بدون تونل): پروکسی به سرور MCP محلی روی 8765.
+// قبل از body parser ثبت می‌شود تا بدنه خام JSON-RPC دست‌نخورده برسد.
+// احراز هویت OAuth 2.1 داخل خود سرور MCP انجام می‌شود؛ مسیرهای کشف و
+// ثبت/مجوز/توکن OAuth هم به همان سرور محلی پروکسی می‌شوند.
+app.all([
+  '/mcp',
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/mcp',
+  '/.well-known/oauth-authorization-server',
+  '/.well-known/openid-configuration',
+  '/oauth/register',
+  '/oauth/authorize',
+  '/oauth/token',
+], (req, res) => {
+  const http = require('http');
+  const headers = { ...req.headers, host: 'hssn.kdns.fr' };
+  delete headers['content-length'];
+  const upstream = http.request(
+    { host: '127.0.0.1', port: 8765, path: req.originalUrl, method: req.method, headers },
+    (up) => {
+      res.writeHead(up.statusCode, up.headers);
+      up.pipe(res);
+    }
+  );
+  upstream.on('error', () => {
+    if (!res.headersSent) res.status(502).json({ error: 'MCP در دسترس نیست' });
+    else res.end();
+  });
+  req.pipe(upstream);
+});
+
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 app.get('/sw.js', (req, res) => {
-  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-  res.set('X-LiteSpeed-Cache-Control', 'no-cache');
+  res.set('Cache-Control', 'no-store, max-age=0');
+  res.set('Service-Worker-Allowed', '/');
   res.type('application/javascript');
   res.sendFile(path.join(__dirname, '../public/sw.js'));
 });
@@ -77,41 +114,15 @@ try {
 }
 
 const INDEX_HTML_PATH = path.join(__dirname, '../public/index.html');
-const DIST_MANIFEST_PATH = path.join(__dirname, '../public/dist/manifest.json');
-let cachedIndexHtml = null;
-let cachedIndexKey = '';
-function getLatestBundleManifest() {
-  try {
-    if (fs.existsSync(DIST_MANIFEST_PATH)) {
-      const m = JSON.parse(fs.readFileSync(DIST_MANIFEST_PATH, 'utf8'));
-      if (m && m.hashes) {
-        bundleManifest = m;
-        return m;
-      }
-    }
-  } catch (e) { /* fallback to in-memory manifest */ }
-  return bundleManifest || frontendBundler.getManifest();
-}
-function getRenderedIndexHtml() {
-  const m = getLatestBundleManifest();
-  const st = fs.statSync(INDEX_HTML_PATH);
-  const key = `${st.mtimeMs}|${m && m.hashes ? `${m.hashes.css}:${m.hashes.modules}:${m.hashes.app}` : 'p9'}`;
-  if (cachedIndexHtml && cachedIndexKey === key) return cachedIndexHtml;
-  const html = fs.readFileSync(INDEX_HTML_PATH, 'utf8')
-    .replace(/__CSS_HASH__/g, (m && m.hashes && m.hashes.css) || 'p9')
-    .replace(/__MOD_HASH__/g, (m && m.hashes && m.hashes.modules) || 'p9')
-    .replace(/__APP_HASH__/g, (m && m.hashes && m.hashes.app) || 'p9');
-  cachedIndexHtml = html;
-  cachedIndexKey = key;
-  return html;
-}
 function sendBundledIndex(req, res) {
   try {
-    const html = getRenderedIndexHtml();
-    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-    res.set('Pragma', 'no-cache');
-    res.set('Expires', '0');
-    res.set('X-LiteSpeed-Cache-Control', 'no-cache');
+    const m = bundleManifest || frontendBundler.getManifest();
+    let html = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+    html = html
+      .replace(/__CSS_HASH__/g, (m && m.hashes && m.hashes.css) || 'p9')
+      .replace(/__MOD_HASH__/g, (m && m.hashes && m.hashes.modules) || 'p9')
+      .replace(/__APP_HASH__/g, (m && m.hashes && m.hashes.app) || 'p9');
+    res.set('Cache-Control', 'no-cache, must-revalidate');
     res.type('text/html; charset=utf-8').send(html);
   } catch (err) {
     res.sendFile(INDEX_HTML_PATH);
@@ -293,15 +304,11 @@ app.use((err, req, res, next) => {
   let userMessage = 'خطای داخلی سرور';
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) { statusCode = 400; userMessage = 'JSON نامعتبر'; }
   else if (err.code === 'LIMIT_FILE_SIZE') { statusCode = 400; userMessage = 'حجم فایل زیاد است'; }
-  else if (err.name === 'ZodError') {
-    statusCode = 400;
-    userMessage = (Array.isArray(err.issues) && err.issues[0] && err.issues[0].message) || 'اطلاعات ارسالی نامعتبر است';
-  }
-  else if (Number.isInteger(err.status) && err.status >= 400 && err.status < 500) {
+  else if (typeof err.status === 'number' && err.status >= 400 && err.status < 500) {
     statusCode = err.status;
     userMessage = err.message || 'درخواست نامعتبر است';
   }
-  else if (err.name === 'ValidationError' || (err.message && err.message.includes('ساختار استاندارد فرم همخوانی ندارند'))) {
+  else if (err.name === 'ZodError' || err.name === 'ValidationError' || (err.message && err.message.includes('ساختار استاندارد فرم همخوانی ندارند'))) {
     statusCode = 400;
     userMessage = err.message || 'اطلاعات ارسالی نامعتبر است';
   }

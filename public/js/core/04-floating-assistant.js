@@ -291,7 +291,7 @@ function renderGlobalHeader(){
   // نمی‌رود. ارتفاع هدر صفر می‌شود تا محاسبه‌ی 100dvh − ghdrh در #app/.main درست بماند.
   if(S.user){
     el.innerHTML='';
-    syncHeaderHeight(); applyTheme(document.documentElement.getAttribute('data-theme')||'dark',false);
+    syncHeaderHeight(); applyTheme(document.documentElement.getAttribute('data-theme')||'light',false);
     return;
   }
   el.innerHTML=`
@@ -311,12 +311,13 @@ function renderGlobalHeader(){
       <button class="btn btn-g btn-sm" onclick="headerEnterApp()">ورود به سامانه ›</button>
     </div>
   </div>`;
-  syncHeaderHeight(); applyTheme(document.documentElement.getAttribute('data-theme')||'dark',false);
+  syncHeaderHeight(); applyTheme(document.documentElement.getAttribute('data-theme')||'light',false);
 }
 function toggleTheme(){
-  // دکمهٔ تم مخفی شده و تمِ روشن حذف شده است؛ این تابع در هر حال فقط تیرهٔ
-  // کلاسیک را تثبیت می‌کند (اگر به هر دلیلی فراخوانی شود).
-  applyTheme('dark',false);
+  // دکمهٔ هدر دوطرفه است: از تم فعلی به تم دیگر می‌رود و انتخاب کاربر ذخیره
+  // می‌شود. پیش‌تر همیشه تیره می‌کرد، پس برگشت به تم روشن آرام ممکن نبود.
+  const cur=document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light';
+  applyTheme(cur==='light' ? 'dark' : 'light', true);
 }
 // خواسته‌ی صریح کارفرما: تمِ روشن سراسری و پیش‌فرض خاموش است (همیشه تمِ تیره)،
 // مگر سوپرادمین از پنل خودش روشنش کند. مقدار واقعی را از سرور می‌خواند و کش
@@ -442,9 +443,9 @@ function initRevealOnScroll(){
   initHeaderScrollHide();
   renderGlobalHeader(); renderGlobalFooter();
   enforceThemePolicy();
-  // همگام‌سازی ساعت سرور به‌صورت غیرمسدودکننده (موازی با بررسی نشست) تا اولین درخواست روت
-  // روی /api/server-time معطل نماند و رندر اولیه صفحه فوری انجام شود.
-  const timeSyncPromise = syncServerTime().catch(() => false);
+  // پیش از هر رندری ساعت را با سرور تنظیم کن، وگرنه اولین صفحه با «امروزِ» غلطِ
+  // دستگاه ساخته می‌شود. خودِ تابع خطا را می‌بلعد، پس بوت هرگز به‌خاطر آن نمی‌شکند.
+  await syncServerTime();
   startServerTimeSync();
   // مسیر ورود سوپرادمین دیگر هیچ لینک قابل‌مشاهده‌ای در UI عمومی ندارد — فقط با ناوبری مستقیم
   // به این نشانی مخفی در دسترس است (بدون هیچ اثری در HTML رندرشده).
@@ -455,7 +456,6 @@ function initRevealOnScroll(){
   try {
     const r = await API.session();
     if(!r.authenticated){ renderLogin(); return; }
-    await Promise.race([timeSyncPromise, new Promise(res => setTimeout(res, 600))]);
     S.user = r.user; renderPreviewBanner(); await enterApp();
   }
   catch(e){ renderLogin(); }

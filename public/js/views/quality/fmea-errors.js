@@ -242,9 +242,8 @@ function drawErrForm(){
       ${canManageErrors()?`<button class="btn btn-o btn-sm" onclick="backToErrList()">◂ بازگشت به فهرست</button>`:''}
     </div>
     <div class="pbody">
-      ${MER.lastCode?`<div class="docsec" role="status" aria-live="polite" style="border:1px solid rgba(16,185,129,0.45);background:rgba(16,185,129,0.08);border-radius:10px;padding:12px 14px;margin-bottom:14px"><div class="docsl">✓ گزارش با موفقیت ذخیره شد — کد رهگیری رسمی</div>
-        <div class="docsv" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px"><b id="ef_last_code" data-latin="1" style="font-size:18px;color:var(--gdl)">${esc(MER.lastCode)}</b>
-        <button type="button" class="btn btn-o btn-sm" onclick="copyErrTrackingCode('${esc(MER.lastCode)}')">کپی کد رهگیری</button></div></div>`:''}
+      ${MER.lastCode?`<div class="docsec"><div class="docsl">کد رهگیری گزارش ثبت‌شده</div>
+        <div class="docsv" style="font-size:18px;color:var(--gdl)"><b>${esc(MER.lastCode)}</b></div></div>`:''}
       <div class="docgrid">
         <div class="fg" style="grid-column:span 2"><label>شرح خطا / واقعه *</label>
           <textarea id="ef_desc" rows="3" placeholder="آنچه رخ داده است را دقیق شرح دهید"></textarea></div>
@@ -274,22 +273,13 @@ function drawErrForm(){
       <div class="fg" id="ef_rca_wrap" style="${n?'':'display:none'}">
         <label>متن تحلیل ریشه‌ای (RCA) *</label>
         <textarea id="ef_rca" rows="4" placeholder="علل ریشه‌ای، زنجیرهٔ رخداد و اقدامات اصلاحی پیشنهادی"></textarea></div>
-      <div style="margin-top:12px"><button type="button" id="ef_submit_btn" class="btn btn-g" onclick="saveErrorReport()">ثبت گزارش و دریافت کد رهگیری</button></div>
+      <div style="margin-top:12px"><button class="btn btn-g" onclick="saveErrorReport()">ثبت گزارش</button></div>
     </div>
   </div>`;
   applyFieldGuides();
 }
-function copyErrTrackingCode(code){
-  try{
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(code).then(()=>toast('کد رهگیری کپی شد')).catch(()=>toast('کد رهگیری: '+code));
-    } else { toast('کد رهگیری: '+code); }
-  }catch(e){ toast('کد رهگیری: '+code); }
-}
 function toggleRca(on){ MER.needsRca=on; const w=$('ef_rca_wrap'); if(w) w.style.display=on?'':'none'; }
 async function saveErrorReport(){
-  const btn=$('ef_submit_btn');
-  if(btn && btn.disabled) return;
   const b={ description:$('ef_desc').value.trim(), error_ward:$('ef_ward').value.trim(),
     department:$('ef_dept').value.trim(), error_category:$('ef_cat').value.trim(),
     severity:$('ef_sev').value, needs_rca:$('ef_needs').value==='1',
@@ -298,17 +288,12 @@ async function saveErrorReport(){
     rca_text:$('ef_rca')?$('ef_rca').value.trim():'' };
   if(!b.description){ toast('شرح خطا الزامی است',true); return; }
   if(b.needs_rca&&!b.rca_text){ toast('در صورت نیاز به تحلیل ریشه‌ای، متن آن الزامی است',true); return; }
-  if(btn){ btn.disabled=true; btn.textContent='در حال ذخیره…'; }
   try{
     const r=await API.createMedicalError(b);
-    if(!r || !r.tracking_code) throw new Error('پاسخ سرور فاقد کد رهگیری بود');
     MER.lastCode=r.tracking_code;
-    toast('گزارش ذخیره شد — کد رهگیری: '+r.tracking_code);
+    toast('گزارش ثبت شد — کد رهگیری: '+r.tracking_code);
     MER.needsRca=false; drawErrForm();
-  }catch(e){
-    toast(e.message||'خطا در ثبت گزارش',true);
-    if(btn){ btn.disabled=false; btn.textContent='ثبت گزارش و دریافت کد رهگیری'; }
-  }
+  }catch(e){ toast(e.message,true); }
 }
 
 // ==================== نشان‌ها و گواهینامه‌ها ====================
@@ -376,7 +361,7 @@ function drawCertList(){
           <td style="white-space:nowrap">${certExpiryCell(c)}</td>
           <td><span class="bdg ${CERT_STATUS_BDG[c.effective_status]||'b2'}">${CERT_STATUS_FA[c.effective_status]||c.effective_status}</span></td>
           <td style="font-size:11px">${c.section_id?esc(fixText(c.section_title||c.section_code||'')):'—'}</td>
-          <td style="white-space:nowrap">${c.file_path?`<a href="/synapse/api/certifications/${c.id}/file" target="_blank" style="color:var(--gdl)">⤓ ${esc(c.file_name||'دریافت')}</a>`:'—'}</td>
+          <td style="white-space:nowrap">${c.file_path?`<a href="/synapse/api/certifications/${c.id}/file" target="_blank" rel="noopener noreferrer" style="color:var(--gdl)">⤓ ${esc(c.file_name||'دریافت')}</a>`:'—'}</td>
           <td style="white-space:nowrap">
             ${canManageCerts()?`<button class="tgl" onclick="editCert('${c.id}')">ویرایش</button>
             <button class="tgl" onclick="removeCert('${c.id}')">حذف</button>`:'—'}
@@ -425,7 +410,7 @@ function drawCertForm(){
         <textarea id="cf2_note" rows="2">${esc(certVal('note'))}</textarea></div>
       <div class="docsec"><div class="docsl">تصویر/فایل گواهینامه (JPG/PNG/WEBP/PDF)</div>
         <div class="docsv">
-          ${c&&c.file_path?`<div style="margin-bottom:6px"><a href="/synapse/api/certifications/${c.id}/file" target="_blank" style="color:var(--gdl)">⤓ ${esc(c.file_name||'فایل فعلی')}</a></div>`:''}
+          ${c&&c.file_path?`<div style="margin-bottom:6px"><a href="/synapse/api/certifications/${c.id}/file" target="_blank" rel="noopener noreferrer" style="color:var(--gdl)">⤓ ${esc(c.file_name||'فایل فعلی')}</a></div>`:''}
           <input type="file" id="cf2_file" accept=".jpg,.jpeg,.png,.webp,.pdf"></div></div>
       <div style="margin-top:12px"><button class="btn btn-g" onclick="saveCert()">ذخیره</button></div>
     </div>

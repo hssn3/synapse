@@ -104,8 +104,6 @@ async function enterApp(){
 
     renderGlobalHeader(); renderGlobalFooter();
     renderApp();
-    if (window.RbacGuard && typeof RbacGuard.sync === 'function') RbacGuard.sync(true);
-    if (typeof window.syncEnterpriseAssistantVisibility === 'function') window.syncEnterpriseAssistantVisibility();
     startNumObserver();      // از این‌جا به بعد هر رقمِ رندرشده فارسی می‌شود
     maybeShowOnboarding();   // ویزارد راه‌اندازی اولیه — اگر پروفایل بیمارستان ناقص باشد
   }catch(e){
@@ -294,14 +292,14 @@ function myAxes(){
 }
 function canEdit(axCode){
   const perms=S.user.permissions||[];
-  if(!perms.includes('edit_measure_status')&&!perms.includes('view_all_dashboards')&&S.user.role_code!=='admin') return false;
+  if(!perms.includes('edit_measure_status')&&!perms.includes('view_all_dashboards')&&canonicalRoleCode(S.user.role_code)!=='admin') return false;
   const scope = roleScope();
   return scope==='*'||scope.includes(axCode);
 }
 // ویرایش در سطح سنجه: grant موردی حق ویرایش می‌دهد، deny موردی آن را می‌گیرد.
 function canEditMeasure(m, axCode){
   const perms=S.user.permissions||[];
-  if(!perms.includes('edit_measure_status')&&!perms.includes('view_all_dashboards')&&S.user.role_code!=='admin') return false;
+  if(!perms.includes('edit_measure_status')&&!perms.includes('view_all_dashboards')&&canonicalRoleCode(S.user.role_code)!=='admin') return false;
   if(S.ovGrants && S.ovGrants.has(m.id)) return true;
   if(S.ovDenies && S.ovDenies.has(m.id)) return false;
   return canEdit(axCode);

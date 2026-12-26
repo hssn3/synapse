@@ -3,6 +3,15 @@
  * Fail-Closed by default.
  */
 const { db } = require('../../config/database-sqlite');
+const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
+
+/** همه شکل‌های کد یک سمت (اصلی + مستعار) از رجیستری واحد نقش‌ها.
+ * نگاشت دستی قبلی فقط دو جفت (پرستار/سوپروایزر بالینی) را داشت؛ بقیه
+ * کدهای مستعار به ردیف‌های مجوزِ کد اصلی نمی‌رسیدند و برعکس. */
+function candidateRolesFor(roleCode) {
+  const canonical = canonicalRole(roleCode);
+  return canonical ? codesForCanonical(canonical) : [roleCode];
+}
 
 /**
  * بررسی دسترسی کاربر به یک منبع و اقدام خاص
@@ -24,7 +33,7 @@ function evaluatePolicy(user, resource, action, context = {}) {
   }
 
   // ادمین بیمارستان روی منابع داخلی بیمارستان خود مجاز است (مگر حذف سنجه‌های مرجع یا لاگ)
-  if (user.role_code === 'admin' && action !== 'purge_system_audit') {
+  if (canonicalRole(user.role_code || user.role) === 'admin' && action !== 'purge_system_audit') {
     return { allowed: true, permissionKey: `admin:*:${action}` };
   }
 
@@ -33,16 +42,7 @@ function evaluatePolicy(user, resource, action, context = {}) {
     return { allowed: false, reason: 'نقش کاربری مشخص نیست' };
   }
 
-  // نگاشت نام‌های مستعار نقش‌ها جهت سازگاری کامل
-  const ROLE_ALIASES = {
-    nurse: ['nurse', 'staff_nurse'],
-    staff_nurse: ['staff_nurse', 'nurse'],
-    supervisor_clinical: ['supervisor_clinical', 'clinical_supervisor'],
-    clinical_supervisor: ['clinical_supervisor', 'supervisor_clinical'],
-    head_nurse: ['head_nurse']
-  };
-
-  const candidateRoles = ROLE_ALIASES[roleCode] || [roleCode];
+  const candidateRoles = candidateRolesFor(roleCode);
 
   // ۳. قالب استاندارد پرمیشن و نرمال‌سازی نام منبع
   let domain = 'form';
@@ -63,7 +63,8 @@ function evaluatePolicy(user, resource, action, context = {}) {
     `${domain}:${resDash}:*`
   ];
 
-  // ۴. بررسی مجوز در جداول RBAC
+  // ۴. بررسی مجوز در جداول RBAC — هر خطای دیتابیس یعنی رد (Fail-Closed)، نه استثنا
+  try {
   const placeholders = candidateRoles.map(() => '?').join(',');
   const userRoles = db.prepare(`SELECT id, code FROM roles WHERE code IN (${placeholders})`).all(...candidateRoles);
   if (!userRoles || userRoles.length === 0) {
@@ -129,6 +130,10 @@ function evaluatePolicy(user, resource, action, context = {}) {
   }
 
   return { allowed: true, permissionKey: permKeys[0] };
+  } catch (e) {
+    console.error('[PolicyEngine] DB error, denying (fail-closed):', e.message);
+    return { allowed: false, reason: 'خطای بررسی دسترسی؛ دسترسی رد شد', permissionKey: permKeys[0] };
+  }
 }
 
 /**
@@ -139,16 +144,10 @@ function getUserPermissionSet(user) {
   if (user.is_super_admin || user.role_code === 'superadmin' || user.role === 'superadmin') return ['*'];
 
   const roleCode = user.role_code || user.role;
-  const ROLE_ALIASES = {
-    nurse: ['nurse', 'staff_nurse'],
-    staff_nurse: ['staff_nurse', 'nurse'],
-    supervisor_clinical: ['supervisor_clinical', 'clinical_supervisor'],
-    clinical_supervisor: ['clinical_supervisor', 'supervisor_clinical'],
-    head_nurse: ['head_nurse']
-  };
-  const candidateRoles = ROLE_ALIASES[roleCode] || [roleCode];
+  const candidateRoles = candidateRolesFor(roleCode);
   const placeholders = candidateRoles.map(() => '?').join(',');
 
+  try {
   const roles = db.prepare(`SELECT id FROM roles WHERE code IN (${placeholders})`).all(...candidateRoles);
   if (!roles || roles.length === 0) return [];
 
@@ -195,9 +194,17 @@ function getUserPermissionSet(user) {
   }
 
   return Array.from(new Set(perms));
+  } catch (e) {
+    console.error('[PolicyEngine] DB error in getUserPermissionSet, returning empty:', e.message);
+    if (Array.isArray(user.permissions) && user.permissions.length) {
+      return Array.from(new Set(user.permissions));
+    }
+    return [];
+  }
 }
 
 module.exports = {
   evaluatePolicy,
-  getUserPermissionSet
+  getUserPermissionSet,
+  candidateRolesFor
 };
