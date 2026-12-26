@@ -85,7 +85,7 @@ function renderDash(){
   else if(st.wpct>=55){rank='درجه سطح دو';rc='var(--wr)';}
   else if(st.wpct>=45){rank='درجه سطح سه';rc='var(--wr)';}
   else if(st.wpct>=30){rank='درجه سطح چهار';rc='var(--dn)';}
-  const byAxis=mine.map(({ax})=>{ const s=calc(ax.measures); return {code:ax.code,name:ax.title,pct:s.pct,f:s.f,total:ax.measures.length}; })
+  const byAxis=mine.map(({ax})=>{ const s=calc(ax.measures); return {code:ax.code,name:ax.title,pct:s.pct,f:s.f,total:s.total}; })
                    .sort((a,b)=>b.pct-a.pct);
   const T=st.total||1;
   const a1=st.f/T*360, a2=(st.f+st.p)/T*360, a3=(st.f+st.p+st.n)/T*360;
@@ -107,10 +107,10 @@ function renderDash(){
         <span class="kpi-title">سنجه‌های تکمیل‌شده</span>
         <span class="kpi-icon">✓</span>
       </div>
-      <div class="kpi-value"><span class="kpi-frac" dir="ltr">${fa(st.f)} <span class="kpi-frac-den">/ ${fa(st.all||395)}</span></span></div>
+      <div class="kpi-value"><span class="kpi-frac" dir="ltr">${fa(st.f)} <span class="kpi-frac-den">/ ${fa(st.total)}</span></span></div>
       <div class="kpi-footer">
         <span class="trend-badge trend-up">↑ <span class="pct-num"><span>٪</span><span>${fa(st.pct)}</span></span> انطباق</span>
-        <span>از کل ${fa(st.all||395)} سنجهٔ مسیر سمت شما</span>
+        <span>از ${fa(st.total)} سنجهٔ قابل ارزیابی مسیر سمت شما</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-ok" style="width:${st.pct}%"></div></div>
     </div>

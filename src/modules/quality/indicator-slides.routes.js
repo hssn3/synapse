@@ -6,6 +6,7 @@ const express = require('express');
 const router = express.Router();
 const common = require('../common');
 const ExcelJS = require('exceljs');
+const { todayJalali, jalaliYearRange } = require('../../config/jalali');
 
 const {
   query, authRequired, requireAnyPermission,
@@ -59,9 +60,31 @@ router.get('/indicator-slides', authRequired,
       const hospRow = query(`SELECT name FROM hospitals WHERE id = ?`, [req.hospitalId]).rows[0];
       const hospitalName = hospRow ? hospRow.name : 'بیمارستان';
 
+      let errorStats = { total_all: 0, year_count: 0, sentinel_count: 0, current_year: 1405 };
+      try {
+        const curJy = todayJalali().jy || 1405;
+        const yrRng = jalaliYearRange(curJy);
+        const stRow = query(
+          `SELECT COUNT(*) AS total_all,
+                  SUM(CASE WHEN date(created_at) >= date(?) AND date(created_at) < date(?) THEN 1 ELSE 0 END) AS year_count,
+                  SUM(CASE WHEN COALESCE(sentinel_event, 0) = 1 THEN 1 ELSE 0 END) AS sentinel_count
+           FROM medical_error_reports WHERE hospital_id = ?`,
+          [yrRng.start, yrRng.end, req.hospitalId]
+        ).rows[0];
+        if (stRow) {
+          errorStats = {
+            total_all: Number(stRow.total_all || 0),
+            year_count: Number(stRow.year_count || 0),
+            sentinel_count: Number(stRow.sentinel_count || 0),
+            current_year: curJy
+          };
+        }
+      } catch (e) { /* غیربحرانی */ }
+
       res.json({
         total: slides.length,
         hospital_name: hospitalName,
+        error_stats: errorStats,
         slides,
         sections: allRows.map(s => ({ id: s.section_id, title: s.section_title, count: s.c }))
       });

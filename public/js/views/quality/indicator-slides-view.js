@@ -247,6 +247,7 @@ async function renderIndicatorSlidesView() {
     const res = await API.indicatorSlides();
     ISLIDE_STATE.slides = res.slides || [];
     ISLIDE_STATE.sections = res.sections || [];
+    ISLIDE_STATE.errorStats = res.error_stats || null;
     ISLIDE_STATE.hospitalName = res.hospital_name || (window.S && S.user && S.user.hospital_name) || 'بیمارستان';
     drawIndicatorSlidesView();
   } catch (err) {
@@ -338,9 +339,9 @@ function drawIndicatorSlidesView() {
           <div class="kpi-icon">🛡️</div>
           <div class="kpi-body">
             <div class="kpi-title">شاخص ایمنی بیمار و وقایع</div>
-            <div class="kpi-val">۹۶.۴٪ <span class="kpi-unit">انطباق استاندارد</span></div>
+            <div class="kpi-val">${ISLIDE_STATE.errorStats ? `${fa(ISLIDE_STATE.errorStats.year_count)} <span class="kpi-unit">گزارش (${fa(ISLIDE_STATE.errorStats.current_year)})</span>` : '۹۶.۴٪ <span class="kpi-unit">انطباق استاندارد</span>'}</div>
             <div class="kpi-sub">
-              <span>۶۸ گزارش خطای بدون آسیب | صفر Sentinel</span>
+              <span>${ISLIDE_STATE.errorStats ? `کل تاریخچه: ${fa(ISLIDE_STATE.errorStats.total_all)} مورد | ${fa(ISLIDE_STATE.errorStats.sentinel_count)} Sentinel` : 'گزارش‌های زنده سامانه خطا'}</span>
               <span class="kpi-trend-pill" style="background:rgba(239,68,68,0.18);color:#fca5a5;border-color:rgba(239,68,68,0.35)">حیاتی</span>
             </div>
           </div>
@@ -903,16 +904,44 @@ function renderSvgChart(slide, theme) {
     `);
   }
 
-  // محاسبه خط مبنای هدف سال ۱۴۰۵
+  // محاسبه خط مبنای هدف سال ۱۴۰۵ — تفکیک ردیف‌های ماهانه از تجمیعی/فصلی تا جمع فصلی‌ها میانگین را دو برابر نکند
   let targetLineSvg = '';
-  const valid1405Vals = vals1405.filter(v => v !== null && v > 0);
-  if (valid1405Vals.length > 0) {
-    const avgTarget = valid1405Vals.reduce((a, b) => a + b, 0) / valid1405Vals.length;
+  const isSummaryLabel = (lbl) => {
+    const t = String(lbl || '');
+    return t.includes('سه ماهه') || t.includes('شش ماهه') || t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
+  };
+  const isTotalOnlyLabel = (lbl) => {
+    const t = String(lbl || '');
+    return t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
+  };
+  let avgCandidates = [];
+  let avgLineLabel = 'خط میانگین هدف ۱۴۰۵';
+  if (filter === 'quarters') {
+    const qOnly = rows
+      .filter(r => !isTotalOnlyLabel(r[0]))
+      .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
+      .filter(v => v !== null && !isNaN(v) && v > 0);
+    avgCandidates = qOnly.length ? qOnly : vals1405.filter(v => v !== null && v > 0);
+    avgLineLabel = 'خط میانگین فصلی هدف ۱۴۰۵';
+  } else {
+    const monthlyOnly = rows
+      .filter(r => !isSummaryLabel(r[0]))
+      .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
+      .filter(v => v !== null && !isNaN(v) && v > 0);
+    if (monthlyOnly.length > 0) {
+      avgCandidates = monthlyOnly;
+      avgLineLabel = 'خط میانگین ماهانه هدف ۱۴۰۵';
+    } else {
+      avgCandidates = vals1405.filter(v => v !== null && v > 0);
+    }
+  }
+  if (avgCandidates.length > 0) {
+    const avgTarget = avgCandidates.reduce((a, b) => a + b, 0) / avgCandidates.length;
     const yTarget = padTop + chartH - (avgTarget / maxVal) * chartH;
     if (yTarget >= padTop && yTarget <= padTop + chartH) {
       targetLineSvg = `
         <line x1="${padLeft}" y1="${yTarget}" x2="${W - padRight}" y2="${yTarget}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" class="chart-target-line" opacity="0.85" />
-        <text x="${W - padRight - 6}" y="${yTarget - 6}" fill="#f59e0b" font-size="10.5" font-weight="800" text-anchor="end">خط میانگین هدف ۱۴۰۵ (${fa(Math.round(avgTarget * 10) / 10)})</text>
+        <text x="${W - padRight - 6}" y="${yTarget - 6}" fill="#f59e0b" font-size="10.5" font-weight="800" text-anchor="end">${avgLineLabel} (${fa(Math.round(avgTarget * 10) / 10)})</text>
       `;
     }
   }

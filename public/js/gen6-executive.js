@@ -9,6 +9,11 @@
     if (typeof esc === 'function') return esc(s);
     return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
+  function fmtDateFa(d) {
+    if (!d) return '—';
+    if (typeof faDateISO === 'function') return faDateISO(d);
+    return escHtml(d);
+  }
   function showMsg(msg, isErr) {
     if (typeof toast === 'function') toast(msg, !!isErr);
     else alert(msg);
@@ -137,15 +142,16 @@
         '<span class="gen6-axis-code">' + escHtml(ax.code) + '</span>' +
         '<span class="gen6-axis-name">' + escHtml(ax.title) + '</span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(pct) + '" style="width:' + Math.min(100, Math.max(0, pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct">' + faNum(pct) + '٪</span>' +
+        '<span class="gen6-axis-pct"><bdi dir="ltr">' + faNum(pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
     var levelsHtml = levels.map(function (lv) {
+      var partNote = (lv.partial > 0) ? (' · نسبی: ' + faNum(lv.partial)) : '';
       return '<div class="gen6-axis-row" style="cursor:default">' +
-        '<span class="gen6-axis-name" style="font-weight:700">' + escHtml(lv.label) + ' <small style="color:var(--td);font-weight:500">(' + faNum(lv.full_compliant) + ' از ' + faNum(lv.total) + ')</small></span>' +
+        '<span class="gen6-axis-name" style="font-weight:700">' + escHtml(lv.label) + ' <small style="color:var(--td);font-weight:500">(انطباق کامل: ' + faNum(lv.full_compliant) + ' از ' + faNum(lv.total) + partNote + ')</small></span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(lv.weighted_pct) + '" style="width:' + Math.min(100, Math.max(0, lv.weighted_pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct">' + faNum(lv.weighted_pct) + '٪</span>' +
+        '<span class="gen6-axis-pct" title="درصد امتیاز وزنی با احتساب وزن سنجه‌ها و انطباق نسبی (۰.۵)"><small class="gen6-pct-lbl">وزنی </small><bdi dir="ltr">' + faNum(lv.weighted_pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
@@ -184,11 +190,11 @@
         '</div>' +
         '<div class="gen6-kpi-grid">' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">رتبه رسمی واجدشرایط ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span>' + rankExplainHtml + '</div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66">' + faNum(sc.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: ' + faNum(sc.min_axis_pct) + '٪</span></div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '">' + faNum(ps.weighted_pct) + '٪</span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66"><bdi dir="ltr">' + faNum(sc.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: <bdi dir="ltr">' + faNum(sc.min_axis_pct) + '٪</bdi></span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
-        '<div class="gen6-gov-strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+        '<div class="gen6-gov-strip gen6-gov-strip--3">' +
           '<div class="gen6-gov-card ' + (advOk ? 'ok' : 'warn') + '" onclick="openGen6GovernanceModal(\'advantages\')">' +
             '<div><b>✨ مزیت‌های منحصر‌به‌فرد</b><span>' + faNum(gov.advantages_approved || 0) + ' از ' + faNum(gov.advantages_required || 5) + ' مورد تأییدشده' + (advOk ? ' — تکمیل' : '') + '</span></div>' +
             '<span class="gen6-gov-cta">مدیریت ◀</span>' +
@@ -451,7 +457,7 @@
           '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
         '</div>' +
         '<div class="gen6-modal-b">' +
-          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + layerCards + '</div>' +
+          '<div class="gen6-layers-grid">' + layerCards + '</div>' +
           '<div class="gen6-summary-bar">' +
             'هم‌نظر با ارزیاب: <b>' + faNum(drift.agreed || 0) + '</b> · ' +
             'خوداظهاری بالاتر (ریسک کسر نمره): <b style="color:#dc2626">' + faNum(drift.over_claimed || 0) + '</b> · ' +
@@ -713,8 +719,8 @@
       var modCards = (sd.modules || []).map(function (m) {
         return '<div class="gen6-sim-box" style="padding:8px 10px;cursor:pointer" onclick="document.getElementById(\'gen6SafetySopModal\').remove(); if(typeof go===\'function\') go(\'' + escHtml(m.page) + '\')">' +
           '<small>' + escHtml(m.icon + ' ' + m.label) + '</small>' +
-          '<b style="font-size:15px">' + faNum(m.count) + ' <small style="display:inline;color:#0d9488">رکورد زنده</small></b>' +
-          '<span>۹۰ روز اخیر: ' + faNum(m.recent_90d) + (m.last_activity ? (' · آخرین ثبت: ' + escHtml(m.last_activity)) : '') + '</span>' +
+          '<b style="font-size:15px">' + faNum(m.count) + ' <small style="display:inline;color:#0d9488">کل رکوردها</small></b>' +
+          '<span>۹۰ روز اخیر: ' + faNum(m.recent_90d) + (m.last_activity ? (' · آخرین ثبت: ' + fmtDateFa(m.last_activity)) : '') + '</span>' +
         '</div>';
       }).join('');
 
@@ -745,8 +751,8 @@
           'فقط شاهد عملیاتی (نیاز به پیوست فایل): <b style="color:#d97706">' + faNum(ss.operational_only || 0) + '</b> · ' +
           'نقاط کور: <b style="color:#dc2626">' + faNum(ss.blind_spots || 0) + '</b>' +
         '</div>' +
-        '<div class="gen6-sim-h">📡 نبض زنده ۱۶ ماژول عملیاتی متصل به ۱۲۱ سنجه ایمنی بیمار (کلیک برای ورود به ماژول):</div>' +
-        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">' + modCards + '</div>' +
+        '<div class="gen6-sim-h">📡 نبض زنده ۱۶ ماژول عملیاتی متصل به ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی (کلیک برای ورود به ماژول):</div>' +
+        '<div class="gen6-mods-grid">' + modCards + '</div>' +
         '<div class="gen6-sim-h">🛡️ فهرست سنجه‌های ایمنی بیمار با اتصال مستقیم به رکوردهای زنده بخش‌ها:</div>' +
         '<div class="gen6-items-list" style="max-height:240px;overflow-y:auto">' + mRows + '</div>';
     } else {
@@ -764,7 +770,7 @@
         return '<div class="gen6-item-row">' +
           '<div class="gen6-item-main">' +
             '<b>' + (d.doc_code ? ('<span class="gen6-axis-code">' + escHtml(d.doc_code) + '</span> ') : '') + escHtml(d.title) + '</b>' +
-            '<div class="gen6-item-meta">' + badge + '<span>' + escHtml(typeFa[d.doc_type] || d.doc_type) + '</span><span>نسخه ' + faNum(d.version_no || 1) + '.' + faNum(d.revision_no || 0) + '</span>' + (d.review_date ? ('<span>سررسید: ' + escHtml(d.review_date) + '</span>') : '') + '</div>' +
+            '<div class="gen6-item-meta">' + badge + '<span>' + escHtml(typeFa[d.doc_type] || d.doc_type) + '</span><span>نسخه ' + faNum(d.version_no || 1) + '.' + faNum(d.revision_no || 0) + '</span>' + (d.review_date ? ('<span>سررسید: ' + fmtDateFa(d.review_date) + '</span>') : '') + '</div>' +
           '</div>' +
           '<div class="gen6-item-acts"><button type="button" class="gen6-mini-btn" onclick="renewSingleSop(\'' + escHtml(d.id) + '\', this)">✓ ثبت بازنگری (+۱ سال)</button></div>' +
         '</div>';
@@ -793,11 +799,11 @@
     modal.innerHTML =
       '<div class="gen6-modal gen6-modal-lg">' +
         '<div class="gen6-modal-h">' +
-          '<b>🛡️ پایش زنده ۱۲۱ سنجه ایمنی بیمار و چرخه بازنگری خط‌مشی‌ها و SOP</b>' +
+          '<b>🛡️ پایش زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی و چرخه بازنگری خط‌مشی‌ها و SOP</b>' +
           '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
         '</div>' +
         '<div class="gen6-tabs">' +
-          '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ۱۲۱ سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
+          '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
           '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها (' + faNum(sopS.attention_needed || 0) + ' هشدار)</button>' +
         '</div>' +
         '<div class="gen6-modal-b">' + bodyHtml + '</div>' +

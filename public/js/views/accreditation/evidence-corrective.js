@@ -314,7 +314,7 @@ function mcaItem(mid, a, canRev){
     <div class="mca-hd">
       <b>${esc(a.title)}</b>${mcaBadge(a.status)}
       <span class="bdg" style="border-color:var(--bd);color:var(--tm)">${esc(a.priority)}</span>
-      ${a.due_date?`<span class="tsub">مهلت: ${esc(a.due_date)}</span>`:''}
+      ${a.due_date?`<span class="tsub">مهلت: ${faDateISO(a.due_date)}</span>`:''}
     </div>
     <div class="mca-meta">
       <span>مسئول: ${esc(a.responsible_name||'—')}</span>

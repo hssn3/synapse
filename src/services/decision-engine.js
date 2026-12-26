@@ -10,6 +10,7 @@
 
 const { query } = require('../config/database-sqlite');
 const { canonicalRole: registryCanonicalRole, codesForCanonical } = require('../config/role-registry');
+const { scopeFor, axisCodeOf } = require('../config/role-axes');
 const { todayJalali, jalaliYearRange, jalaliMonthRange, tehranNow, tehranTodayStr } = require('../config/jalali');
 
 function countSafe(sql, params) {
@@ -395,7 +396,7 @@ const ROLE_ACCREDITATION_MAP = {
 
   financial_manager: {
     title: 'مدیر مالی',
-    primaryAxes: ['الف-1', 'ج-1'],
+    primaryAxes: ['الف-1', 'الف-5', 'ج-1'],
     dailyDuties: [
       { key: 'fin_daily_flow', title: 'پایش جریان نقدینگی و اولویت تخصیص منابع ایمنی بیمار', desc: 'اطمینان از تأمین به‌موقع اقلام حیاتی دارو و تجهیزات (الف-1-6).', page: 'finance', measureCode: 'الف-1-6-6', priority: 'high' },
     ],
@@ -753,10 +754,33 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
     aiRecommendation: `بر اساس ارزیابی هوشمند سنجه ${topPriority.measureCode} (ویرایش ششم)، انجام این اقدام در شیفت جاری بیشترین اثر را بر حفظ ایمنی بیمار و ارتقای رتبه اعتباربخشی دارد.`,
   } : null;
 
+  // محاسبه دقیق تعداد سنجه‌های قابل ارزیابیِ دامنه سمت (حذف غیرقابل ارزیابی/NA از مخرج)
+  let applicableScopeCount = 0;
+  let totalScopeCount = 0;
+  try {
+    const curYear = String(todayJalali().jy || 1405);
+    const roleAxesScope = scopeFor(canonicalRole, []);
+    const allM = query(
+      `SELECT m.id, m.code, COALESCE(ms.status, 'not_reviewed') AS status
+       FROM accreditation_sections m
+       LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ? AND CAST(ms.year AS TEXT) = ?
+       WHERE m.level_type = 'measure'`,
+      [hospitalId, curYear]
+    ).rows || [];
+    for (const m of allM) {
+      const inScope = roleAxesScope === '*' || (Array.isArray(roleAxesScope) && roleAxesScope.includes(axisCodeOf(m.code)));
+      if (!inScope) continue;
+      totalScopeCount++;
+      if (m.status !== 'not_applicable') applicableScopeCount++;
+    }
+  } catch (e) { /* غیربحرانی */ }
+
   return {
     roleCode: canonicalRole,
     roleTitle: roleCfg.title,
     primaryAxes,
+    applicableScopeCount,
+    totalScopeCount,
     topAction,
     roadmap: {
       daily: dailyDuties,

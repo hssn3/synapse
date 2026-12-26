@@ -47,7 +47,7 @@ function renderTree(){
   mine.forEach(({sec,ax})=>{ (bySec[sec.code]=bySec[sec.code]||{sec,list:[]}).list.push(ax); });
   let h='';
   for(const [code,{sec,list}] of Object.entries(bySec)){
-    const tot=list.reduce((a,x)=>a+x.measures.length,0);
+    const tot=list.reduce((a,x)=>a+calc(x.measures).total,0);
     const open=S.openSec===code;
     h+=`<div class="sec">
       <div class="sechd ${open?'on':''}" onclick="toggleSec('${code}')">
@@ -55,9 +55,9 @@ function renderTree(){
         <span class="cnt">${fa(tot)}</span><span class="chev">◂</span></div>
       <div class="axl ${open?'on':''}">
         ${list.map(ax=>{
-          const done=ax.measures.filter(m=>S.statusMap[m.id]==='full_compliant').length;
+          const stAx=calc(ax.measures);
           return `<div class="axi ${S.axis===ax.code?'on':''}" onclick="selAxis('${ax.code}')">
-            <span class="anm">${esc(ax.title)}</span><span class="cnt">${fa(done)}/${fa(ax.measures.length)}</span></div>`;
+            <span class="anm">${esc(ax.title)}</span><span class="cnt">${fa(stAx.f)}/${fa(stAx.total)}</span></div>`;
         }).join('')}
       </div></div>`;
   }
@@ -99,8 +99,9 @@ function calc(list){
     if(sf){ sfT++; if(s==='full_compliant') sfF++; }
   });
   const scored=list.length-na;
+  // یکدست با موتور gen6-scoring.js (گرد کردن تا ۱ رقم اعشار برای امتیاز وزنی)
   return {total:scored,all:list.length,f,p,n,u,na,sfT,sfF,
-          pct:scored?Math.round(f/scored*100):0, wpct:wT?Math.round(wE/wT*100):0};
+          pct:scored?Math.round(f/scored*100):0, wpct:wT?Math.round((wE/wT)*1000)/10:0};
 }
 
 // ==================== DASHBOARD ====================
@@ -283,15 +284,11 @@ const CARD_DESC = {
 // درصد پیشرفت یک بخش اصلی از روی همان statusMap ای که صفحه‌ی سنجه‌ها استفاده می‌کند
 function secProgress(secCode){
   const sec=(S.sections||[]).find(x=>x.code===secCode);
-  if(!sec) return {done:0,total:0,pct:0};
-  let done=0,total=0;
-  // سنجه‌ها مستقیم روی محور می‌نشینند (buildIndex آن‌ها را از زیر استانداردها بالا می‌آورد)،
-  // نه زیر standards — همان اشتباهی که اول مرتکب شدم و پیشرفت را صفر نشان می‌داد.
-  (sec.axes||[]).forEach(ax=>(ax.measures||[]).forEach(m=>{
-    if(S.naMap && S.naMap[m.id]) return;         // سنجه‌ی غیرقابل ارزیابی در مخرج نمی‌آید
-    total++; if(S.statusMap[m.id]==='full_compliant') done++;
-  }));
-  return {done,total,pct: total?Math.round(done*100/total):0};
+  if(!sec) return {done:0,total:0,pct:0,wpct:0};
+  const allMs=[];
+  (sec.axes||[]).forEach(ax=>(ax.measures||[]).forEach(m=>allMs.push(m)));
+  const st=calc(allMs);
+  return {done:st.f,total:st.total,pct:st.pct,wpct:st.wpct};
 }
 
 function hubCardHtml(k,label,icon){

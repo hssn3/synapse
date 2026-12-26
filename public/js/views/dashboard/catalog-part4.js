@@ -332,7 +332,7 @@ async function loadSuperErrors(){
     $('errList').innerHTML=`<div class="tbl-wrap" style="max-height:520px;overflow:auto"><table>
       <thead><tr><th>زمان</th><th>روش/مسیر</th><th>کد</th><th>بیمارستان</th><th>کاربر</th><th>پیام</th><th></th></tr></thead>
       <tbody>${errors.map((e,i)=>`<tr>
-        <td style="font-size:11px;direction:ltr;text-align:right">${esc(e.created_at||'—')}</td>
+        <td style="font-size:11px;white-space:nowrap">${typeof faDateTime==='function'?faDateTime(e.created_at):esc(e.created_at||'—')}</td>
         <td style="font-size:11px;direction:ltr;text-align:right">${esc(e.method||'')} ${esc(e.route||'')}</td>
         <td><span class="bdg b3">${fa(e.status_code||'')}</span></td>
         <td>${esc(e.hospital_name||'—')}</td>
@@ -377,7 +377,7 @@ async function loadSuperActivity(){
         const isLogin=(a.action||'').startsWith('user_login');
         const failed=a.action==='user_login_failed';
         return `<tr>
-          <td style="font-size:11px;direction:ltr;text-align:right">${esc(a.created_at||'—')}</td>
+          <td style="font-size:11px;white-space:nowrap">${typeof faDateTime==='function'?faDateTime(a.created_at):esc(a.created_at||'—')}</td>
           <td>${esc(a.hospital_name||'—')}</td>
           <td>${esc(a.actor_name||a.actor_username||'—')}</td>
           <td style="font-size:11px;color:var(--td)">${esc(a.actor_role||'—')}</td>

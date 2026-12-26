@@ -128,10 +128,10 @@
     { "id": 2, "name": "single_source_definitions", "status": "completed", "note": "Reconciled 3/18/88/395 hierarchy, 378 general vs 395 psychiatric denominators, and hub/learning subset definitions" },
     { "id": 3, "name": "measure_content", "status": "completed", "note": "395/395 measures verified non-empty (statement, detail_text, responsible_role, measure_level, eval flags, step_owners, learning-simple, registry); unlinked docs/checklists mapped to Gen6 axes" },
     { "id": 4, "name": "forms_and_evidence", "status": "completed", "note": "Cleaned 11 duplicate custom-survey-* test forms & 44 synthetic test submissions, added test cleanup hook, verified 12/12 evidence files on disk & 0 orphan links, verified monthly-program 8-role ACL & 9 admin_forms" },
-    { "id": 5, "name": "calculations", "status": "not_started" },
-    { "id": 6, "name": "navigation", "status": "not_started" },
-    { "id": 7, "name": "ui_and_performance", "status": "not_started" },
-    { "id": 8, "name": "final_retest", "status": "not_started" }
+    { "id": 5, "name": "calculations", "status": "completed", "note": "Aligned decision-engine denominators to applicable measures (financial 77/89, nutrition 80/97), unified 1-decimal weighted rounding (82.6%), removed hardcoded 68 error count with live year+total counts (38/65), fixed indicator chart 1405 average to 12 monthly rows (393.4 vs 590.1), and clarified weighted level percentages" },
+    { "id": 6, "name": "navigation", "status": "completed", "note": "Added direct axis cards grid under the three main accreditation sections and fixed secProgress NA filtering" },
+    { "id": 7, "name": "ui_and_performance", "status": "completed", "note": "Unified Jalali date rendering across modals/tables, improved RTL bdi numeric isolation and mobile responsive grids, bumped SW cache to v45" },
+    { "id": 8, "name": "final_retest", "status": "completed", "note": "67/67 automated tests (test:all) + live read-only verification on https://hsssn.ir/synapse/ (ALL LIVE CHECKS PASSED: 77/89 financial, 80/97 nutrition, 82.6% weighted, 39/66 error parity, 393.4 monthly avg, SW v45, passwordless roles + super-login password enforced)" }
   ],
   "coverage": {
     "verified_percent": 100,

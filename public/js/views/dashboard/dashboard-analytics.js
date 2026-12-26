@@ -14,16 +14,21 @@ async function loadAccDecisionEngine() {
     const data = await API.smartDecisions();
     if (!data) { box.remove(); return; }
 
-    // عدد بنر = تعداد سنجه‌های مسیر همان سمت (از دادهٔ واقعی کاربر)، نه کل کتاب
+    // عدد بنر = تعداد سنجه‌های قابل ارزیابی مسیر همان سمت (حذف غیرقابل ارزیابی/NA از مخرج)
     let scopeCount = 0;
     try {
       if (typeof myAxes === 'function') {
-        scopeCount = myAxes().reduce((n, x) => n + ((x.ax && x.ax.measures) || []).length, 0);
+        const ms = [];
+        myAxes().forEach((x) => ((x.ax && x.ax.measures) || []).forEach((m) => ms.push(m)));
+        scopeCount = (typeof calc === 'function') ? calc(ms).total : ms.length;
       }
     } catch (e) { scopeCount = 0; }
+    if (!scopeCount && data && Number(data.applicableScopeCount) > 0) {
+      scopeCount = Number(data.applicableScopeCount);
+    }
     const badgeText = scopeCount
-      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ مسیر سمت شما`
-      : 'توصیه برخط بر اساس سنجه‌های مسیر سمت شما';
+      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ قابل ارزیابی مسیر سمت شما`
+      : 'توصیه برخط بر اساس سنجه‌های قابل ارزیابی مسیر سمت شما';
 
     const top = data.topAction;
     const roadmap = data.roadmap || {};
@@ -225,6 +230,35 @@ function renderAccHub(){
     </div>
   `).join('');
 
+  // کارت‌های محورهای قابل‌دسترس زیر «سه بخش اصلی» (برای ورود مستقیم به هر محور)
+  const myAxisList = (typeof myAxes === 'function') ? myAxes() : [];
+  const hubAxesHtml = myAxisList.length ? `
+    <div class="hub-axes-wrap" id="accHubAxesWrap">
+      <div class="hub-axes-hd">
+        <span class="hub-axes-t">محورهای اعتباربخشی مسیر سمت شما (${fa(myAxisList.length)} محور)</span>
+        <span class="hub-axes-sub">کلیک روی هر محور برای ورود مستقیم به استانداردها و سنجه‌ها</span>
+      </div>
+      <div class="hub-axes-grid" id="accHubAxesGrid">
+        ${myAxisList.map(({ ax }) => {
+          const stAx = (typeof calc === 'function') ? calc(ax.measures || []) : { total: (ax.measures || []).length, f: 0, pct: 0, wpct: 0 };
+          const stdCount = (ax.standards || []).length;
+          return `<button type="button" class="hub-axcard" onclick="selAxis('${esc(ax.code)}')" title="ورود به محور ${esc(ax.title)}">
+            <span class="hub-axcard-top">
+              <span class="hub-axcard-code">${esc(ax.code)}</span>
+              <span class="hub-axcard-pct"><bdi dir="ltr">${fa(stAx.wpct)}٪</bdi></span>
+            </span>
+            <span class="hub-axcard-t">${esc(ax.title)}</span>
+            <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · ${fa(stAx.f)} از ${fa(stAx.total)} سنجه</span>
+            <span class="hub-axcard-bar"><i style="width:${Math.min(100, Math.max(0, stAx.wpct))}%"></i></span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>` : '';
+
+  const curRoleLabel = (typeof ROLE_FA === 'object' && S.user)
+    ? (ROLE_FA[typeof canonicalRoleCode === 'function' ? canonicalRoleCode(S.user.role_code) : S.user.role_code] || S.user.role_title || 'کاربر سامانه')
+    : ((S.user && S.user.role_title) || 'کاربر سامانه');
+
   $('content').innerHTML = `
     <div class="acc-hub-container">
       <!-- نوار خوش‌آمدگویی بالا -->
@@ -235,7 +269,7 @@ function renderAccHub(){
         </div>
         <div class="acc-welcome-bar-left">
           <span>سال ارزشیابی: <b>${fa(S.year||'1405')}</b></span>
-          <span>مرکز: <b>${esc(S.user.hospital_name||'بیمارستان نمونه')}</b></span>
+          <span>سمت فعال: <b>${esc(curRoleLabel)}</b></span>
         </div>
       </div>
 
@@ -250,12 +284,13 @@ function renderAccHub(){
         <div style="color:#94a3b8;font-size:0.9rem;text-align:center;padding:12px">در حال تحلیل سنجه‌ها و تولید برنامه هوشمند…</div>
       </div>
 
-      <!-- سه بخش اصلی اعتباربخشی (الف، ب، ج) -->
+      <!-- سه بخش اصلی اعتباربخشی (الف، ب، ج) و کارت‌های محور -->
       ${secs ? `
         <div class="hub-sec">
           <h3 class="hub-h">سه بخش اصلی اعتباربخشی بیمارستان</h3>
           ${ring}
           <div class="secard-row">${secs}</div>
+          ${hubAxesHtml}
         </div>
       ` : ''}
 
@@ -331,7 +366,15 @@ function renderAccHub(){
     API.medicalErrors().then(res => {
       const list = res.reports || res.errors || (Array.isArray(res) ? res : []);
       const b = $('accErrorBadgeCount');
-      if (b && list.length) b.textContent = `${fa(list.length)} مورد ثبت‌شده`;
+      if (b) {
+        const yr = fa(S.year || '1405');
+        const totAll = Number(res && res.total_all);
+        if (totAll > 0 && totAll !== list.length) {
+          b.textContent = `${fa(list.length)} مورد (${yr}) · کل: ${fa(totAll)}`;
+        } else if (list.length) {
+          b.textContent = `${fa(list.length)} مورد (${yr})`;
+        }
+      }
     }).catch(() => {});
   }
 

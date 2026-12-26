@@ -155,7 +155,15 @@ router.get('/users/medical-errors/list', authRequired, requirePermission('manage
       }
       return r;
     });
-    res.json({ reports: rows, eval_statuses: MER_EVAL_STATUSES });
+    const totalAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ?', [req.hospitalId]).rows[0];
+    const totalAll = totalAllRow ? Number(totalAllRow.c || 0) : rows.length;
+    res.json({
+      reports: rows,
+      total_year: rows.length,
+      total_all: totalAll,
+      year: req.query.year || null,
+      eval_statuses: MER_EVAL_STATUSES
+    });
   } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
 });
 

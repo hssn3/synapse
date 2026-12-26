@@ -175,6 +175,7 @@ async function renderErrors(){
     const qs=MER.filters.evaluation_status?'evaluation_status='+encodeURIComponent(MER.filters.evaluation_status):'';
     const r=await API.medicalErrors(qs);
     MER.list=r.reports||[];
+    MER.totalAll=typeof r.total_all==='number'?r.total_all:MER.list.length;
     // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
     // (و شاید داخلش تایپ کرده) پاک کند — همان ایرادی که در مدارک دیده شد.
     if(MER.view!=='list') return;
@@ -190,7 +191,7 @@ function drawErrList(){
   <div class="panel g">
     <div class="phd"><div class="abadge">⚠</div>
       <div style="flex:1"><h3>گزارش خطا و وقایع ناخواسته</h3>
-      <div class="sub">${fa(MER.list.length)} گزارش — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
+      <div class="sub">${fa(MER.list.length)} گزارش (${fa(S.year||'1405')})${MER.totalAll && MER.totalAll !== MER.list.length ? ` · کل تاریخچه: ${fa(MER.totalAll)}` : ''} — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
       <button class="btn btn-o btn-sm" onclick="printErrors()">${ic('print')} چاپ فهرست</button>
       ${canSubmitErrors()?`<button class="btn btn-g btn-sm" onclick="newErrorReport()">+ ثبت گزارش خطا</button>`:''}
     </div>

@@ -68,9 +68,11 @@
     "seed-form-acl": "node database/seed-form-permissions.js",
     "test:rbac-matrix": "node --test tests/rbac-endpoint-matrix.test.js",
     "test:gen6": "node --test tests/gen6-phases.test.js",
+    "test:phase5": "node --test tests/learning-step-owners.test.js tests/phase5-calculations-and-helium.test.js",
+    "test:live-verify": "node scripts/live-verify-phase5.js",
     "test:practical": "node scripts/practical-role-tour.js",
     "test:operational": "node scripts/real-operational-test.js",
-    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js tests/gen6-phases.test.js tests/learning-step-owners.test.js",
+    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js tests/gen6-phases.test.js tests/learning-step-owners.test.js tests/phase5-calculations-and-helium.test.js",
     "reset-super-password": "node scripts/reset-super-password.js"
   },
   "dependencies": {

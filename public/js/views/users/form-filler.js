@@ -84,7 +84,7 @@ async function renderFormSubmissions(formId, title, canApprove) {
         </div>` : '';
       return `<div class="panel g" style="margin:0 0 12px"><div class="pbody">
         <h4 style="margin:0 0 6px">${esc(statusLabel[s.status] || s.status || '')}</h4>
-        <div class="sub">ثبت‌کننده: ${esc(s.submitter_name || '—')} · ${esc(s.submitted_at || '')}</div>
+        <div class="sub">ثبت‌کننده: ${esc(s.submitter_name || '—')} · ${typeof faDateTime === 'function' ? faDateTime(s.submitted_at) : esc(s.submitted_at || '')}</div>
         ${s.rejection_reason ? `<div class="sub">دلیل رد: ${esc(s.rejection_reason)}</div>` : ''}
         ${fields}${review}
       </div></div>`;
