@@ -614,6 +614,38 @@
 <link rel="icon" href="/synapse/img/favicon-32.png" sizes="32x32">
 </head>
 <body>
+<style>
+  .sn-svg-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex-shrink:0;vertical-align:middle;line-height:1}
+  .sn-svg-ic svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .sn-svg-ic.lg{width:20px;height:20px}
+  .sn-svg-ic.xl{width:34px;height:34px}
+  .sn-status-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#10a0b9;flex-shrink:0}
+</style>
+<script>
+  window.snPolicyIcon = function(name, cls) {
+    var p = {
+      policy: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/>',
+      checklist: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/>',
+      flowchart: '<rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/><path d="M10 6h4a2 2 0 0 1 2 2v7"/>',
+      procedure: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      form: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>',
+      profile: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/>',
+      target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+      chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+      shield: '<path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6l8-4z"/>',
+      print: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+      book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      map: '<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+      alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+      lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      chevronLeft: '<polyline points="15 18 9 12 15 6"/>',
+      save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+      sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>',
+      close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+    };
+    return '<span class="sn-svg-ic' + (cls ? (' ' + cls) : '') + '" aria-hidden="true"><svg viewBox="0 0 24 24">' + (p[name] || p.policy) + '</svg></span>';
+  };
+</script>
 
 <div id="app">
   <div class="soverlay" id="soverlay" onclick="closeSidebar()"></div>
@@ -626,21 +658,23 @@
         <div class="brand-info">
           <p>سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت</p>
         </div>
-        <button type="button" id="sideCollapseBtn" class="side-collapse-toggle" onclick="toggleSidebarCollapse()" title="جمع کردن منو">⇤</button>
+        <button type="button" id="sideCollapseBtn" class="side-collapse-toggle" onclick="toggleSidebarCollapse()" title="جمع کردن منو" aria-label="جمع کردن منو">
+          <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg></span>
+        </button>
       </div>
 
       <div class="hosp-chip" id="hospChip">
-        <span class="hosp-fallback">⌂</span>
-        <b id="hospName">بیمارستان نمونه</b>
+        <span class="hosp-fallback" aria-hidden="true"><span class="sn-svg-ic"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span></span>
+        <b id="hospName">مرکز درمانی</b>
       </div>
 
       <div class="side-actions">
         <button type="button" class="side-act" onclick="location.href='/synapse/#profile'" title="پروفایل من">
-          <span class="ic">👤</span>
+          <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span></span>
           <span class="act-txt">پروفایل من</span>
         </button>
         <button type="button" class="side-act out" onclick="location.href='/synapse/#logout'" title="خروج">
-          <span class="ic">🚪</span>
+          <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span></span>
           <span class="act-txt">خروج</span>
         </button>
       </div>
@@ -648,20 +682,20 @@
 
     <div class="snav">
       <div class="nitem on" onclick="handleExitOrBack()" title="اعتباربخشی">
-        <span class="ic">📋</span>
+        <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/></svg></span></span>
         <span class="ntxt">اعتباربخشی</span>
       </div>
       <div class="nitem" onclick="location.href='/synapse/#duties'" title="وظایف و کارتابل من">
-        <span class="ic">🎖️</span>
+        <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M8.5 13.5L7 22l5-3 5 3-1.5-8.5"/></svg></span></span>
         <span class="ntxt">مسئولیت من</span>
       </div>
       <div class="nitem" onclick="location.href='/synapse/#staffshift'" title="مدیریت پرسنل و شیفت">
-        <span class="ic">📅</span>
+        <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span></span>
         <span class="ntxt">مدیریت پرسنل و شیفت</span>
       </div>
       <div class="navfoot">
         <div class="nitem" onclick="location.href='/synapse/#guide'" title="راهنمای نقش من">
-          <span class="ic">❓</span>
+          <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span></span>
           <span class="ntxt">راهنمای نقش من</span>
         </div>
       </div>
@@ -673,11 +707,15 @@
 
     <!-- هدر بالای سامانه (Top Header) -->
     <div class="top g noprint" id="appTopBar">
-      <button class="mbtn" onclick="toggleSidebarOrCollapse()" aria-label="منو" title="منوی ناوبری">☰</button>
+      <button class="mbtn" onclick="toggleSidebarOrCollapse()" aria-label="منو" title="منوی ناوبری">
+        <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
+      </button>
       
       <!-- عنوان سنجه و مدرک جاری -->
       <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
-        <span id="headerTypeIcon" style="font-size:22px;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(212,175,90,0.18);border:1px solid rgba(212,175,90,0.35);">📜</span>
+        <span id="headerTypeIcon" style="color:var(--sn-gold-light,#fde68a);display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:rgba(212,175,90,0.18);border:1px solid rgba(212,175,90,0.35);">
+          <span class="sn-svg-ic lg" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg></span>
+        </span>
         <div style="min-width:0;">
           <div style="display:flex;align-items:center;gap:8px;">
             <h2 id="headerDocTypeTitle" style="font-size:15px;color:var(--sn-gold-light,#fde68a);margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
@@ -700,12 +738,12 @@
 
       <div class="scut" id="scut">
         <button type="button" class="scut-i" onclick="location.href='/synapse/#acc'" title="درخت سنجه‌ها">
-          <span class="ic">📋</span>
+          <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12l2 2 4-4"/></svg></span></span>
           <span>درخت سنجه‌ها</span>
         </button>
-        <button type="button" class="scut-i" onclick="location.href='/synapse/#duties'" title="وظایف من">
-          <span class="ic">🎖️</span>
-          <span>کارتابل وظایف</span>
+        <button type="button" class="scut-i" onclick="location.href='/synapse/#documents'" title="فهرست خط‌مشی‌ها و روش‌های اجرایی (SOP)">
+          <span class="ic"><span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg></span></span>
+          <span>فهرست اسناد و SOP</span>
         </button>
       </div>
 
@@ -727,7 +765,7 @@
     </div>
 
     <!-- تولبار سوئیچر مدارک و دکمه‌های ناوبری -->
-    <div class="policy-workspace-toolbar noprint">
+    <div class="policy-workspace-toolbar noprint" id="policyWorkspaceToolbar">
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <span style="font-size:12.5px;font-weight:700;color:var(--sn-gold,#d4af37);">انواع مدارک سنجه:</span>
         <nav class="doc-type-switcher" id="docTypeSwitcherNav">
@@ -737,16 +775,19 @@
 
       <div class="policy-header-actions">
         <button type="button" class="sn-btn-act" id="btnLoadStandardTemplate" style="background:rgba(16,160,185,0.2);border:1px solid rgba(16,160,185,0.5);color:#6ed5e7;padding:8px 16px;border-radius:9px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
-          <span>✨</span> <span>درج محتوای استاندارد سنجه</span>
+          <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>
+          <span>درج محتوای استاندارد سنجه</span>
         </button>
 
         <button type="button" class="sn-btn-act" id="btnTriggerPrint" style="background:var(--sn-gold, #d4af37);color:#070e19;border:none;padding:8px 18px;border-radius:9px;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:0 4px 14px rgba(212,175,90,0.35);">
-          <span>🖨️</span> <span>ارسال به چاپگر / خروجی PDF (A4)</span>
+          <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+          <span>ارسال به چاپگر / خروجی PDF (A4)</span>
         </button>
 
         <!-- دکمه صریح بازگشت به کارت و صفحه قبل -->
         <button type="button" class="sn-btn-act" onclick="handleExitOrBack()" style="background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(255,255,255,0.18);padding:8px 16px;border-radius:9px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="بازگشت به صفحه سنجه">
-          <span>◂</span> <span>بازگشت</span>
+          <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></span>
+          <span>بازگشت</span>
         </button>
       </div>
     </div>
@@ -766,20 +807,22 @@
       </main>
 
       <!-- فوتر ذخیره و پایش -->
-      <footer class="sn-policy-footer-actions noprint" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(212,175,90,0.25);padding-top:18px;margin-top:16px;flex-wrap:wrap;gap:14px;">
+      <footer class="sn-policy-footer-actions noprint" id="policyFooterActions" style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(212,175,90,0.25);padding-top:18px;margin-top:16px;flex-wrap:wrap;gap:14px;">
         <div style="font-size:13px;color:#94a3b8;display:flex;align-items:center;gap:8px;">
-          <span style="color:#10a0b9;font-size:16px;">●</span>
+          <span class="sn-status-dot" aria-hidden="true"></span>
           <span>سامانه مدیریت مدارک کنترل‌شده اعتباربخشی (ISO / Ministry of Health Standards)</span>
         </div>
 
         <div style="display:flex;gap:12px;">
           <button type="button" class="sn-btn-act" id="btnSaveDocumentData" style="background:var(--sn-gold, #d4af37);color:#070e19;font-weight:800;padding:11px 28px;border-radius:9px;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(212,175,90,0.35);border:none;">
-            <span>💾</span> <span>ثبت و تصویب نهایی در سامانه</span>
+            <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+            <span>ثبت و تصویب نهایی در سامانه</span>
           </button>
 
           <!-- دکمه انصراف و خروج -->
-          <button type="button" class="sn-btn-act" onclick="handleExitOrBack()" style="background:rgba(255,255,255,0.08);color:#cbd5e1;padding:11px 22px;border-radius:9px;font-size:13.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.15);">
-            ✕ انصراف و خروج
+          <button type="button" class="sn-btn-act" onclick="handleExitOrBack()" style="background:rgba(255,255,255,0.08);color:#cbd5e1;padding:11px 22px;border-radius:9px;font-size:13.5px;cursor:pointer;border:1px solid rgba(255,255,255,0.15);display:inline-flex;align-items:center;gap:6px;">
+            <span class="sn-svg-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>
+            <span>انصراف و خروج</span>
           </button>
         </div>
       </footer>
@@ -1317,11 +1360,11 @@
 
     function initDocData() {
       if (isCodeInvalid) {
-        const cfg = DOC_TYPES_CONFIG[docType] || DOC_TYPES_CONFIG.policy;
-        document.getElementById('headerTypeIcon').textContent = '⚠️';
-        document.getElementById('headerDocTypeTitle').textContent = 'خطا در شناسایی سنجه';
-        document.getElementById('headerMeasureCode').textContent = rawRequestedCode ? ('کد نامعتبر: ' + rawRequestedCode) : 'کد سنجه ارسال نشده';
-        document.getElementById('headerMeasureStmt').textContent = 'لطفاً یک سنجه معتبر از درخت سنجه‌ها یا نوار کناری انتخاب کنید.';
+        const iconEl = document.getElementById('headerTypeIcon');
+        if (iconEl) iconEl.innerHTML = snPolicyIcon('alert', 'lg');
+        document.getElementById('headerDocTypeTitle').textContent = 'انتخاب سنجه یا فهرست اسناد';
+        document.getElementById('headerMeasureCode').textContent = rawRequestedCode ? ('کد نامعتبر: ' + rawRequestedCode) : 'کد سنجه مشخص نشده';
+        document.getElementById('headerMeasureStmt').textContent = 'برای مشاهده فهرست خط‌مشی‌ها و SOP یا انتخاب سنجه معتبر از دکمه‌های زیر استفاده کنید.';
         return;
       }
       const localKey = 'hassan_doc_' + docType + '_' + docCode;
@@ -1370,7 +1413,8 @@
 
       // به‌روزرسانی عناوین هدر
       const cfg = DOC_TYPES_CONFIG[docType] || DOC_TYPES_CONFIG.policy;
-      document.getElementById('headerTypeIcon').textContent = cfg.icon;
+      const hIconEl = document.getElementById('headerTypeIcon');
+      if (hIconEl) hIconEl.innerHTML = snPolicyIcon(docType, 'lg');
       document.getElementById('headerDocTypeTitle').textContent = cfg.title;
       document.getElementById('headerMeasureCode').textContent = 'سنجه ملی: ' + docCode;
       document.getElementById('headerMeasureStmt').textContent = docStore.title;
@@ -1382,22 +1426,23 @@
     // رندر سوئیچر سریع انواع مدارک در هدر
     function renderDocTypeSwitcher() {
       const nav = document.getElementById('docTypeSwitcherNav');
+      if (!nav || isCodeInvalid) return;
       const types = [
-        { key: 'policy', label: '📜 خط‌مشی' },
-        { key: 'checklist', label: '📋 چک‌لیست ممیزی' },
-        { key: 'flowchart', label: '🔄 فلوچارت فرآیند' },
-        { key: 'procedure', label: '⚙️ دستورالعمل SOP' },
-        { key: 'form', label: '📝 فرم ثبت داده' }
+        { key: 'policy', icon: 'policy', label: 'خط‌مشی' },
+        { key: 'checklist', icon: 'checklist', label: 'چک‌لیست ممیزی' },
+        { key: 'flowchart', icon: 'flowchart', label: 'فلوچارت فرآیند' },
+        { key: 'procedure', icon: 'procedure', label: 'دستورالعمل SOP' },
+        { key: 'form', icon: 'form', label: 'فرم ثبت داده' }
       ];
 
       nav.innerHTML = types.map(t => {
         const isActive = docType === t.key;
-        return '<button type="button" class="doc-type-btn ' + (isActive ? 'active' : '') + '" onclick="switchDocType(\'' + t.key + '\')">' + t.label + '</button>';
+        return '<button type="button" class="doc-type-btn ' + (isActive ? 'active' : '') + '" onclick="switchDocType(\'' + t.key + '\')">' + snPolicyIcon(t.icon) + '<span>' + t.label + '</span></button>';
       }).join('');
     }
 
     function switchDocType(newType) {
-      if (newType === docType) return;
+      if (isCodeInvalid || newType === docType) return;
       syncCurrentInputs();
       saveToLocalStore();
       docType = newType;
@@ -1416,41 +1461,42 @@
     // تولید کارت‌های بزرگ متصل بالای صفحه (RTL Flow) بر اساس نوع مدرک
     function renderNavCards() {
       const container = document.getElementById('navCardsContainer');
+      if (!container || isCodeInvalid) return;
       let cards = [];
 
       if (docType === 'checklist') {
         cards = [
-          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه چک‌لیست', desc: 'کد، دوره پایش و واحد ممیزی', icon: '📌' },
-          { tab: 'questions', step: 'گام ۲', title: '۲. گویه‌های ارزیابی', desc: 'اقلام بازرسی، متد و ضرایب', icon: '📋' },
-          { tab: 'scoring', step: 'گام ۳', title: '۳. سنجش و امتیازدهی', desc: 'محاسبه درصد تحقق و مغایرت‌ها', icon: '📊' },
-          { tab: 'signers', step: 'گام ۴', title: '۴. ارکان ممیزی', desc: 'ارزیاب و مسئول بخش واقعی', icon: '🛡️' },
-          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ مصوب وزارت بهداشت', icon: '🖨️', isPrint: true }
+          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه چک‌لیست', desc: 'کد، دوره پایش و واحد ممیزی', icon: 'profile' },
+          { tab: 'questions', step: 'گام ۲', title: '۲. گویه‌های ارزیابی', desc: 'اقلام بازرسی، متد و ضرایب', icon: 'checklist' },
+          { tab: 'scoring', step: 'گام ۳', title: '۳. سنجش و امتیازدهی', desc: 'محاسبه درصد تحقق و مغایرت‌ها', icon: 'chart' },
+          { tab: 'signers', step: 'گام ۴', title: '۴. ارکان ممیزی', desc: 'ارزیاب و مسئول بخش واقعی', icon: 'shield' },
+          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ مصوب وزارت بهداشت', icon: 'print', isPrint: true }
         ];
       } else if (docType === 'flowchart' || docType === 'process') {
         cards = [
-          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه فرآیند', desc: 'کد، متولی، اهداف و دسته‌بندی', icon: '📌' },
-          { tab: 'sipoc', step: 'گام ۲', title: '۲. ماتریس SIPOC', desc: 'تامین‌کنندگان، ورودی و خروجی', icon: '🔄' },
-          { tab: 'steps', step: 'گام ۳', title: '۳. گام‌های فرآیند', desc: 'توالی اقدامات و شرایط تصمیم', icon: '📝' },
-          { tab: 'diagram', step: 'گام ۴', title: '۴. فلوچارت گرافیکی', desc: 'ترسیم وکتوری و شارپ SVG', icon: '🗺️' },
-          { tab: 'signers', step: 'گام ۵', title: '۵. ارکان تایید', desc: 'صاحب فرآیند و تصویب‌کننده', icon: '🛡️' },
-          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'پوستر فرآیند بدون برش', icon: '🖨️', isPrint: true }
+          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه فرآیند', desc: 'کد، متولی، اهداف و دسته‌بندی', icon: 'profile' },
+          { tab: 'sipoc', step: 'گام ۲', title: '۲. ماتریس SIPOC', desc: 'تامین‌کنندگان، ورودی و خروجی', icon: 'flowchart' },
+          { tab: 'steps', step: 'گام ۳', title: '۳. گام‌های فرآیند', desc: 'توالی اقدامات و شرایط تصمیم', icon: 'form' },
+          { tab: 'diagram', step: 'گام ۴', title: '۴. فلوچارت گرافیکی', desc: 'ترسیم وکتوری و شارپ SVG', icon: 'map' },
+          { tab: 'signers', step: 'گام ۵', title: '۵. ارکان تایید', desc: 'صاحب فرآیند و تصویب‌کننده', icon: 'shield' },
+          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'پوستر فرآیند بدون برش', icon: 'print', isPrint: true }
         ];
       } else if (docType === 'form') {
         cards = [
-          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه فرم', desc: 'کد، نسخه و بایگانی استاندارد', icon: '📌' },
-          { tab: 'guide', step: 'گام ۲', title: '۲. هدف و راهنما', desc: 'کاربرد و نحوه تکمیل فرم', icon: '📖' },
-          { tab: 'signers', step: 'گام ۳', title: '۳. ارکان تصویب', desc: 'کمیته و مقامات مصوب فرم', icon: '🛡️' },
-          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ و جدول خام فرم', icon: '🖨️', isPrint: true }
+          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه فرم', desc: 'کد، نسخه و بایگانی استاندارد', icon: 'profile' },
+          { tab: 'guide', step: 'گام ۲', title: '۲. هدف و راهنما', desc: 'کاربرد و نحوه تکمیل فرم', icon: 'book' },
+          { tab: 'signers', step: 'گام ۳', title: '۳. ارکان تصویب', desc: 'کمیته و مقامات مصوب فرم', icon: 'shield' },
+          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ و جدول خام فرم', icon: 'print', isPrint: true }
         ];
       } else {
         // خط‌مشی یا روش اجرایی (SOP)
         cards = [
-          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه سند', desc: 'کد شناسایی، نسخه و تاریخ‌ها', icon: '📌' },
-          { tab: 'purpose', step: 'گام ۲', title: '۲. هدف و دامنه', desc: 'اهداف عملیاتی و مراجع سنجه', icon: '🎯' },
-          { tab: 'policy', step: 'گام ۳', title: '۳. بیانیه و تعاریف', desc: 'گزاره حاکمیتی و اصطلاحات', icon: '📜' },
-          { tab: 'workflow', step: 'گام ۴', title: '۴. شرح وظایف و اجرا', desc: 'تفکیک وظایف و گام‌های اقدام', icon: '⚙️' },
-          { tab: 'monitoring', step: 'گام ۵', title: '۵. پایش و امضاها', desc: 'شاخص‌ها و ارکان واقعی تایید', icon: '📊' },
-          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ مصوب وزارت بهداشت', icon: '🖨️', isPrint: true }
+          { tab: 'profile', step: 'گام ۱', title: '۱. شناسنامه سند', desc: 'کد شناسایی، نسخه و تاریخ‌ها', icon: 'profile' },
+          { tab: 'purpose', step: 'گام ۲', title: '۲. هدف و دامنه', desc: 'اهداف عملیاتی و مراجع سنجه', icon: 'target' },
+          { tab: 'policy', step: 'گام ۳', title: '۳. بیانیه و تعاریف', desc: 'گزاره حاکمیتی و اصطلاحات', icon: 'policy' },
+          { tab: 'workflow', step: 'گام ۴', title: '۴. شرح وظایف و اجرا', desc: 'تفکیک وظایف و گام‌های اقدام', icon: 'procedure' },
+          { tab: 'monitoring', step: 'گام ۵', title: '۵. پایش و امضاها', desc: 'شاخص‌ها و ارکان واقعی تایید', icon: 'chart' },
+          { tab: 'a4', step: 'چاپ رسمی', title: 'پیش‌نمایش چاپ A4', desc: 'سربرگ مصوب وزارت بهداشت', icon: 'print', isPrint: true }
         ];
       }
 
@@ -1467,7 +1513,7 @@
               <span style="font-size:11px;color:#94a3b8;">${c.tab === 'a4' ? 'قطع A4' : 'الزام سنجه'}</span>
             </div>
             <div class="sn-card-top">
-              <div class="sn-card-icon">${c.icon}</div>
+              <div class="sn-card-icon">${snPolicyIcon(c.icon, 'lg')}</div>
               <div>
                 <div class="sn-card-title">${c.title}</div>
                 <div class="sn-card-desc">${c.desc}</div>
@@ -1477,7 +1523,7 @@
         `;
 
         if (idx < cards.length - 1) {
-          html += '<div class="sn-card-connector">◂</div>';
+          html += '<div class="sn-card-connector">' + snPolicyIcon('chevronLeft') + '</div>';
         }
       });
 
@@ -1485,6 +1531,7 @@
     }
 
     function switchPolicyTab(tabKey) {
+      if (isCodeInvalid) return;
       syncCurrentInputs();
       activeTab = tabKey;
       renderNavCards();
@@ -1637,12 +1684,13 @@
     }
 
     function applyReadOnlyUI(permResult) {
+      if (isCodeInvalid) return;
       const banner = document.getElementById("readOnlyNoticeContainer");
       if (banner) {
         banner.innerHTML = `
           <div style="background:rgba(212,175,90,0.1);border:1px solid rgba(212,175,90,0.32);border-radius:12px;padding:12px 18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;color:#ecd599;box-shadow:0 4px 14px rgba(0,0,0,0.25);">
             <div style="display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:700;">
-              <span style="font-size:20px;">🔒</span>
+              ${snPolicyIcon('lock', 'lg')}
               <span>حالت رسمی فقط‌خواندنی — شما در حال مشاهده این سند هستید. ویرایش، ثبت و تصویب نهایی در صلاحیت <b>${permResult.responsibleTitle}</b> یا مدیریت بهبود کیفیت بیمارستان می‌باشد.</span>
             </div>
             <span style="font-size:12px;background:rgba(0,0,0,0.3);border:1px solid rgba(212,175,90,0.2);padding:4px 12px;border-radius:20px;white-space:nowrap;color:#fff;">سمت شما: ${permResult.roleTitle}</span>
@@ -1655,7 +1703,7 @@
         btnSave.disabled = true;
         btnSave.style.opacity = "0.45";
         btnSave.style.cursor = "not-allowed";
-        btnSave.innerHTML = "<span>🔒</span> <span>فقط‌خواندنی (بدون حق ویرایش)</span>";
+        btnSave.innerHTML = snPolicyIcon('lock') + "<span>فقط‌خواندنی (بدون حق ویرایش)</span>";
       }
 
       const btnTpl = document.getElementById("btnLoadStandardTemplate");
@@ -1681,6 +1729,7 @@
     }
 
     function renderTabContent() {
+      if (isCodeInvalid) return;
       const container = document.getElementById('policyBodyContent');
 
       // تب مشترک: شناسنامه سند
@@ -1697,7 +1746,7 @@
           <div style="display:flex;flex-direction:column;gap:20px;">
             <div class="sn-section-panel">
               <div class="sn-section-title">
-                <span>📌</span> <span>مشخصات شناسنامه‌ای و کدگذاری سند کنترل‌شده اعتباربخشی</span>
+                ${snPolicyIcon('profile')} <span>مشخصات شناسنامه‌ای و کدگذاری سند کنترل‌شده اعتباربخشی</span>
               </div>
               
               <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;">
@@ -2500,22 +2549,30 @@
     window.addEventListener('DOMContentLoaded', async () => {
       await checkAuthAndPermissions();
       if (isCodeInvalid) {
+        window.IS_READONLY_MODE = true;
         initDocData();
+        const toolbarEl = document.getElementById('policyWorkspaceToolbar');
+        if (toolbarEl) toolbarEl.style.display = 'none';
+        const footerEl = document.getElementById('policyFooterActions');
+        if (footerEl) footerEl.style.display = 'none';
+        const roBanner = document.getElementById('readOnlyNoticeContainer');
+        if (roBanner) roBanner.innerHTML = '';
         const navCards = document.getElementById('navCardsContainer');
-        if (navCards) navCards.innerHTML = '';
+        if (navCards) { navCards.innerHTML = ''; navCards.style.display = 'none'; }
         const bodyEl = document.getElementById('policyBodyContent');
         if (bodyEl) {
           const safeCode = String(rawRequestedCode || '').replace(/[<>&"]/g, '');
           bodyEl.innerHTML = `
-            <div style="max-width:640px;margin:40px auto;padding:28px;border-radius:16px;background:rgba(185,28,28,0.12);border:1px solid rgba(239,68,68,0.35);text-align:center;color:#f8fafc">
-              <div style="font-size:38px;margin-bottom:10px">⚠️</div>
-              <h3 style="margin:0 0 10px;font-size:18px;color:#fecaca">${safeCode ? ('کد سنجه «' + safeCode + '» در کتاب استانداردهای اعتباربخشی یافت نشد') : 'کد سنجه در نشانی صفحه مشخص نشده است'}</h3>
-              <p style="margin:0 0 18px;font-size:13.5px;line-height:1.9;color:#cbd5e1">
-                برای مشاهده یا تدوین خط‌مشی، روش اجرایی یا چک‌لیست هر سنجه، باید کد معتبر همان سنجه (مثلاً <code>الف-۱-۱-۱</code> یا <code>ب-۲-۱-۱</code>) در پارامتر <code>?code=...</code> ارسال شود.
+            <div style="max-width:660px;margin:40px auto;padding:30px;border-radius:16px;background:rgba(15,23,42,0.88);border:1px solid rgba(212,175,90,0.38);text-align:center;color:#f8fafc;box-shadow:0 12px 32px rgba(0,0,0,0.4)">
+              <div style="display:inline-flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:14px;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.4);color:#fbbf24;margin-bottom:14px">${snPolicyIcon('alert', 'xl')}</div>
+              <h3 style="margin:0 0 10px;font-size:18px;color:#fde68a">${safeCode ? ('کد سنجه «' + safeCode + '» در کتاب استانداردهای اعتباربخشی یافت نشد') : 'کد سنجه مشخص نشده است — برای مشاهده خط‌مشی‌ها و SOP وارد فهرست اسناد شوید'}</h3>
+              <p style="margin:0 0 22px;font-size:13.5px;line-height:1.9;color:#cbd5e1">
+                میزکار تدوین خط‌مشی، روش اجرایی (SOP) و چک‌لیست فقط برای سنجه‌های معتبر اعتباربخشی (مانند <code>الف-۱-۱-۱</code> یا <code>ب-۲-۱-۱</code>) باز می‌شود و فرم ویرایش بدون کد سنجه فعال نمی‌گردد.
               </p>
               <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-                <a href="/synapse/#measures" style="padding:9px 18px;border-radius:10px;background:#0d9488;color:#fff;text-decoration:none;font-weight:700;font-size:13px">بازگشت به درخت سنجه‌ها</a>
-                <a href="/synapse/#acc" style="padding:9px 18px;border-radius:10px;border:1px solid rgba(255,255,255,0.25);color:#fff;text-decoration:none;font-weight:700;font-size:13px">صفحه اصلی اعتباربخشی</a>
+                <a href="/synapse/#documents" style="padding:10px 18px;border-radius:10px;background:#0d9488;color:#fff;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px">${snPolicyIcon('policy')}<span>فهرست خط‌مشی‌ها و SOP</span></a>
+                <a href="/synapse/#acc" style="padding:10px 18px;border-radius:10px;background:rgba(212,175,90,0.18);border:1px solid rgba(212,175,90,0.45);color:#fde68a;text-decoration:none;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:7px">${snPolicyIcon('checklist')}<span>درخت سنجه‌های اعتباربخشی</span></a>
+                <button type="button" onclick="handleExitOrBack()" style="padding:10px 18px;border-radius:10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);color:#e2e8f0;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit">${snPolicyIcon('chevronLeft')}<span>بازگشت</span></button>
               </div>
             </div>`;
         }

@@ -89,7 +89,7 @@ function renderEntry(){
                 <span>📖 ورود به کاتالوگ تمام‌صفحه دیجیتال ✨</span>
                 <span style="font-size:14px">↗</span>
               </a>
-              <a href="/synapse/accreditation/policy.html" target="_blank" rel="noopener noreferrer" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
+              <a href="/synapse/#acc" target="_blank" rel="noopener noreferrer" class="btn-catalog-emerald" style="font-size:0.88rem;padding:11px 20px">
                 <span>📋 پورتال سنجه‌ها و خط‌مشی‌ها</span>
                 <span style="font-size:14px">↗</span>
               </a>
@@ -209,7 +209,7 @@ function renderEntry(){
               <div class="cat-chapter-link"><span>مشاهده جدول مقایسه</span> <span>⟵</span></div>
             </a>
 
-            <a class="cat-chapter-box folded-corner" href="/synapse/accreditation/policy.html" target="_blank" rel="noopener noreferrer">
+            <a class="cat-chapter-box folded-corner" href="/synapse/#documents" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۷ // مستندات رسمی</span>
                 <div class="cat-chapter-title">📑 خط‌مشی‌ها، چک‌لیست و فلوچارت</div>

@@ -3292,10 +3292,65 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
     };
   }
 
+  // بررسی معتبر بودن کد سنجه پیش از باز کردن میزکار تدوین خط‌مشی/SOP
+  HassanHub.isValidMeasureCode = function(rawCode) {
+    const c = normCode(rawCode);
+    if (!c) return false;
+    const normAscii = String(c)
+      .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])
+      .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+      .replace(/[\u2010-\u2015\u2212]/g, '-')
+      .replace(/\s+/g, '')
+      .trim();
+    if (Array.isArray(window.ALL_ACCREDITATION_MEASURES) && window.ALL_ACCREDITATION_MEASURES.length > 0) {
+      return window.ALL_ACCREDITATION_MEASURES.some(m => {
+        const mc = String(normCode(m && m.code) || '')
+          .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])
+          .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+          .replace(/[\u2010-\u2015\u2212]/g, '-')
+          .replace(/\s+/g, '')
+          .trim();
+        return mc === normAscii;
+      });
+    }
+    return /^[الفبج]-\d+-\d+-\d+$/.test(normAscii);
+  };
+
+  HassanHub.openDocumentListFallback = function(type) {
+    const t = String(type || '').toLowerCase();
+    const base = window.__SYNAPSE_BASE__ || '';
+    if (t === 'checklist') {
+      if (typeof go === 'function') { go('checklists'); return; }
+      window.location.href = base + '/#checklists';
+      return;
+    }
+    if (t === 'flowchart' || t === 'process') {
+      if (typeof go === 'function') { go('processes'); return; }
+      window.location.href = base + '/#processes';
+      return;
+    }
+    if (t === 'library') {
+      if (typeof go === 'function') { go('knowledge'); return; }
+      window.location.href = base + '/#knowledge';
+      return;
+    }
+    try {
+      if (typeof DOCS === 'object' && DOCS && DOCS.f) {
+        DOCS.f.doc_type = (t === 'policy' || t === 'procedure' || t === 'instruction') ? t : '';
+      }
+    } catch (_) {}
+    if (typeof go === 'function') { go('documents'); return; }
+    window.location.href = base + '/#documents';
+  };
+
   // باز شدن میزکار استاندارد تدوین خط‌مشی با ارسال returnUrl جهت بازگشت مستقیم به همان کارت
   HassanHub.openGenericForm = function(type, code, title) {
     type = type || 'policy';
     code = normCode(code);
+    if (!HassanHub.isValidMeasureCode(code)) {
+      HassanHub.openDocumentListFallback(type);
+      return;
+    }
     const returnUrl = encodeURIComponent(window.location.href);
     const targetUrl = (window.__SYNAPSE_BASE__ || '') + '/accreditation/policy.html?code=' + encodeURIComponent(code) + '&type=' + encodeURIComponent(type) + '&tab=profile&returnUrl=' + returnUrl;
     window.location.href = targetUrl;
@@ -3922,7 +3977,11 @@ function renderArtifactsCardsTrackHtml(measureCode, items, activeTab) {
   };
 
   HassanHub.openDocumentHubModal = function(type, axisCode, axisTitle) {
-    HassanHub.openGenericForm(type, axisCode, axisTitle);
+    if (HassanHub.isValidMeasureCode(axisCode)) {
+      HassanHub.openGenericForm(type, axisCode, axisTitle);
+      return;
+    }
+    HassanHub.openDocumentListFallback(type);
   };
 
   // =========================================================================
