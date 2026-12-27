@@ -493,7 +493,7 @@ function drawChkDetail(){
         <div class="panel g" style="margin:0;padding:12px 14px;border:1px solid var(--bdr);background:rgba(255,255,255,0.02)">
           <div style="font-size:11.5px;color:var(--td)">ارزیابی‌های دارای افت نمره (زیر ۷۵٪)</div>
           <div style="font-size:20px;font-weight:700;color:${ncCount ? 'var(--wr)' : 'var(--ok)'};margin-top:4px">
-            ${fa(ncCount)} <span style="font-size:12px;font-weight:400">${ncCount ? 'نیازمند CAPA' : 'وضعیت مطلوب'}</span>
+            ${fa(ncCount)} <span style="font-size:12px;font-weight:400">${ncCount ? 'نیازمند CAPA (اقدام اصلاحی و پیشگیرانه)' : 'وضعیت مطلوب'}</span>
           </div>
         </div>
       </div>
@@ -587,7 +587,7 @@ function drawChkDetail(){
             <td><b>${fa(pct)}٪</b></td>
             <td>
               <span class="bdg ${isGood ? 'b1' : (isWarning ? 'b2' : 'b3')}">
-                ${isGood ? 'انطباق مطلوب' : (isWarning ? 'نیازمند بهبود' : 'عدم انطباق - CAPA')}
+                ${isGood ? 'انطباق مطلوب' : (isWarning ? 'نیازمند بهبود' : 'عدم انطباق - CAPA (اقدام اصلاحی و پیشگیرانه)')}
               </span>
             </td>
             <td>${esc(s.submitted_by_name || '—')}</td>
