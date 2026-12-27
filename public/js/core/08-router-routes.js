@@ -529,7 +529,7 @@ function go(p, opts = {}){
   { const sd=$('side'); if(sd) sd.classList.toggle('show-tree', false); }
   // دو تب اصلی باید وقتی کاربر داخل یکی از صفحه‌های زیرمجموعه است هم روشن بمانند،
   // وگرنه کاربر نمی‌فهمد کجای سامانه ایستاده.
-  { const t=HUB_OF[p]; if(t){ const el=document.querySelector(`.nitem[data-p="${t}"]`); if(el) el.classList.add('on'); } }
+  { const sideItems=[...document.querySelectorAll('#side .nitem[data-p]')]; const hasDirect=sideItems.some(n=>n.dataset.p===p); const t=HUB_OF[p]; if(t && !hasDirect){ const el=sideItems.find(n=>n.dataset.p===t); if(el) el.classList.add('on'); } }
   revealNavGroup(p);
   // نوارِ مسیر پیش از خودِ صفحه ساخته می‌شود، چون تابعِ رندرِ صفحه فقط #content را
   // عوض می‌کند و نوار بیرونِ آن است — اگر بعدش صدا زده شود، برای یک لحظه مسیرِ
