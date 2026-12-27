@@ -200,9 +200,7 @@
 .navgroup-hd:hover {
   background: rgba(56,189,248,.08);
 }
-.navgroup-hd.on {
-  background: rgba(56,189,248,.06);
-}
+/* expanded parent stays neutral (no active background) */
 .navgroup-bd {
   /* انتقال نرم ارتفاع */
   transition: max-height .35s cubic-bezier(.2,.7,.3,1), opacity .3s;

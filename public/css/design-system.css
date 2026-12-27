@@ -189,9 +189,9 @@ html[data-theme="light"] .nitem,
 html[data-theme="light"] .navgroup-hd{color:var(--tm);border-radius:9px}
 html[data-theme="light"] .nitem:hover,
 html[data-theme="light"] .navgroup-hd:hover{background:var(--surface-3);color:var(--th)}
-html[data-theme="light"] .nitem.on,
-html[data-theme="light"] .navgroup-hd.on{
+html[data-theme="light"] .nitem.on{
   background:var(--pri-soft);color:var(--pri-d);font-weight:700}
+html[data-theme="light"] .navgroup-hd.on{color:var(--th)}
 html[data-theme="light"] .navgroup-hd .ic,
 html[data-theme="light"] .nitem .ic{color:var(--pri)}
 html[data-theme="light"] .side-act{
@@ -206,7 +206,7 @@ html[data-theme="light"] .bdg,
 html[data-theme="light"] .stdc{
   background:var(--surface-3);color:var(--td);border:1px solid var(--bd);
   border-radius:var(--rp);font-weight:600}
-html[data-theme="light"] .navgroup-hd.on .cnt{background:#fff;color:var(--pri-d);border-color:var(--pri-soft-b)}
+html[data-theme="light"] .navgroup-hd.on .cnt{background:var(--surface-3);color:var(--td);border-color:var(--bd)}
 
 /* ---------- ۸. سربرگ/فوتر عمومی ---------- */
 html[data-theme="light"] #ghdr .ghdr-in{
