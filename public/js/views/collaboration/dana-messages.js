@@ -377,7 +377,7 @@ function drawCommittees(){
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd noprint"><div class="abadge">❖</div><div><h3>کمیته‌های الزامی بیمارستان</h3>
-      <div class="sub">${fa(COMS.length)} کمیته — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
+      <div class="sub">${fa(COMS.length)} کمیتهٔ مصوب مرکز (شامل ۱۷ کمیتهٔ الزامی استاندارد و بقیه کمیته‌ها و کارگروه‌های افزودهٔ مرکز) — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
       <button class="btn btn-o btn-sm noprint" onclick="printCommitteesRegister()">${ic('print')} چاپ فهرست</button></div>
     <div class="pbody">
       ${!COMS.length?'<div class="empty"><div class="ei">❖</div>کمیته‌ای ثبت نشده</div>':`
@@ -394,7 +394,7 @@ function drawCommittees(){
   ${canManage?`
   <div class="panel g">
     <div class="phd"><div class="abadge">+</div><div><h3>افزودن کمیته اختصاصی</h3>
-      <div class="sub">برای نیازهای خاص این بیمارستان، جدای ۱۷ کمیته الزامی استاندارد</div></div></div>
+      <div class="sub">برای نیازهای خاص این بیمارستان، علاوه بر ۱۷ کمیتهٔ الزامی استاندارد و کمیته‌های افزوده‌شدهٔ فعلی در فهرست بالا</div></div></div>
     <div class="pbody">
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
         <div class="fg"><label>نام کمیته</label><input id="nc_name" placeholder="مثال: کمیته دارو و درمان تخصصی"></div>
