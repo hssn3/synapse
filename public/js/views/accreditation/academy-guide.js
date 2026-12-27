@@ -586,7 +586,7 @@
             <span class="acd-st-num">۳</span>
             <div>
               <b>واژه‌نامه (۳۶ مخفف) و شبیه‌ساز مصاحبه${qBest ? ` (${faNum(qBest)}٪)` : ''}</b>
-              <span>معنی CAPA، SOP، NA، FMEA و تمرین ۱۰ سوال پرتکرار روز ممیزی</span>
+              <span>معنی CAPA، SOP، NA، FMEA (تحلیل حالات خرابی و اثرات آن) و تمرین ۱۰ سوال پرتکرار روز ممیزی</span>
             </div>
             <span class="acd-st-go">باز کردن ◀</span>
           </div>
