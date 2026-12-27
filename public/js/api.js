@@ -564,6 +564,7 @@ const API = {
   updateResolutionStatus(rid, status) { return this.put('/walkarounds/resolutions/' + rid, { status }); },
 
   // گزارش خطا/واقعه (با شاخهٔ تحلیل ریشه‌ای)
+  medicalErrorsSummary() { return this.get(this.wy('/users/medical-errors/summary')); },
   medicalErrors(q) { return this.get(this.wy('/users/medical-errors/list', q)); },
   createMedicalError(b) { return this.post('/users/medical-errors', b); },
   updateMedicalError(id, b) { return this.put('/users/medical-errors/' + id, b); },

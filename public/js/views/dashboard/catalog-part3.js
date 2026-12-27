@@ -22,6 +22,7 @@ function renderEntry(){
       <div class="lhero g gold">
         <span class="lglow lglow-a" aria-hidden="true"></span>
         <span class="lglow lglow-b" aria-hidden="true"></span>
+        <div class="syn-demo-banner" role="note">⚠️ <b>نمونه — داده واقعی این مرکز نیست</b> · تمامی نام‌ها، آمار و رکوردهای نمایش‌داده‌شده در این محیط صرفاً جهت معرفی سامانه است.</div>
         <p class="lpill"><span class="ldot" aria-hidden="true"></span> سامانه یکپارچه نظارت، اعتباربخشی و پایش سلامت — یک بستر ابری</p>
         <h1>سیناپس؛ <span class="lgrad">نظارت، اعتباربخشی و پایش سلامت</span></h1>
         <p>ساختار سازمانی و سلسله‌مراتب پرستاری، کارتابل و پیام‌رسانی، کمیته‌ها، مدیریت خطر و ایمنی بیمار،
@@ -340,6 +341,7 @@ async function renderHospitalLogin(hid){
         <div class="lbrand">
           <div class="lmark shine anim" id="hlogo"><img class="syn-ico" src="/synapse/img/synapse-mark-64.png" alt="سیناپس" width="26" height="26"></div>
           <h1 id="hname">در حال بارگذاری…</h1>
+          <div class="syn-demo-banner compact" role="note">⚠️ <b>نمونه — داده واقعی این مرکز نیست</b></div>
           <p>خدمت مورد نظر خود را انتخاب کنید</p>
         </div>
         <div id="lerr" style="color:var(--dn);font-size:13px;margin-bottom:10px;display:none"></div>

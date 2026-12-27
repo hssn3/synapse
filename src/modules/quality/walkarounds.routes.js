@@ -157,7 +157,7 @@ router.get('/walkarounds/summary', authRequired, requireAnyPermission('view_walk
     const agg = `COUNT(*) as total,
       SUM(CASE WHEN r.status = 'done' THEN 1 ELSE 0 END) as done,
       SUM(CASE WHEN r.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
-      SUM(CASE WHEN r.status = 'not_done' THEN 1 ELSE 0 END) as not_done,
+      SUM(CASE WHEN r.status IN ('not_done', 'pending') THEN 1 ELSE 0 END) as not_done,
       SUM(CASE WHEN r.status <> 'done' AND r.due_date IS NOT NULL AND r.due_date < date('now') THEN 1 ELSE 0 END) as overdue`;
     const base = `FROM walkaround_resolutions r
       JOIN management_walkarounds w ON r.walkaround_id = w.id
@@ -172,18 +172,31 @@ router.get('/walkarounds/summary', authRequired, requireAnyPermission('view_walk
     const totals = query(`SELECT ${agg} ${base}`, params).rows[0] || {};
 
     const pct = r => { r.completion_pct = r.total ? Math.round((r.done / r.total) * 100) : 0; return r; };
+    const parseNameList = (raw) => {
+      if (!raw) return [];
+      if (Array.isArray(raw)) return raw.map(x => String(x || '').trim()).filter(Boolean);
+      const s = String(raw).trim();
+      if (!s || s === '[]') return [];
+      if (s.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed)) return parsed.map(x => String(x || '').trim()).filter(Boolean);
+        } catch (_) {}
+      }
+      return s.split(/[،,\n]+/).map(x => x.trim()).filter(Boolean);
+    };
     // حضور/غیبت تیم بازدیدکننده روی همهٔ بازدیدهای بازه (همان شرط تاریخ)
     const walks = query(`SELECT attendees, absentees FROM management_walkarounds w
       WHERE w.hospital_id = ?${dateWhere}`, params).rows;
     let present = 0, absent = 0;
-    for (const w of walks) { present += safeArray(w.attendees).length; absent += safeArray(w.absentees).length; }
+    for (const w of walks) { present += parseNameList(w.attendees).length; absent += parseNameList(w.absentees).length; }
 
     res.json({
       totals: pct({ ...totals, total: totals.total || 0, done: totals.done || 0,
         in_progress: totals.in_progress || 0, not_done: totals.not_done || 0, overdue: totals.overdue || 0 }),
       by_department: byDepartment.map(pct),
       by_responsible: byResponsible.map(pct),
-      attendance: { present, absent, present_pct: (present + absent) ? Math.round(present / (present + absent) * 100) : 0 },
+      attendance: { present, absent, present_pct: (present + absent) ? Math.round(present / (present + absent) * 100) : null },
       walkaround_count: walks.length,
     });
   } catch (err) { console.error('[Walkaround summary]', err); res.status(500).json({ error: 'خطای سرور' }); }

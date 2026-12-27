@@ -14,20 +14,42 @@ async function loadAccDecisionEngine() {
     const data = await API.smartDecisions();
     if (!data) { box.remove(); return; }
 
-    // عدد بنر = تعداد سنجه‌های قابل ارزیابی مسیر همان سمت (حذف غیرقابل ارزیابی/NA از مخرج)
+    // عدد بنر = تعداد سنجه‌های قابل ارزیابی مسیر همان سمت + نمایش صریح تعداد NA/غیرقابل ارزیابی
     let scopeCount = 0;
+    let totalScope = 0;
+    let naCount = 0;
     try {
       if (typeof myAxes === 'function') {
         const ms = [];
         myAxes().forEach((x) => ((x.ax && x.ax.measures) || []).forEach((m) => ms.push(m)));
-        scopeCount = (typeof calc === 'function') ? calc(ms).total : ms.length;
+        if (typeof calc === 'function') {
+          const stM = calc(ms);
+          scopeCount = stM.total;
+          totalScope = stM.all;
+          naCount = stM.na;
+        } else {
+          scopeCount = ms.length;
+          totalScope = ms.length;
+        }
       }
     } catch (e) { scopeCount = 0; }
-    if (!scopeCount && data && Number(data.applicableScopeCount) > 0) {
-      scopeCount = Number(data.applicableScopeCount);
+    if (data && Number(data.totalScopeCount) > 0) {
+      const apiApp = Number(data.applicableScopeCount || 0);
+      const apiTot = Number(data.totalScopeCount || 0);
+      if (!scopeCount) {
+        scopeCount = apiApp;
+        totalScope = apiTot;
+        naCount = Math.max(0, apiTot - apiApp);
+      } else if (!naCount && apiTot > apiApp && apiApp === scopeCount) {
+        totalScope = apiTot;
+        naCount = apiTot - apiApp;
+      }
     }
+    const naSuffix = naCount > 0
+      ? ` (از کل ${fa(totalScope)} سنجه؛ ${fa(naCount)} سنجه NA/غیرقابل ارزیابی)`
+      : (scopeCount ? ' (بدون سنجه NA)' : '');
     const badgeText = scopeCount
-      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ قابل ارزیابی مسیر سمت شما`
+      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ قابل ارزیابی${naSuffix}`
       : 'توصیه برخط بر اساس سنجه‌های قابل ارزیابی مسیر سمت شما';
 
     const top = data.topAction;
@@ -167,36 +189,51 @@ function renderAccHub(){
   GAnim.killAllIn($('content'));
   $('ptitle').textContent='اعتباربخشی';
 
-  // سه بخش اصلی اعتباربخشی (الف، ب، ج)
+  // هر سه بخش اصلی اعتباربخشی (الف، ب، ج) در همه سمت‌ها نمایش داده می‌شوند — حتی اگر در دامنه سمت ۰ باشد
   const SEC_ICON={'الف':ic('badge'),'ب':ic('stethoscope'),'ج':ic('heart')};
-  let overallDone=0, overallTotal=0;
-  const secs=(S.sections||[]).map(sec=>{
-    const p=secProgress(sec.code);
-    overallDone+=p.done; overallTotal+=p.total;
-    return `<button type="button" class="secard${p.pct<100?' needs-fill':''}" onclick="openSection('${esc(sec.code)}')">
-      ${p.pct<100?'<span class="fillring" aria-hidden="true"></span>':''}
+  const CANONICAL_SECS = [
+    { code: 'الف', title: 'رهبری و مدیریت' },
+    { code: 'ب', title: 'مراقبت و درمان' },
+    { code: 'ج', title: 'حمایت از گیرنده خدمت' },
+  ];
+  const secTitleMap = {};
+  (S.sections || []).forEach(s => { secTitleMap[s.code] = s.title; });
+  const allScopeMeasures = [];
+  (S.sections || []).forEach(s => (s.axes || []).forEach(ax => (ax.measures || []).forEach(m => allScopeMeasures.push(m))));
+  const overallCalc = (typeof calc === 'function') ? calc(allScopeMeasures) : { f: 0, total: 0, pct: 0, wpct: 0 };
+  const secs = CANONICAL_SECS.map(csec => {
+    const p = secProgress(csec.code);
+    const title = secTitleMap[csec.code] || csec.title;
+    const isOut = p.total === 0;
+    const partTxt = p.partial > 0 ? ` · نسبی: ${fa(p.partial)}` : '';
+    const detailHtml = isOut
+      ? `<span class="secard-n">۰ از ۰ سنجه · <b>خارج از دامنه مستقیم این سمت</b></span>`
+      : `<span class="secard-n">انطباق کامل: ${fa(p.done)} از ${fa(p.total)}${partTxt} · ساده: <bdi dir="ltr">${fa(p.pct)}٪</bdi> · <b title="درصد امتیاز وزنی با احتساب ضریب سنجه (۱/۱.۵/۲) و ۰.۵ برای نسبی">وزنی: <bdi dir="ltr">${fa(p.wpct)}٪</bdi></b></span>`;
+    return `<button type="button" class="secard${(!isOut && p.wpct < 100) ? ' needs-fill' : ''}${isOut ? ' secard-empty' : ''}" ${isOut ? 'onclick="toast(\'این بخش در دامنه مستقیم سمت شما سنجه‌ای ندارد\')"' : `onclick="openSection('${esc(csec.code)}')"`}>
+      ${(!isOut && p.wpct < 100) ? '<span class="fillring" aria-hidden="true"></span>' : ''}
       <span class="secard-top">
-        <span class="secard-ic">${SEC_ICON[sec.code]||ic('clipboard')}</span>
-        <span class="secard-code">${esc(sec.code)}</span>
+        <span class="secard-ic">${SEC_ICON[csec.code] || ic('clipboard')}</span>
+        <span class="secard-code">${esc(csec.code)}</span>
       </span>
-      <span class="secard-t">${esc(sec.title)}</span>
-      <span class="secard-bar"><span data-pct="${p.pct}" style="width:0%"></span></span>
-      <span class="secard-n">${fa(p.done)} از ${fa(p.total)} سنجه · <b class="secard-pctnum" data-pct="${p.pct}">۰٪</b></span>
+      <span class="secard-t">${esc(title)}</span>
+      <span class="secard-bar"><span data-pct="${isOut ? 0 : p.wpct}" style="width:${isOut ? 0 : p.wpct}%"></span></span>
+      ${detailHtml}
     </button>`;
   }).join('');
-  const overallPct = overallTotal ? Math.round(overallDone*100/overallTotal) : 0;
-  const CIRC = 2*Math.PI*45;
-  const ring = secs ? `<div class="hub-ring-wrap">
+  const overallPct = overallCalc.total ? overallCalc.wpct : 0;
+  const CIRC = 2 * Math.PI * 45;
+  const ringOffset = CIRC * (1 - Math.min(100, Math.max(0, overallPct)) / 100);
+  const ring = `<div class="hub-ring-wrap">
       <svg class="hub-ring" viewBox="0 0 100 100">
         <circle class="hub-ring-track" cx="50" cy="50" r="45"></circle>
         <circle class="hub-ring-val" cx="50" cy="50" r="45" data-pct="${overallPct}"
-          stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"></circle>
+          stroke-dasharray="${CIRC}" stroke-dashoffset="${ringOffset}"></circle>
       </svg>
       <div class="hub-ring-mid">
-        <b class="hub-ring-pctnum" data-pct="${overallPct}">۰٪</b>
-        <span>پیشرفت کل</span>
+        <b class="hub-ring-pctnum" data-pct="${overallPct}"><bdi dir="ltr">${fa(overallPct)}٪</bdi></b>
+        <span>امتیاز وزنی کل</span>
       </div>
-    </div>` : '';
+    </div>`;
 
   // کارت‌های میانبر اصلی مطابق تصویر مرجع ۲
   const shortcutCards = [
@@ -245,10 +282,10 @@ function renderAccHub(){
           return `<button type="button" class="hub-axcard" onclick="selAxis('${esc(ax.code)}')" title="ورود به محور ${esc(ax.title)}">
             <span class="hub-axcard-top">
               <span class="hub-axcard-code">${esc(ax.code)}</span>
-              <span class="hub-axcard-pct"><bdi dir="ltr">${fa(stAx.wpct)}٪</bdi></span>
+              <span class="hub-axcard-pct" title="درصد امتیاز وزنی (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">وزنی </small><bdi dir="ltr">${fa(stAx.wpct)}٪</bdi></span>
             </span>
             <span class="hub-axcard-t">${esc(ax.title)}</span>
-            <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · ${fa(stAx.f)} از ${fa(stAx.total)} سنجه</span>
+            <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · کامل: ${fa(stAx.f)} از ${fa(stAx.total)}${stAx.p > 0 ? ` · نسبی: ${fa(stAx.p)}` : ''}${stAx.na > 0 ? ` · ${fa(stAx.na)} NA` : ''}</span>
             <span class="hub-axcard-bar"><i style="width:${Math.min(100, Math.max(0, stAx.wpct))}%"></i></span>
           </button>`;
         }).join('')}
@@ -360,20 +397,18 @@ function renderAccHub(){
   if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
   loadAccDecisionEngine();
 
-  // شمارش واقعی خطاهای باز برای بج (در صورت داشتن مجوز)
-  const uPerms = (S.user && S.user.permissions) || [];
-  if (uPerms.includes('manage_medical_error_reports')) {
-    API.medicalErrors().then(res => {
-      const list = res.reports || res.errors || (Array.isArray(res) ? res : []);
+  // شمارش یکپارچه گزارش‌های خطا برای همه سمت‌ها (بدون افشای متن محرمانه)
+  if (typeof API !== 'undefined' && typeof API.medicalErrorsSummary === 'function') {
+    API.medicalErrorsSummary().then(res => {
       const b = $('accErrorBadgeCount');
-      if (b) {
-        const yr = fa(S.year || '1405');
-        const totAll = Number(res && res.total_all);
-        if (totAll > 0 && totAll !== list.length) {
-          b.textContent = `${fa(list.length)} مورد (${yr}) · کل: ${fa(totAll)}`;
-        } else if (list.length) {
-          b.textContent = `${fa(list.length)} مورد (${yr})`;
-        }
+      if (!b || !res) return;
+      const yr = fa(res.year || S.year || '1405');
+      const cntY = Number(res.total_year || 0);
+      const totAll = Number(res.total_all || 0);
+      if (totAll > 0 && totAll !== cntY) {
+        b.textContent = `${fa(cntY)} مورد (${yr}) · کل تاریخچه: ${fa(totAll)}`;
+      } else {
+        b.textContent = `${fa(cntY)} مورد (${yr})`;
       }
     }).catch(() => {});
   }
@@ -387,19 +422,12 @@ function renderAccHub(){
     }).catch(() => {});
   }
 
-  // انیمیشن‌های ورود
+  // انیمیشن‌های ورود ملایم (بدون شمارش از ۰ تا عدد واقعی تا رقم گذرای غلط دیده نشود)
   const root=$('content');
   GAnim.staggerIn('.hub-h', root);
-  GAnim.staggerIn('.hub-ring-wrap', root);
   GAnim.staggerIn('.secard', root);
   GAnim.staggerIn('.acc-alert-card', root);
   GAnim.staggerIn('.acc-mcard', root);
-  root.querySelectorAll('.secard-bar > span[data-pct]').forEach((el,i)=>GAnim.growBar(el, +el.dataset.pct, {delay:.15+i*.08}));
-  root.querySelectorAll('.secard-pctnum[data-pct]').forEach((el,i)=>GAnim.countUp(el, +el.dataset.pct, {suffix:'٪', toFa:fa, delay:.15+i*.08}));
-  const ringVal=root.querySelector('.hub-ring-val[data-pct]');
-  if(ringVal) GAnim.growRing(ringVal, +ringVal.dataset.pct, CIRC, {delay:.1});
-  const ringNum=root.querySelector('.hub-ring-pctnum[data-pct]');
-  if(ringNum) GAnim.countUp(ringNum, +ringNum.dataset.pct, {suffix:'٪', toFa:fa, delay:.1});
   GAnim.pulseNeedsFill('.secard.needs-fill .fillring', root);
 }
 
@@ -439,7 +467,7 @@ function openSection(code){
 
 function renderDutiesHub(){
   GAnim.killAllIn($('content'));
-  $('ptitle').textContent='مسئولیت من';
+  $('ptitle').textContent='کارتابل و مسئولیت‌ها';
   const roleFa=ROLE_FA[S.user.role_code]||S.user.role_title||'';
   const mine=[{k:'inbox',t:'کارتابل من',i:ic('inbox')},{k:'messages',t:'پیام‌های داخلی',i:ic('message')},
     {k:'activities',t:'ثبت فعالیت‌ها',i:ic('pulse')},{k:'calendar',t:'تقویم',i:ic('calendar')},

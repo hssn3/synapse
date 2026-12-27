@@ -781,6 +781,7 @@ function getSmartDecisions(roleCode, hospitalId, userId) {
     primaryAxes,
     applicableScopeCount,
     totalScopeCount,
+    naScopeCount: Math.max(0, totalScopeCount - applicableScopeCount),
     topAction,
     roadmap: {
       daily: dailyDuties,

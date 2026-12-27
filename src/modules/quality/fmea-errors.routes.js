@@ -137,6 +137,24 @@ function merInsert(b, hospitalId, reportedBy, source) {
   return { id, tracking_code: code };
 }
 
+// خلاصه عددی امن گزارش‌های خطا برای همه سمت‌ها (بدون افشای متن محرمانه یا هویت گزارش‌دهنده)
+router.get('/users/medical-errors/summary', authRequired, hospitalScope, (req, res) => {
+  try {
+    const params = [req.hospitalId];
+    let sqlYear = 'SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ?';
+    sqlYear += applyYearFilter(req, params, 'created_at');
+    const yearRow = query(sqlYear, params).rows[0];
+    const totalAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ?', [req.hospitalId]).rows[0];
+    const openRow = query("SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND status IN ('new','reported')", [req.hospitalId]).rows[0];
+    res.json({
+      total_year: yearRow ? Number(yearRow.c || 0) : 0,
+      total_all: totalAllRow ? Number(totalAllRow.c || 0) : 0,
+      open_pending: openRow ? Number(openRow.c || 0) : 0,
+      year: req.query.year || String(todayJalali().jy || 1405),
+    });
+  } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
+});
+
 router.get('/users/medical-errors/list', authRequired, requirePermission('manage_medical_error_reports'), hospitalScope, (req, res) => {
   try {
     const canSeeConfidential = (req.user.permissions || []).includes('view_confidential_records');

@@ -90,8 +90,13 @@ async function enterApp(){
     S.ovGrants=new Set((ov.grants||[]).map(x=>x.id)); S.ovDenies=new Set((ov.denies||[]).map(x=>x.id));
     S.features=ft.features||{};
     buildIndex(t.tree||[]);
-    S.evCountMap = S.evCountMap || {};
-    S.stepsMap = S.stepsMap || {};
+    // پاک‌سازی کامل نقشه‌های وضعیت پیش از پر کردن برای جلوگیری از نمایش عدد گذرای نقش/سال قبلی
+    S.statusMap = {};
+    S.notesMap = {};
+    S.naMap = {};
+    S.revMap = {};
+    S.evCountMap = {};
+    S.stepsMap = {};
     (st.statuses||[]).forEach(x=>{ S.statusMap[x.measure_id]=x.status;
       S.evCountMap[x.measure_id] = Number(x.evidence_count || 0);
       if(x.notes) S.notesMap[x.measure_id]=x.notes;

@@ -163,7 +163,7 @@ PAGE_CATS.forEach(c => c.pages.forEach(p => { CAT_OF[p] = c; }));
 // نامِ نمایشیِ هر صفحه برای نوارِ مسیر. عنوانِ همان کارتی که کاربر رویش کلیک کرده
 // (CARD_DESC/HUB_CARDS) کوتاه‌تر و آشناتر از عنوانِ بلندِ داخلِ صفحه است.
 const PAGE_TITLE_FA = {
-  acc:'اعتباربخشی', duties:'مسئولیت من', dash:'داشبورد',
+  acc:'اعتباربخشی', duties:'کارتابل و مسئولیت‌ها', dash:'داشبورد',
   measures:'سنجه‌ها و خودارزیابی', learn:'آموزش سنجه‌ها', reviewgaps:'اختلاف با ارزیاب',
   committees:'کمیته‌ها', programs:'برنامه‌های بهبود', walkarounds:'بازدید میدانی',
   reports:'گزارش و خروجی', users:'کاربران', settings:'تنظیمات بیمارستان',
@@ -284,11 +284,11 @@ const CARD_DESC = {
 // درصد پیشرفت یک بخش اصلی از روی همان statusMap ای که صفحه‌ی سنجه‌ها استفاده می‌کند
 function secProgress(secCode){
   const sec=(S.sections||[]).find(x=>x.code===secCode);
-  if(!sec) return {done:0,total:0,pct:0,wpct:0};
+  if(!sec) return {done:0,partial:0,total:0,na:0,pct:0,wpct:0};
   const allMs=[];
   (sec.axes||[]).forEach(ax=>(ax.measures||[]).forEach(m=>allMs.push(m)));
   const st=calc(allMs);
-  return {done:st.f,total:st.total,pct:st.pct,wpct:st.wpct};
+  return {done:st.f,partial:st.p,total:st.total,na:st.na,pct:st.pct,wpct:st.wpct};
 }
 
 function hubCardHtml(k,label,icon){

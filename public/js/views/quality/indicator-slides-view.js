@@ -32,7 +32,7 @@ function cleanSlideTitle(str) {
 let ISLIDE_STATE = {
   slides: [],
   sections: [],
-  currentSlideIndex: 1, // Start on slide 2 (first actual indicator) or slide 1
+  currentSlideIndex: 0, // Start on slide 1 (overview)
   activeSection: 'all',
   viewMode: 'slide', // 'slide', 'grid', 'editor', 'national'
   chartFilter: 'all', // 'all', 'quarters', 'months'

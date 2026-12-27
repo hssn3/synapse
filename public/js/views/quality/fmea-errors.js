@@ -206,15 +206,19 @@ function drawErrList(){
       ${!MER.list.length?'<div class="empty"><div class="ei">⚠</div>گزارشی با این فیلتر یافت نشد</div>':`
       <div class="tbl-wrap"><table>
         <thead><tr><th>کد رهگیری</th><th>شرح خطا</th><th>شدت</th><th>وضعیت بررسی</th><th>عملیات</th></tr></thead>
-        <tbody>${MER.list.map(r=>{ const did=drowNext(); return `<tr>
+        <tbody>${MER.list.map(r=>{ const did=drowNext();
+          const SEV_FA={sentinel:'حادثه نگهبان (سنتینل)',severe:'شدید',moderate:'متوسط',minor:'خفیف',low:'کم',medium:'متوسط',high:'زیاد',critical:'بحرانی',near_miss:'نزدیک به خطا'};
+          const sevLabel=SEV_FA[String(r.severity||'').trim().toLowerCase()]||r.severity||'—';
+          const wardLabel=r.error_ward||r.department||'بخش ثبت‌نشده';
+          return `<tr>
           <td style="color:var(--gdl);white-space:nowrap">${esc(r.tracking_code||'—')}</td>
-          <td style="color:var(--th)">${esc(String(r.description||'').slice(0,70))}
-            <span class="tsub">${esc(r.error_ward||'بخش ثبت‌نشده')}</span></td>
-          <td style="white-space:nowrap">${esc(r.severity||'—')}</td>
+          <td style="color:var(--th);white-space:normal;line-height:1.65">${esc(String(r.description||''))}
+            <span class="tsub">${esc(wardLabel)}</span></td>
+          <td style="white-space:nowrap">${esc(sevLabel)}</td>
           <td><span class="bdg ${MER_EVAL_BDG[r.evaluation_status]||'b2'}">${esc(r.evaluation_status||'—')}</span></td>
           <td style="white-space:nowrap">${drowBtn(did)}</td></tr>
           ${drowRow(did, 5, [
-            dp('بخش وقوع خطا', esc(r.error_ward||'')),
+            dp('بخش وقوع خطا', esc(wardLabel)),
             dp('نوع اظهار', r.is_self_declaration?'خوداظهاری':'دگراظهاری'),
             dp('نیاز به تحلیل ریشه‌ای', r.needs_rca?'<span class="bdg b3">بله</span>':'خیر'),
             dp('ارجاع به دبیرخانه کمیته', r.referred_to_secretariat?'بله':'خیر'),

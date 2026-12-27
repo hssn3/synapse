@@ -48,7 +48,7 @@ function renderReports(){
       <thead><tr><th>کد</th><th>محور</th><th>سنجه</th><th>مسئول</th><th>سطح</th></tr></thead>
       <tbody>${ms.filter(m=>statusOf(m.id)!=='full_compliant').slice(0,60).map(m=>
         `<tr><td style="color:var(--gdl);white-space:nowrap">${esc(m.code)}</td><td style="white-space:nowrap">${esc(m._ax)}</td>
-        <td>${esc(fixText(m.statement)).slice(0,70)}…</td><td style="white-space:nowrap">${ROLE_FA[m.responsible_role]||'—'}</td>
+        <td style="white-space:normal;line-height:1.65">${esc(fixText(m.statement))}</td><td style="white-space:nowrap">${ROLE_FA[m.responsible_role]||'—'}</td>
         <td><span class="bdg b${m.measure_level||1}">${fa(m.measure_level||1)}</span>${m.patient_safety_flag?' <span class="bdg bsf">✦</span>':''}</td></tr>`).join('')}
       </tbody></table></div>
       <div style="margin-top:12px;font-size:11px;color:var(--td)">نمایش ۶۰ مورد اول — فهرست کامل در خروجی CSV.</div></div>

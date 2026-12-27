@@ -77,13 +77,20 @@ function waBars(rows){
 function drawWaDashboard(){
   const s=WA.sum; if(!s) return '';
   const t=s.totals||{};
+  const att=s.attendance||{};
+  const attText=(att.present_pct===null||att.present_pct===undefined)
+    ? `<b style="color:var(--td)">ثبت‌نشده</b> (بدون لیست حاضران/غایبان ثبت‌شده)`
+    : `<b style="color:var(--gdl)">${fa(att.present_pct)}٪</b> (${fa(att.present||0)} حاضر · ${fa(att.absent||0)} غایب)`;
   return `
   <div class="stats">
-    <div class="st g"><div class="l">کل مصوبه‌ها</div><div class="v">${fa(t.total||0)}</div></div>
+    <div class="st g"><div class="l">کل مصوبه‌ها</div><div class="v">${fa(t.total||0)}</div>
+      <div class="sub" style="margin-top:4px;font-size:11px">انجام‌شده: ${fa(t.done||0)} · در دست اقدام: ${fa(t.in_progress||0)} · انجام‌نشده: ${fa(t.not_done||0)}</div></div>
     <div class="st g gold"><div class="l">درصد اجرای مصوبه‌ها</div><div class="v">${fa(t.completion_pct||0)}٪</div>
       <div class="bar"><i class="bf-gd" style="width:${t.completion_pct||0}%"></i></div></div>
-    <div class="st g"><div class="l">در دست اقدام</div><div class="v">${fa(t.in_progress||0)}</div></div>
-    <div class="st g"><div class="l">معوق (از مهلت گذشته)</div><div class="v" style="color:${(t.overdue||0)?'var(--dn)':'var(--ok)'}">${fa(t.overdue||0)}</div></div>
+    <div class="st g"><div class="l">در دست اقدام / انجام‌نشده</div><div class="v">${fa(t.in_progress||0)} <small style="font-size:13px;color:var(--td)">/ ${fa(t.not_done||0)}</small></div>
+      <div class="sub" style="margin-top:4px;font-size:11px">جمع مصوبه‌های باز: ${fa((t.in_progress||0)+(t.not_done||0))}</div></div>
+    <div class="st g"><div class="l">معوق (از مهلت گذشته)</div><div class="v" style="color:${(t.overdue||0)?'var(--dn)':'var(--ok)'}">${fa(t.overdue||0)}</div>
+      <div class="sub" style="margin-top:4px;font-size:11px">زیرمجموعه مصوبه‌های باز (هم‌پوشان با در دست اقدام/انجام‌نشده)</div></div>
   </div>
   <div class="chartwrap">
     <div class="chart g"><h4>▤ درصد اجرا به تفکیک بخش</h4>
@@ -91,9 +98,7 @@ function drawWaDashboard(){
     <div class="chart g"><h4>✦ درصد اجرا به تفکیک مسئول</h4>
       <div style="max-height:230px;overflow-y:auto;padding-left:5px">${waBars(s.by_responsible)}</div>
       <div style="margin-top:12px;padding-top:11px;border-top:1px dashed var(--bd);font-size:11.5px;color:var(--td)">
-        حضور تیم بازدیدکننده در ${fa(s.walkaround_count||0)} بازدید:
-        <b style="color:var(--gdl)">${fa(s.attendance?.present_pct||0)}٪</b>
-        (${fa(s.attendance?.present||0)} حاضر · ${fa(s.attendance?.absent||0)} غایب)</div>
+        حضور تیم بازدیدکننده در ${fa(s.walkaround_count||0)} بازدید: ${attText}</div>
     </div>
   </div>`;
 }
@@ -138,7 +143,8 @@ function drawWaList(){
           <td style="white-space:nowrap">${w.resolution_count?`<span class="bdg ${pct>=80?'b1':(pct>=50?'b2':'b3')}">${fa(w.resolution_done_count)}/${fa(w.resolution_count)} — ${fa(pct)}٪</span>`:'—'}</td>
           <td><span class="bdg ${WA_STATUS_BDG[w.status]||'b2'}">${WA_STATUS_FA[w.status]||w.status}</span></td>
           <td style="white-space:nowrap">
-            ${canManageWalks()?`<button class="tgl prim" onclick="editWalkaround('${w.id}')">ویرایش</button>`:''}
+            ${canManageWalks()?`<button class="tgl prim" onclick="editWalkaround('${w.id}')">ویرایش</button>
+            <button class="tgl dngr" onclick="removeWalkaround('${w.id}')">حذف</button>`:''}
             ${drowBtn(did)}
           </td></tr>
           ${drowRow(did, 5, [
@@ -152,7 +158,14 @@ function drawWaList(){
     </div>
   </div>`;
 }
-function safeList(v){ try{ const a=JSON.parse(v||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function safeList(v){
+  if(!v) return [];
+  if(Array.isArray(v)) return v.map(x=>String(x||'').trim()).filter(Boolean);
+  const s=String(v).trim();
+  if(!s||s==='[]') return [];
+  if(s.startsWith('[')){ try{ const a=JSON.parse(s); if(Array.isArray(a)) return a.map(x=>String(x||'').trim()).filter(Boolean); }catch(e){} }
+  return s.split(/[،,\n]+/).map(x=>x.trim()).filter(Boolean);
+}
 function setWaFilter(k,v){
   WA.filters[k]=v;
   if($('wa_q')) WA.filters.q=$('wa_q').value;

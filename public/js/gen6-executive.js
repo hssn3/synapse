@@ -160,11 +160,18 @@
     var modeLabelMap = { self: 'خودارزیابی', internal: 'ارزیابی داخلی دانشگاه', external: 'ارزیابی بیرونی وزارت' };
     var curMode = d.score_mode || _scoreMode || 'self';
 
+    var safetyTotal = ps.total || 0;
+    var safetyBook = 121;
+    var safetyNa = Math.max(0, safetyBook - safetyTotal);
+    var safetyLabel = safetyNa > 0
+      ? ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA)')
+      : ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' سنجه)');
+
     box.innerHTML =
       '<div class="gen6-exec-wrap">' +
         '<div class="gen6-exec-top">' +
           '<div>' +
-            '<div class="gen6-exec-title">🏆 کارنامه اجرایی آمادگی اعتباربخشی — ویرایش ششم (' + faNum(d.year || 1405) + ') · <small style="color:#0d9488">' + escHtml(modeLabelMap[curMode] || 'خودارزیابی') + '</small></div>' +
+            '<div class="gen6-exec-title">🏆 کارنامه اجرایی آمادگی اعتباربخشی — ویرایش ششم (' + faNum(d.year || 1405) + ') · <small style="color:#a7f3d0">' + escHtml(modeLabelMap[curMode] || 'خودارزیابی') + '</small></div>' +
             '<div class="gen6-exec-sub">محاسبه دقیق وزنی (۱ / ۱.۵ / ۲) + کف ۱۸ محور + ۵ مزیت منحصر‌به‌فرد + سوابق نظارتی · ' + faNum(ov.total || 378) + ' سنجه قابل ارزیابی</div>' +
           '</div>' +
           '<div class="gen6-exec-actions">' +
@@ -191,7 +198,7 @@
         '<div class="gen6-kpi-grid">' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">رتبه رسمی واجدشرایط ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span>' + rankExplainHtml + '</div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66"><bdi dir="ltr">' + faNum(sc.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: <bdi dir="ltr">' + faNum(sc.min_axis_pct) + '٪</bdi></span></div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">انطباق ایمنی بیمار (' + faNum(ps.total || 0) + ' سنجه)</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">' + safetyLabel + '</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
         '<div class="gen6-gov-strip gen6-gov-strip--3">' +
@@ -214,7 +221,7 @@
         '</div>' +
         '<div class="gen6-exec-body">' +
           '<div class="gen6-panel"><h4 class="gen6-panel-h"><span>🎯 ' + (blocking.length ? ('محورهای مانع ارتقاء به درجه «' + escHtml(nr.title_fa) + '»') : 'محورهای با اولویت بهبود') + '</span><small style="color:var(--td);font-weight:600">کلیک برای باز کردن محور</small></h4>' + axesHtml + '</div>' +
-          '<div class="gen6-panel"><h4 class="gen6-panel-h"><span>📊 عملکرد به تفکیک سطوح سه‌گانه نسل ششم</span></h4>' + levelsHtml + '</div>' +
+          '<div class="gen6-panel"><h4 class="gen6-panel-h"><span>📊 عملکرد به تفکیک سطوح سه‌گانه نسل ششم</span><small style="color:var(--td);font-weight:600">مبنای وزنی: کامل=۱ · نسبی=۰٫۵ × ضریب</small></h4>' + levelsHtml + '</div>' +
         '</div>' +
       '</div>';
   }

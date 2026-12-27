@@ -319,9 +319,13 @@ async function renderMeasureLearning() {
   const box = $('content');
   if (!box) return;
   $('ptitle').textContent = 'آموزش و آکادمی اعتباربخشی نسل ششم';
+  // پاک‌سازی فوری محتوای صفحه قبلی (مثل داشبورد) پیش از درخواست‌های آسنکرون
+  box.innerHTML = lrnLoadingHtml();
+  try { window.scrollTo(0, 0); } catch (e) {}
 
   if (LRN.view === 'lesson' && LRN.measureId) {
     await lrnEnsureServerSync();
+    if (S.page !== 'learn') return;
     await lrnRenderLesson();
     return;
   }
@@ -331,6 +335,7 @@ async function renderMeasureLearning() {
     await acd.ensureAcademyLoaded();
   }
   await lrnEnsureServerSync();
+  if (S.page !== 'learn') return;
 
   const activeTab = (acd && acd.ACD && acd.ACD.tab) || 'measures';
   if (acd && activeTab !== 'measures') {

@@ -5,6 +5,7 @@
  * - گزارش گیرندگان هر ابلاغیه: سین (خوانده) / جوابیه، با تاریخ شمسی
  */
 function renderDirectives(){
+  if ($('ptitle')) $('ptitle').textContent = 'ابلاغیه و دستور';
   const c = $('content');
   if (!c) return;
   c.innerHTML = '<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';

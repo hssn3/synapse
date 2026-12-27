@@ -73,8 +73,27 @@ router.get('/hospital/:id/roles', (req, res) => {
     // برای کارتِ چندکاربره فهرستِ کاربران کامل می‌ماند (موزاییکِ تمایز به نام نیاز دارد) و
     // طولش همان «تعداد کاربرانِ سمت» است؛ برای سمتِ تک‌کاربره فقط شناسه‌ی ورود می‌ماند تا نامِ
     // کارکنان روی یک مسیرِ بی‌احراز هویت نیفتد. قالبِ پاسخ عوض نمی‌شود (users همیشه آرایه است).
+    const FA_ORD = { 'یک': 1, 'اول': 1, 'دو': 2, 'دوم': 2, 'سه': 3, 'سوم': 3, 'چهار': 4, 'چهارم': 4, 'پنج': 5, 'پنجم': 5, 'شش': 6, 'ششم': 6, 'هفت': 7, 'هفتم': 7, 'هشت': 8, 'هشتم': 8, 'نه': 9, 'نهم': 9, 'ده': 10, 'دهم': 10 };
+    const userOrdinal = (name) => {
+      const s = String(name || '');
+      const mNum = s.match(/(?:شماره\s*)?([۰-۹0-9]+)/);
+      if (mNum) {
+        const d = mNum[1].replace(/[۰-۹]/g, ch => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)));
+        return parseInt(d, 10);
+      }
+      const mWord = s.match(/شماره\s+(یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|اول|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم)/);
+      if (mWord && FA_ORD[mWord[1]]) return FA_ORD[mWord[1]];
+      return 9999;
+    };
     const roles = order.map(id => {
       const role = byRole[id];
+      if (role.users.length > 1) {
+        role.users.sort((a, b) => {
+          const oa = userOrdinal(a.full_name), ob = userOrdinal(b.full_name);
+          if (oa !== ob) return oa - ob;
+          return String(a.full_name || '').localeCompare(String(b.full_name || ''), 'fa');
+        });
+      }
       if (role.users.length === 1) role.users = role.users.map(u => ({ id: u.id }));
       return role;
     });
