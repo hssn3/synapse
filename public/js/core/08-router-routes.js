@@ -119,7 +119,7 @@ function renderApp(){
             ${(S.user&&S.user.hospital_has_logo)?`<img src="/synapse/api/hospital/logo" alt="" class="hosp-logo" onerror="this.src='/synapse/img/hospital-logo-sample.svg'">`:'<img src="/synapse/img/hospital-logo-sample.svg" alt="" class="hosp-logo">'}
           </div>
           <div class="brand-info">
-            <h1>${esc(S.user.hospital_name||'سیناپس')}</h1>
+            <h1>${(esc(S.user.hospital_name||'سیناپس')+' <span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;vertical-align:middle;white-space:nowrap">داده نمونه</span>')}</h1>
             <p>سازمان، کیفیت و اعتباربخشی</p>
           </div>
           <button type="button" id="sideCollapseBtn" class="side-collapse-toggle" onclick="toggleSidebarCollapse()" title="جمع کردن منو">⇤</button>
