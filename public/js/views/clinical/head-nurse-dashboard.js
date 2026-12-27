@@ -17,18 +17,18 @@ async function renderHeadNurse(){
       $('content').innerHTML=`
       <div class="panel g">
         <div class="phd"><div class="abadge">⚕</div><div><h3>داشبورد سرپرستار بخش</h3>
-          <div class="sub">ابزار روزمرهی سرپرستار و جانشین هر بخش</div></div></div>
+          <div class="sub">ابزار روزمره‌ی سرپرستار و جانشین هر بخش</div></div></div>
         <div class="pbody">
           <div class="empty"><div class="ei">🏥</div>
             <b>هنوز سرپرستار یا جانشین هیچ بخشی نیستید</b>
             <div style="margin-top:8px;color:var(--mut);font-size:13px;line-height:2;max-width:560px">
-              این صفحه مدیریتِ روزمرهی یک بخش است: حضور و غیاب شیفت، درخواستهای مرخصی،
-              چکلیست شیفت و وظایف. دسترسیاش «مرجعمحور» است — یعنی فقط وقتی روشن میشود
-              که مدیر پرستاری شما را در تعریف یکی از بخشها بهعنوان سرپرستار یا جانشین ثبت کرده باشد.
+              این صفحه مدیریتِ روزمره‌ی یک بخش است: حضور و غیاب شیفت، درخواست‌های مرخصی،
+              چک‌لیست شیفت و وظایف. دسترسی‌اش «مرجع‌محور» است — یعنی فقط وقتی روشن می‌شود
+              که مدیر پرستاری شما را در تعریف یکی از بخش‌ها به‌عنوان سرپرستار یا جانشین ثبت کرده باشد.
             </div>
             <div style="margin-top:14px">${canManageNursing
-              ? `<button class="btn btn-g btn-sm" onclick="go('nursing')">⚙ تعیین سرپرستار و جانشین بخشها</button>`
-              : `<span style="color:var(--mut);font-size:12.5px">برای فعالشدن این داشبورد، از مدیر پرستاری بخواهید شما را در بخش مربوطه ثبت کند.</span>`}</div>
+              ? `<button class="btn btn-g btn-sm" onclick="go('nursing')">⚙ تعیین سرپرستار و جانشین بخش‌ها</button>`
+              : `<span style="color:var(--mut);font-size:12.5px">برای فعال‌شدن این داشبورد، از مدیر پرستاری بخواهید شما را در بخش مربوطه ثبت کند.</span>`}</div>
           </div>
         </div>
       </div>`;

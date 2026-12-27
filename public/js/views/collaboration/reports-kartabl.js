@@ -405,7 +405,7 @@ async function knDecide(id, action){
     if(action==='approve') await API.knowledgeApprove(id);
     else if(action==='reject') await API.knowledgeReject(id);
     else { if(!await BTN.confirmDanger('این دانش برای همیشه حذف شود؟')) return; await API.knowledgeDelete(id); }
-    toast(action==='approve'?'تأیید شد — از این پس به دانا سرو میشود':action==='reject'?'رد شد':'حذف شد');
+    toast(action==='approve'?'تأیید شد — از این پس به دانا سرو می‌شود':action==='reject'?'رد شد':'حذف شد');
     renderKnowledge();
   }catch(e){ toast(e.message,true); }
 }
