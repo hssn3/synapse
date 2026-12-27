@@ -332,6 +332,60 @@ html[data-theme="light"] .acc-shortcut-card:hover {
   box-shadow: 0 4px 14px rgba(13, 148, 136, 0.12) !important;
 }
 
+/* Dark shortcuts banner (.acc-shortcuts-container & .acc-mcard) high-contrast readable light text */
+.acc-shortcuts-container,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container,
+html[data-theme="light"] .acc-shortcuts-container {
+  background: rgba(9, 15, 25, 0.94) !important;
+  color: #f8fafc !important;
+}
+.acc-shortcuts-container .acc-shortcuts-hd,
+.acc-shortcuts-container .acc-shortcuts-title,
+.acc-shortcuts-container .acc-shortcuts-title *,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-shortcuts-title,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-shortcuts-title * {
+  color: #fdf4dc !important;
+}
+.acc-shortcuts-container .acc-shortcuts-hd > span,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container [style*="color"],
+html[data-theme="light"] .acc-shortcuts-container [style*="color"] {
+  color: #e2e8f0 !important;
+}
+.acc-shortcuts-container .acc-mcard,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard {
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #f8fafc !important;
+}
+.acc-shortcuts-container .acc-mcard:hover,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard:hover,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard:hover {
+  background: #132038 !important;
+  border-color: #d4af37 !important;
+  color: #ffffff !important;
+}
+.acc-shortcuts-container .acc-mcard .acc-mcard-t,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard .acc-mcard-t,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .acc-mcard-t,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard [style*="color"] {
+  color: #ffffff !important;
+}
+.acc-shortcuts-container .acc-mcard .acc-mcard-sub,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard .acc-mcard-sub,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .acc-mcard-sub,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard small,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .muted,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .hint,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .desc {
+  color: #cbd5e1 !important;
+}
+.acc-shortcuts-container .acc-mcard .acc-mcard-icon,
+.acc-shortcuts-container .acc-mcard .acc-mcard-icon *,
+html[data-theme="light"] .acc-hub-container .acc-shortcuts-container .acc-mcard .acc-mcard-icon,
+html[data-theme="light"] .acc-shortcuts-container .acc-mcard .acc-mcard-icon {
+  color: #fde68a !important;
+}
+
 /* ============================================================================
    Executive Gen-6 Readiness Card (Works in BOTH Light & Dark Modes)
    ============================================================================ */
