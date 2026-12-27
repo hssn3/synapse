@@ -272,7 +272,7 @@ function drawDocList(){
                 <div class="lux-branch-sub">محور اعتباربخشی ${esc(item.branch.code)} · ${fa(item.docs.length)} سند مصوب و فعال</div>
               </div>
             </div>
-            <span class="bdg b1" style="font-size:11px;padding:4px 10px">شامل خط‌مشی‌ها، دستورالعمل‌ها و SOPها</span>
+            <span class="bdg b1" style="font-size:11px;padding:4px 10px">شامل خط‌مشی‌ها، دستورالعمل‌ها و SOPها (روش‌های اجرایی استاندارد)</span>
           </div>
           <div class="lux-doc-grid">
             ${item.docs.map(renderCard).join('')}

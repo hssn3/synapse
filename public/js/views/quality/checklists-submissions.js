@@ -732,7 +732,7 @@ async function printBlankChecklist(id){
           <div style="border:1px solid var(--bdr);border-radius:6px;padding:10px 14px;margin-top:16px;background:rgba(255,255,255,0.02)">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:12px">
               <div>جمع امتیاز مکتسبه: <span style="display:inline-block;border-bottom:1px dotted var(--td);width:80px">&nbsp;</span> از <span style="display:inline-block;border-bottom:1px dotted var(--td);width:80px">&nbsp;</span> ( _____ ٪)</div>
-              <div>نتیجه کلی پایش: <span style="margin-right:10px">☐ انطباق کامل</span> <span style="margin-right:10px">☐ عدم انطباق نیازمند CAPA</span></div>
+              <div>نتیجه کلی پایش: <span style="margin-right:10px">☐ انطباق کامل</span> <span style="margin-right:10px">☐ عدم انطباق نیازمند CAPA (اقدام اصلاحی و پیشگیرانه)</span></div>
             </div>
           </div>
 

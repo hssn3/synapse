@@ -64,7 +64,7 @@ function renderReports(){
 const TREND = { period:'month', year:null, compare:'', metric:'all', data:null };
 const TREND_METRICS = [
   ['minutes','صورت‌جلسه'],['meetings','جلسه کمیته'],['checklists','تکمیل چک‌لیست'],
-  ['activities','ثبت فعالیت'],['errors','گزارش خطا'],['fmea','FMEA'],['audits','حسابرسی'],
+  ['activities','ثبت فعالیت'],['errors','گزارش خطا'],['fmea','FMEA (تحلیل حالات خرابی و اثرات آن)'],['audits','حسابرسی'],
 ];
 const TREND_PERIOD_FA = { month:'ماهانه', quarter:'سه‌ماهه', year:'سالانه' };
 

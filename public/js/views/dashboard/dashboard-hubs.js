@@ -169,7 +169,7 @@ const PAGE_TITLE_FA = {
   reports:'گزارش و خروجی', users:'کاربران', settings:'تنظیمات بیمارستان',
   documents:'مدارک کنترل‌شده', doccodes:'دفتر کد مدارک', processes:'فرآیندها و فلوچارت',
   indicators:'شاخص‌های قدیمی', indicator_slides:'شاخص‌ها', bsc:'کارت امتیازی متوازن', checklists:'چک‌لیست‌ها',
-  audits:'حسابرسی داخلی', errors:'گزارش خطا', fmea:'FMEA',
+  audits:'حسابرسی داخلی', errors:'گزارش خطا', fmea:'FMEA (تحلیل حالات خرابی و اثرات آن)',
   satisfaction:'رضایت‌سنجی', followup:'پیگیری بیمار',
   orgchart:'نمودار سازمانی', orgstructure:'ساختار سازمانی', nursing:'سلسله‌مراتب پرستاری',
   support:'حوزه‌ی پشتیبانی', management:'حوزه‌ی مدیریت', tenures:'تصدی سمت‌ها',

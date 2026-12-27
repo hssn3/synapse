@@ -164,7 +164,7 @@
     var safetyBook = 121;
     var safetyNa = Math.max(0, safetyBook - safetyTotal);
     var safetyLabel = safetyNa > 0
-      ? ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA)')
+      ? ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA: کاربرد ندارد)')
       : ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' سنجه)');
 
     box.innerHTML =
@@ -185,10 +185,10 @@
               '<button type="button" class="gen6-scope-btn' + (scope === 'psychiatric' ? ' active' : '') + '" onclick="switchGen6HospitalScope(\'psychiatric\')">روان‌پزشکی (' + faNum(395) + ')</button>' +
             '</div>' +
             '<button type="button" class="gen6-tool-btn" title="مقایسه نمره خودارزیابی بخش‌ها با ممیزی داخلی و ارزیابی بیرونی و کشف سنجه‌های بدون فایل شاهد" onclick="openGen6ThreeLayerModal()">📊 تطبیق ۳ لایه و شواهد</button>' +
-            '<button type="button" class="gen6-tool-btn" title="پایش ' + faNum(ps.total || 117) + ' سنجه ایمنی بیمار قابل ارزیابی (★) با داده‌های زنده بخش‌ها و کنترل تاریخ بازنگری خط‌مشی‌ها و SOPها" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP</button>' +
+            '<button type="button" class="gen6-tool-btn" title="پایش ' + faNum(ps.total || 117) + ' سنجه ایمنی بیمار قابل ارزیابی (★) با داده‌های زنده بخش‌ها و کنترل تاریخ بازنگری خط‌مشی‌ها و SOPها (روش‌های اجرایی استاندارد)" onclick="openGen6SafetySopModal(\'safety\')">🛡️ ایمنی بیمار و SOP (روش اجرایی استاندارد)</button>' +
             '<button type="button" class="gen6-tool-btn" title="شاخص‌های عملکردی (KPI) خارج از حد هدف و وضعیت جلسات و مصوبات معوق کمیته‌های بیمارستانی" onclick="openGen6KpiCommModal(\'kpi\')">📈 شاخص‌ها و کمیته‌ها</button>' +
-            '<button type="button" class="gen6-tool-btn" title="انتخاب خدماتی که در بیمارستان شما وجود ندارد (مثل روان‌پزشکی یا رادیوتراپی) تا به‌صورت خودکار غیرقابل ارزیابی (NA) شوند" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA)</button>' +
-            '<button type="button" class="gen6-tool-btn" title="فهرست سنجه‌های ناقص به ترتیب اثر روی امتیاز و ساخت خودکار اقدام اصلاحی (CAPA) با یک کلیک" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA</button>' +
+            '<button type="button" class="gen6-tool-btn" title="انتخاب خدماتی که در بیمارستان شما وجود ندارد (مثل روان‌پزشکی یا رادیوتراپی) تا به‌صورت خودکار غیرقابل ارزیابی (NA) شوند" onclick="openGen6ServiceProfileModal()">🏥 پروفایل خدمات (NA: کاربرد ندارد)</button>' +
+            '<button type="button" class="gen6-tool-btn" title="فهرست سنجه‌های ناقص به ترتیب اثر روی امتیاز و ساخت خودکار اقدام اصلاحی (CAPA) با یک کلیک" onclick="openGen6GapCapaModal()">🎯 تحلیل شکاف و CAPA (اقدام اصلاحی و پیشگیرانه)</button>' +
             '<button type="button" class="gen6-tool-btn" title="شبیه‌سازی اینکه با تکمیل کدام سنجه‌ها یا ۵ مزیت، درجه بیمارستان سریع‌تر ارتقا پیدا می‌کند" onclick="openGen6SimulatorModal()">🚀 شبیه‌ساز رتبه</button>' +
             '<button type="button" class="gen6-tool-btn" title="دانلود فایل اکسل جامع ۷ شیت آماده تحویل به تیم ارزیاب وزارت بهداشت در روز ممیزی" onclick="downloadGen6AuditPackage(this)">📦 اکسل روز ممیزی</button>' +
             '<button type="button" class="gen6-tool-btn" title="راهنمای ساده برای تازه‌کارها: الفبای ۵ دقیقه‌ای اعتباربخشی و واژه‌نامه ۳۶ اصطلاح (CAPA، SOP، NA، FMEA و...)" onclick="if(typeof openQuickGlossaryModal===\'function\') openQuickGlossaryModal(\'glossary\'); else go(\'learn\')">🎓 راهنما و واژه‌نامه</button>' +
@@ -211,7 +211,7 @@
             '<span class="gen6-gov-cta">بررسی ◀</span>' +
           '</div>' +
           '<div class="gen6-gov-card ' + ((sumC.sop_expired || 0) > 0 ? 'crit' : ((sumC.sop_due_30d || 0) > 0 ? 'warn' : 'ok')) + '" onclick="openGen6SafetySopModal(\'sop\')">' +
-            '<div><b>📜 اعتبار بازنگری خط‌مشی/SOP</b><span>' +
+            '<div><b>📜 اعتبار بازنگری خط‌مشی / SOP (روش اجرایی استاندارد)</b><span>' +
               ((sumC.sop_expired || 0) > 0 ? (faNum(sumC.sop_expired) + ' منقضی · ') : '') +
               ((sumC.sop_due_30d || 0) > 0 ? (faNum(sumC.sop_due_30d) + ' سررسید ۳۰ روز') : 'بدون سند منقضی') +
               ((sumC.sop_unscheduled || 0) > 0 ? (' · ' + faNum(sumC.sop_unscheduled) + ' بدون تاریخ') : '') +
@@ -654,7 +654,7 @@
   window.openGen6SafetySopModal = async function (tab) {
     _safetySopState.tab = tab || _safetySopState.tab || 'safety';
     var modal = ensureModal('gen6SafetySopModal');
-    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🛡️ در حال دریافت سیگنال‌های زنده ایمنی بیمار و وضعیت بازنگری SOPها…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🛡️ در حال دریافت سیگنال‌های زنده ایمنی بیمار و وضعیت بازنگری SOPها (روش‌های اجرایی استاندارد)…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
     try {
       var res = await Promise.all([API.safetySignals(), API.sopReviewHealth()]);
       _safetySopState.safetyData = res[0];
@@ -668,7 +668,7 @@
       renderSafetySopModal(modal);
     } catch (e) {
       modal.remove();
-      showMsg(e.message || 'خطا در دریافت داده‌های ایمنی بیمار و SOP', true);
+      showMsg(e.message || 'خطا در دریافت داده‌های ایمنی بیمار و SOP (روش اجرایی استاندارد)', true);
     }
   };
 
@@ -806,12 +806,12 @@
     modal.innerHTML =
       '<div class="gen6-modal gen6-modal-lg">' +
         '<div class="gen6-modal-h">' +
-          '<b>🛡️ پایش زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی و چرخه بازنگری خط‌مشی‌ها و SOP</b>' +
+          '<b>🛡️ پایش زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی و چرخه بازنگری خط‌مشی‌ها و SOP (روش اجرایی استاندارد)</b>' +
           '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
         '</div>' +
         '<div class="gen6-tabs">' +
           '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
-          '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها (' + faNum(sopS.attention_needed || 0) + ' هشدار)</button>' +
+          '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها (روش‌های اجرایی استاندارد) (' + faNum(sopS.attention_needed || 0) + ' هشدار)</button>' +
         '</div>' +
         '<div class="gen6-modal-b">' + bodyHtml + '</div>' +
       '</div>';
@@ -824,7 +824,7 @@
   window.openGen6GapCapaModal = async function (filter) {
     if (filter) _gapFilter = filter;
     var modal = ensureModal('gen6GapModal');
-    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🎯 در حال تحلیل شکاف ۳۹۵ سنجه و پوشش CAPA…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
+    modal.innerHTML = '<div class="gen6-modal gen6-modal-lg"><div class="gen6-modal-h"><b>🎯 در حال تحلیل شکاف ۳۹۵ سنجه و پوشش CAPA (اقدام اصلاحی و پیشگیرانه)…</b><button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button></div></div>';
     try {
       var d = await API.gapAnalysisReport(_scoreMode);
       _gapModalData = d;
@@ -851,11 +851,11 @@
         window.openGen6GapCapaModal(_gapFilter);
       } else {
         showMsg('برای این سنجه از قبل اقدام اصلاحی باز وجود دارد');
-        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '✓ CAPA باز'; }
+        if (btnEl) { btnEl.disabled = false; btnEl.textContent = '✓ CAPA (اقدام اصلاحی و پیشگیرانه) باز'; }
       }
     } catch (e) {
       showMsg(e.message || 'خطا در ثبت اقدام اصلاحی', true);
-      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '+ ساخت CAPA'; }
+      if (btnEl) { btnEl.disabled = false; btnEl.textContent = '+ ساخت CAPA (اقدام اصلاحی و پیشگیرانه)'; }
     }
   };
 
@@ -871,7 +871,7 @@
       window.loadGen6ExecutivePanel(_scoreMode);
       window.openGen6GapCapaModal(_gapFilter);
     } catch (e) {
-      showMsg(e.message || 'خطا در ایجاد گروهی CAPA', true);
+      showMsg(e.message || 'خطا در ایجاد گروهی CAPA (اقدام اصلاحی و پیشگیرانه)', true);
       if (btnEl) btnEl.disabled = false;
     }
   };
@@ -909,8 +909,8 @@
     var rowsHtml = filtered.slice(0, 60).map(function (g) {
       var rLabel = roleFaMap[g.responsible_role] || g.responsible_role || '—';
       var actionBtn = g.has_open_capa
-        ? '<span class="gen6-tag ok">✓ CAPA فعال (' + faNum(g.open_capa_count) + ')</span>'
-        : '<button type="button" class="gen6-mini-btn" onclick="createSingleGapCapa(\'' + escHtml(g.measure_id) + '\', this)">+ ساخت CAPA</button>';
+        ? '<span class="gen6-tag ok">✓ CAPA (اقدام اصلاحی و پیشگیرانه) فعال (' + faNum(g.open_capa_count) + ')</span>'
+        : '<button type="button" class="gen6-mini-btn" onclick="createSingleGapCapa(\'' + escHtml(g.measure_id) + '\', this)">+ ساخت CAPA (اقدام اصلاحی و پیشگیرانه)</button>';
       return '<div class="gen6-item-row">' +
         '<div class="gen6-item-main">' +
           '<b><span class="gen6-axis-code">' + escHtml(g.measure_code) + '</span> ' + escHtml(g.measure_title) + '</b>' +
@@ -939,7 +939,7 @@
             'آمادگی وزنی رسمی: <b>' + faNum(st.weighted_pct || 0) + '٪</b> · ' +
             'کل شکاف‌ها: <b>' + faNum(allGaps.length) + '</b> · ' +
             'شکاف ایمنی بیمار (★): <b style="color:#dc2626">' + faNum(st.patient_safety_gaps || 0) + '</b> · ' +
-            'فاقد CAPA باز: <b style="color:#d97706">' + faNum(st.gaps_without_capa || 0) + '</b>' +
+            'فاقد CAPA (اقدام اصلاحی و پیشگیرانه) باز: <b style="color:#d97706">' + faNum(st.gaps_without_capa || 0) + '</b>' +
           '</div>' +
           (recHtml ? ('<div style="display:flex;flex-direction:column;gap:5px">' + recHtml + '</div>') : '') +
           '<div class="gen6-sim-controls" style="justify-content:space-between">' +
@@ -947,10 +947,10 @@
               '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'all' ? 'border-color:#0d9488;color:#0d9488' : '') + '" onclick="setGapModalFilter(\'all\')">همه (' + faNum(allGaps.length) + ')</button>' +
               '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'safety' ? 'border-color:#dc2626;color:#dc2626' : '') + '" onclick="setGapModalFilter(\'safety\')">★ ایمنی بیمار (' + faNum(st.patient_safety_gaps || 0) + ')</button>' +
               '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'blocking' ? 'border-color:#d97706;color:#d97706' : '') + '" onclick="setGapModalFilter(\'blocking\')">محورهای مانع (' + faNum(st.blocking_axis_gaps || 0) + ')</button>' +
-              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'no_capa' ? 'border-color:#0f3b66;color:#0f3b66' : '') + '" onclick="setGapModalFilter(\'no_capa\')">فاقد CAPA (' + faNum(st.gaps_without_capa || 0) + ')</button>' +
+              '<button type="button" class="gen6-mini-btn" style="' + (_gapFilter === 'no_capa' ? 'border-color:#0f3b66;color:#0f3b66' : '') + '" onclick="setGapModalFilter(\'no_capa\')">فاقد CAPA (اقدام اصلاحی و پیشگیرانه) (' + faNum(st.gaps_without_capa || 0) + ')</button>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button type="button" class="gen6-primary-btn" onclick="createBatchGapCapa(\'safety_critical\', this)">⚡ ساخت CAPA برای شکاف‌های ایمنی</button>' +
+              '<button type="button" class="gen6-primary-btn" onclick="createBatchGapCapa(\'safety_critical\', this)">⚡ ساخت CAPA (اقدام اصلاحی و پیشگیرانه) برای شکاف‌های ایمنی</button>' +
               '<button type="button" class="gen6-mini-btn" onclick="saveGapSnapshot(this)">💾 ذخیره گزارش ممیزی</button>' +
             '</div>' +
           '</div>' +

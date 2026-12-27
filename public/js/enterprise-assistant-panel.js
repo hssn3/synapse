@@ -70,7 +70,7 @@
           <button type="button" class="ent-chip" data-q="چطور خطای پزشکی و وقایع ۲۸گانه را ثبت کنم؟">⚠️ وقایع ۲۸گانه</button>
           <button type="button" class="ent-chip" data-q="الان چه کار کنم؟">⏱️ الان چه کار کنم؟</button>
           <button type="button" class="ent-chip" data-q="بررسی وظایف و برنامه‌های من">📋 وظایف من</button>
-          <button type="button" class="ent-chip" data-q="تحلیل FMEA و اقدامات اصلاحی RCA">🔍 تحلیل RCA/FMEA</button>
+          <button type="button" class="ent-chip" data-q="تحلیل FMEA و اقدامات اصلاحی RCA">🔍 تحلیل RCA (ریشه‌یابی) و FMEA (تحلیل حالات خرابی و اثرات آن)</button>
           <button type="button" class="ent-chip" data-q="الزامات و مدارک اعتباربخشی">📑 مستندات</button>
         </div>
 

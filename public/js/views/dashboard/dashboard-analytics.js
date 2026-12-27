@@ -47,7 +47,7 @@ async function loadAccDecisionEngine() {
     }
     const naSuffix = naCount > 0
       ? ` (از کل ${fa(totalScope)} سنجه؛ ${fa(naCount)} سنجه NA/غیرقابل ارزیابی)`
-      : (scopeCount ? ' (بدون سنجه NA)' : '');
+      : (scopeCount ? ' (بدون سنجه NA: کاربرد ندارد)' : '');
     const badgeText = scopeCount
       ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ قابل ارزیابی${naSuffix}`
       : 'توصیه برخط بر اساس سنجه‌های قابل ارزیابی مسیر سمت شما';
@@ -240,7 +240,7 @@ function renderAccHub(){
     { title: 'آموزش سنجه‌های نسل ششم', sub: 'مسیر یادگیری نقش‌محور، مرحله‌به‌مرحله', icon: '📚', action: "openLearning()" },
     { title: 'دستور کارها', sub: 'پیگیری وظایف و اقدامات', icon: '🗂️', action: "go('duties')" },
     { title: 'صورت جلسات کمیته‌ها', sub: 'ثبت و پیگیری مصوبات', icon: '👥', action: "go('committees')" },
-    { title: 'شاخص‌ها', sub: 'پایش سنجه‌ها و KPI', icon: '📈', action: "go('indicator_slides')" },
+    { title: 'شاخص‌ها', sub: 'پایش سنجه‌ها و KPI (شاخص کلیدی عملکرد)', icon: '📈', action: "go('indicator_slides')" },
     { title: 'چک لیست‌های ارزیابی', sub: 'ممیزی و ارزیابی بخش‌ها', icon: '📋', action: "go('checklists')" },
 
     { title: 'ماژول آموزش', sub: 'آموزش و توانمندسازی کارکنان', icon: '🎓', action: "go('training')" },
@@ -254,7 +254,7 @@ function renderAccHub(){
     { title: 'کتابخانه دیجیتال', sub: 'مخزن مستندات و منابع', icon: '📁', action: "go('knowledge')" },
 
     { title: 'بازدید میدانی ایمنی بیمار', sub: 'واک‌اراند و ممیزی میدانی', icon: '🛡️', action: "go('walkarounds')" },
-    { title: 'انتقادات و پیشنهادات', sub: 'رسیدگی به شکایات و CRM', icon: '⭐', action: "go('satisfaction')" }
+    { title: 'انتقادات و پیشنهادات', sub: 'رسیدگی به شکایات و CRM (مدیریت ارتباط با مراجعین)', icon: '⭐', action: "go('satisfaction')" }
   ];
 
   const shortcutsHtml = shortcutCards.map(c => `
@@ -285,7 +285,7 @@ function renderAccHub(){
               <span class="hub-axcard-pct" title="درصد امتیاز وزنی (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">وزنی </small><bdi dir="ltr">${fa(stAx.wpct)}٪</bdi></span>
             </span>
             <span class="hub-axcard-t">${esc(ax.title)}</span>
-            <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · کامل: ${fa(stAx.f)} از ${fa(stAx.total)}${stAx.p > 0 ? ` · نسبی: ${fa(stAx.p)}` : ''}${stAx.na > 0 ? ` · ${fa(stAx.na)} NA` : ''}</span>
+            <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · کامل: ${fa(stAx.f)} از ${fa(stAx.total)}${stAx.p > 0 ? ` · نسبی: ${fa(stAx.p)}` : ''}${stAx.na > 0 ? ` · ${fa(stAx.na)} NA (کاربرد ندارد)` : ''}</span>
             <span class="hub-axcard-bar"><i style="width:${Math.min(100, Math.max(0, stAx.wpct))}%"></i></span>
           </button>`;
         }).join('')}
