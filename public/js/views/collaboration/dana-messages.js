@@ -376,7 +376,7 @@ function drawCommittees(){
   const canManage=(S.user.permissions||[]).includes('manage_committees');
   $('content').innerHTML=`
   <div class="panel g">
-    <div class="phd noprint"><div class="abadge">❖</div><div><h3>کمیته‌های الزامی بیمارستان</h3>
+    <div class="phd noprint"><div class="abadge">❖</div><div><h3>کمیته‌های بیمارستان</h3>
       <div class="sub">${fa(COMS.length)} کمیتهٔ مصوب مرکز (شامل ۱۷ کمیتهٔ الزامی استاندارد و بقیه کمیته‌ها و کارگروه‌های افزودهٔ مرکز) — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
       <button class="btn btn-o btn-sm noprint" onclick="printCommitteesRegister()">${ic('print')} چاپ فهرست</button></div>
     <div class="pbody">
