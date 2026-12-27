@@ -1287,3 +1287,66 @@ html[data-theme="light"] .hub-axcard-code {
   .gen6-mods-grid { grid-template-columns: 1fr; }
 }
 
+/* High-contrast fix for dark Gen-6 dashboard score card header (.gen6-exec-top) */
+.gen6-exec-top .gen6-exec-title,
+html[data-theme="light"] .gen6-exec-top .gen6-exec-title,
+html[data-theme="dark"] .gen6-exec-top .gen6-exec-title {
+  color: #ffffff !important;
+}
+.gen6-exec-top .gen6-exec-title small,
+html[data-theme="light"] .gen6-exec-top .gen6-exec-title small,
+html[data-theme="dark"] .gen6-exec-top .gen6-exec-title small {
+  color: #fef3c7 !important;
+}
+.gen6-exec-top .gen6-exec-sub,
+html[data-theme="light"] .gen6-exec-top .gen6-exec-sub,
+html[data-theme="dark"] .gen6-exec-top .gen6-exec-sub {
+  color: #e2f1f8 !important;
+}
+.gen6-exec-top .gen6-scope-pill,
+html[data-theme="light"] .gen6-exec-top .gen6-scope-pill,
+html[data-theme="dark"] .gen6-exec-top .gen6-scope-pill {
+  background: rgba(7, 24, 46, 0.58) !important;
+  border-color: rgba(255, 255, 255, 0.30) !important;
+}
+.gen6-exec-top .gen6-scope-btn,
+html[data-theme="light"] .gen6-exec-top .gen6-scope-btn,
+html[data-theme="dark"] .gen6-exec-top .gen6-scope-btn {
+  color: #f8fafc !important;
+}
+.gen6-exec-top .gen6-scope-btn.active,
+html[data-theme="light"] .gen6-exec-top .gen6-scope-btn.active,
+html[data-theme="dark"] .gen6-exec-top .gen6-scope-btn.active {
+  background: #ffffff !important;
+  color: #0f3b66 !important;
+}
+.gen6-exec-top .gen6-tool-btn,
+html[data-theme="light"] .gen6-exec-top .gen6-tool-btn,
+html[data-theme="dark"] .gen6-exec-top .gen6-tool-btn {
+  background: #0b2b4a !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.38) !important;
+}
+.gen6-exec-top .gen6-tool-btn:hover,
+html[data-theme="light"] .gen6-exec-top .gen6-tool-btn:hover,
+html[data-theme="dark"] .gen6-exec-top .gen6-tool-btn:hover {
+  background: #082038 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+}
+.gen6-exec-top .gen6-print-btn,
+html[data-theme="light"] .gen6-exec-top .gen6-print-btn,
+html[data-theme="dark"] .gen6-exec-top .gen6-print-btn {
+  background: #0d3559 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.48) !important;
+}
+.gen6-exec-top .gen6-print-btn:hover,
+html[data-theme="light"] .gen6-exec-top .gen6-print-btn:hover,
+html[data-theme="dark"] .gen6-exec-top .gen6-print-btn:hover {
+  background: #082038 !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+
