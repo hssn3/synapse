@@ -19,7 +19,7 @@ function renderReports(){
     <span>گزارش آمادگی اعتباربخشی</span></div></td></tr></tfoot>
   <tbody><tr><td>
   <div class="stats">
-    <div class="st g gold"><div class="l">آمادگی کلی برای بازرسی</div><div class="v">${fa(st.wpct)}٪</div>
+    <div class="st g gold"><div class="l">آمادگی کلی برای بازرسی (درصد وزنی دامنه)</div><div class="v" title="درصد وزنی بر اساس وزن سنجه‌های همین دامنه">${fa(st.wpct)}٪</div>
       <div class="bar"><i class="bf-gd" style="width:${st.wpct}%"></i></div></div>
     <div class="st g"><div class="l">تکمیل‌شده بدون مدرک ثبتی</div>
       <div class="v">${fa(ms.filter(m=>statusOf(m.id)==='full_compliant'&&!S.notesMap[m.id]).length)}</div></div>

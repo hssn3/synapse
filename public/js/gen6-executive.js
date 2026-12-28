@@ -142,7 +142,7 @@
         '<span class="gen6-axis-code">' + escHtml(ax.code) + '</span>' +
         '<span class="gen6-axis-name">' + escHtml(ax.title) + '</span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(pct) + '" style="width:' + Math.min(100, Math.max(0, pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct"><bdi dir="ltr">' + faNum(pct) + '٪</bdi></span>' +
+        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین محور (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + faNum(pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
@@ -151,7 +151,7 @@
       return '<div class="gen6-axis-row" style="cursor:default">' +
         '<span class="gen6-axis-name" style="font-weight:700">' + escHtml(lv.label) + ' <small style="color:var(--td);font-weight:500">(انطباق کامل: ' + faNum(lv.full_compliant) + ' از ' + faNum(lv.total) + partNote + ')</small></span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(lv.weighted_pct) + '" style="width:' + Math.min(100, Math.max(0, lv.weighted_pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct" title="درصد امتیاز وزنی با احتساب وزن سنجه‌ها و انطباق نسبی (۰.۵)"><small class="gen6-pct-lbl">وزنی </small><bdi dir="ltr">' + faNum(lv.weighted_pct) + '٪</bdi></span>' +
+        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین سطح (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + faNum(lv.weighted_pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
@@ -164,8 +164,8 @@
     var safetyBook = 121;
     var safetyNa = Math.max(0, safetyBook - safetyTotal);
     var safetyLabel = safetyNa > 0
-      ? ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA: کاربرد ندارد)')
-      : ('انطباق ایمنی بیمار (' + faNum(safetyTotal) + ' سنجه)');
+      ? ('انطباق ایمنی بیمار — درصد وزنی (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA: کاربرد ندارد)')
+      : ('انطباق ایمنی بیمار — درصد وزنی (' + faNum(safetyTotal) + ' سنجه)');
 
     box.innerHTML =
       '<div class="gen6-exec-wrap">' +
