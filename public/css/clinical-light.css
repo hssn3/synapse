@@ -1734,24 +1734,43 @@ html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref:hover {
   }
 }
 
-/* اصلاح موبایل داشبورد (#dash) زیر ۷۶۸ پیکسل: wrap کامل عنوان داشبورد و جابه‌جایی/کوچک‌سازی دکمه شناور حالت تیره تا روی لینک «باز کردن» نیفتد */
+/* اصلاح موبایل داشبورد (#dash) زیر ۷۶۸ پیکسل: رفع فضای خالی عمودی کارت هدر پنل (.top.g و .shead)، wrap کامل عنوان داشبورد و جابه‌جایی/کوچک‌سازی دکمه شناور حالت تیره */
 @media (max-width: 767.98px) {
-  .top {
+  .top,
+  .top.g {
+    display: flex !important;
+    flex-direction: row !important;
     height: auto !important;
-    min-height: 48px !important;
+    min-height: 44px !important;
     flex-wrap: wrap !important;
     align-items: center !important;
+    justify-content: space-between !important;
     gap: 6px 8px !important;
-    padding: 8px 10px !important;
+    row-gap: 6px !important;
+    padding: 6px 10px !important;
+    margin-bottom: 8px !important;
     max-width: 100% !important;
     box-sizing: border-box !important;
   }
+  .top .mbtn,
+  .top.g .mbtn,
+  .top .ysel,
+  .top.g .ysel {
+    align-self: center !important;
+    flex-shrink: 0 !important;
+  }
   .top h2,
+  .top.g h2,
   .top h2#ptitle,
+  .top.g h2#ptitle,
   #ptitle {
     flex: 1 1 140px !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
     white-space: normal !important;
     overflow: visible !important;
     text-overflow: clip !important;
@@ -1759,6 +1778,15 @@ html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref:hover {
     word-break: break-word !important;
     line-height: 1.45 !important;
     font-size: 13.5px !important;
+  }
+  body.app-shell .shead {
+    min-height: 0 !important;
+    padding: 12px 12px 10px !important;
+  }
+  body.app-shell .side-user-hero {
+    min-height: 0 !important;
+    padding: 10px 12px !important;
+    margin-top: 8px !important;
   }
   .gen6-exec-title,
   .phd h3,
