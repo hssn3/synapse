@@ -292,9 +292,11 @@ function renderAccHub(){
       </div>
     </div>` : '';
 
-  const curRoleLabel = (typeof ROLE_FA === 'object' && S.user)
-    ? (ROLE_FA[typeof canonicalRoleCode === 'function' ? canonicalRoleCode(S.user.role_code) : S.user.role_code] || S.user.role_title || 'کاربر سامانه')
-    : ((S.user && S.user.role_title) || 'کاربر سامانه');
+  const curRoleLabel = (typeof getActiveRoleLabel === 'function' && S.user)
+    ? getActiveRoleLabel(S.user, 'کاربر سامانه')
+    : ((typeof ROLE_FA === 'object' && S.user)
+      ? (ROLE_FA[typeof canonicalRoleCode === 'function' ? canonicalRoleCode(S.user.role_code) : S.user.role_code] || S.user.role_title || 'کاربر سامانه')
+      : ((S.user && S.user.role_title) || 'کاربر سامانه'));
 
   $('content').innerHTML = `
     <div class="acc-hub-container">

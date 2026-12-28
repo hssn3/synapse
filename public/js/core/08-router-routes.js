@@ -134,7 +134,7 @@ function renderApp(){
             <span class="side-user-online-dot" title="کاربر فعال"></span>
           </div>
           <div class="side-user-name">${esc(displayName)}</div>
-          <div class="side-user-role">${esc(ROLE_FA[S.user.role_code]||S.user.role_title||'مدیر')}</div>
+          <div class="side-user-role">${esc(typeof getActiveRoleLabel==='function'?getActiveRoleLabel(S.user,'مدیر'):(ROLE_FA[S.user.role_code]||S.user.role_title||'مدیر'))}</div>
           <div class="side-user-actions">
             <button type="button" class="side-act" data-p="profile" onclick="go('profile');closeSidebar()" title="پروفایل من">
               <span class="ic">${ic('user')}</span>

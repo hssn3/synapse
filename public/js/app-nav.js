@@ -136,7 +136,9 @@
       sh.className = 'app-sheet';
       const displayName = (S.user && S.user.full_name) || '';
       const initial = displayName.replace(/^(دکتر|خانم|آقای|مهندس|استاد)\s+/, '').charAt(0) || '؟';
-      const roleTitle = (typeof ROLE_FA !== 'undefined' && S.user && ROLE_FA[S.user.role_code]) || (S.user && S.user.role_title) || '';
+      const roleTitle = (typeof getActiveRoleLabel === 'function' && S.user)
+        ? getActiveRoleLabel(S.user, '')
+        : ((typeof ROLE_FA !== 'undefined' && S.user && ROLE_FA[S.user.role_code]) || (S.user && S.user.role_title) || '');
       sh.innerHTML = `
         <div class="app-sheet-ov" onclick="appNavCloseMore()"></div>
         <div class="app-sheet-bd" role="dialog" aria-label="همه‌ی منو">

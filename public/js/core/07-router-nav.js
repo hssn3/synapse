@@ -377,11 +377,23 @@ function getUserTitlePrefix(u = S.user){
   return '';
 }
 
+// نام نمایشی نقش فعال داخل پنل: برای سرپرستار/جانشین سرپرستار بخش همان عنوان مشخص بخشی
+// (full_name) نشان داده می‌شود؛ برای بقیه کاربران همان عنوان استاندارد نقش حفظ می‌شود.
+function getActiveRoleLabel(u = S.user, fallback = ''){
+  if(!u) return fallback;
+  const fullName = String(u.full_name || '').trim();
+  if(fullName.startsWith('جانشین سرپرستار بخش') || fullName.startsWith('سرپرستار بخش')){
+    return fullName;
+  }
+  const code = (typeof canonicalRoleCode === 'function') ? canonicalRoleCode(u.role_code) : u.role_code;
+  return (typeof ROLE_FA === 'object' && (ROLE_FA[u.role_code] || ROLE_FA[code])) || u.role_title || fallback;
+}
+
 // ساخت عنوان پویای سربرگ: «داشبورد [سمت] [پیشوند] [نام کاربر]»
 function getUserDashboardTitle(){
   const u = S.user;
   if(!u) return 'داشبورد';
-  const roleName = ROLE_FA[u.role_code] || u.role_title || '';
+  const roleName = getActiveRoleLabel(u, '');
   const prefix = getUserTitlePrefix(u);
   let name = (u.full_name || '').trim();
   // اگر پیشوند قبلاً در ابتدای نام ثبت شده، مجدداً تکرار نشود
@@ -393,6 +405,6 @@ function getUserDashboardTitle(){
   }
   let res = 'داشبورد';
   if(roleName) res += ` ${roleName}`;
-  if(titleWithPrefix) res += ` ${titleWithPrefix}`;
+  if(titleWithPrefix && name !== roleName) res += ` ${titleWithPrefix}`;
   return res.replace(/\s+/g, ' ').trim();
 }
