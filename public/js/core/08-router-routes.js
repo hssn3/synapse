@@ -175,6 +175,7 @@ function renderApp(){
       <div class="top g">
         <button type="button" class="mbtn" onclick="toggleSidebarOrCollapse()" aria-label="باز و بسته کردن منوی ناوبری" title="باز و بسته کردن منوی ناوبری"><svg class="ic-s" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
         <h2 id="ptitle">${esc(getUserDashboardTitle())}</h2>
+        <span class="top-sample-badge" aria-label="داده نمونه">داده نمونه</span>
         <div class="gsearch">
           <input id="gsq" type="search" autocomplete="off" placeholder="جست‌وجو در همه‌ی سامانه… (Ctrl+K)"
             oninput="gsInput(this.value)" onfocus="gsInput(this.value)" onkeydown="gsKey(event)">

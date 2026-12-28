@@ -585,11 +585,31 @@ body.app-shell .side .floatdock.in-side { flex: 0 0 auto; z-index: 6; }
   }
 }
 
+/* برچسب «داده نمونه» در نوار بالا: در دسکتاپ پنهان (در سایدبار #side نمایش داده می‌شود) */
+.top-sample-badge {
+  display: none;
+}
+
 /* موبایل: داک شناور دیگر لازم نیست چون «دانا» در نوار تب و بقیه در شیت است */
 @media (max-width: 1024px) {
   .floatdock,
   #floatDock {
     display: none !important;
+  }
+
+  body.app-shell .top .top-sample-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    white-space: nowrap;
   }
 }
 
@@ -597,6 +617,11 @@ body.app-shell .side .floatdock.in-side { flex: 0 0 auto; z-index: 6; }
    ۴) پولیش ریز موبایل (متن ریزِ نوار بالا و مسیر)
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+  body.app-shell .top .top-sample-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
   body.app-shell .top .ysel label,
   body.app-shell .top .ysel select {
     font-size: 11.5px !important;
