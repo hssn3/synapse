@@ -23,13 +23,14 @@ async function loadAccDecisionEngine() {
         const ms = [];
         myAxes().forEach((x) => ((x.ax && x.ax.measures) || []).forEach((m) => ms.push(m)));
         if (typeof calc === 'function') {
-          const stM = calc(ms);
-          scopeCount = stM.total;
-          totalScope = stM.all;
-          naCount = stM.na;
+          const stM = calc(ms) || {};
+          scopeCount = Number(stM.total || 0);
+          naCount = Number(stM.na || 0);
+          totalScope = Number(stM.all) || (scopeCount + naCount) || ms.length;
         } else {
           scopeCount = ms.length;
           totalScope = ms.length;
+          naCount = 0;
         }
       }
     } catch (e) { scopeCount = 0; }
@@ -43,13 +44,19 @@ async function loadAccDecisionEngine() {
       } else if (!naCount && apiTot > apiApp && apiApp === scopeCount) {
         totalScope = apiTot;
         naCount = apiTot - apiApp;
+      } else if (!totalScope) {
+        totalScope = scopeCount + naCount;
       }
     }
-    const naSuffix = naCount > 0
-      ? ` (از کل ${fa(totalScope)} سنجه؛ ${fa(naCount)} سنجه NA/غیرقابل ارزیابی)`
-      : (scopeCount ? ' (بدون سنجه NA: کاربرد ندارد)' : '');
-    const badgeText = scopeCount
-      ? `توصیه برخط بر اساس ${fa(scopeCount)} سنجهٔ قابل ارزیابی${naSuffix}`
+    if (!totalScope && (scopeCount || naCount)) {
+      totalScope = scopeCount + naCount;
+    }
+    const hasCounts = totalScope > 0 || scopeCount > 0;
+    const denomSummary = hasCounts
+      ? `مجموع: ${fa(totalScope)} • غیرقابل‌اعمال (NA): ${fa(naCount)} • قابل ارزیابی: ${fa(scopeCount)}`
+      : '';
+    const badgeText = hasCounts
+      ? `توصیه برخط سنجه‌ها — ${denomSummary}`
       : 'توصیه برخط بر اساس سنجه‌های قابل ارزیابی مسیر سمت شما';
 
     const top = data.topAction;
@@ -64,7 +71,7 @@ async function loadAccDecisionEngine() {
           <span>🧠</span>
           <span>موتور تصمیم‌گیرنده هوشمند سنجه‌های اعتباربخشی</span>
         </div>
-        <div class="acc-decision-badge">
+        <div class="acc-decision-badge" title="مبنای مخرج موتور تصمیم: مجموع سنجه‌های سمت منهای سنجه‌های غیرقابل‌اعمال (NA: کاربرد ندارد)">
           <span>✨</span>
           <span>${badgeText}</span>
         </div>
@@ -72,6 +79,16 @@ async function loadAccDecisionEngine() {
       </div>
 
       <div class="acc-decision-body">
+      ${hasCounts ? `
+        <div class="acc-decision-denom-meta" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.8rem;color:#e2e8f0;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.22);border-radius:10px;padding:7px 12px;margin-bottom:10px">
+          <span style="color:#cbd5e1;font-weight:600">مبنای مخرج این سمت:</span>
+          <span>مجموع: <b>${fa(totalScope)}</b> سنجه</span>
+          <span style="opacity:0.55">•</span>
+          <span>غیرقابل‌اعمال (<bdi dir="ltr">NA</bdi>): <b>${fa(naCount)}</b></span>
+          <span style="opacity:0.55">•</span>
+          <span style="color:#fde68a">قابل ارزیابی: <b>${fa(scopeCount)}</b></span>
+        </div>
+      ` : ''}
       ${top ? `
         <div class="acc-top-action-hero">
           <div class="acc-top-action-info">
