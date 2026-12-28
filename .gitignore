@@ -48,3 +48,11 @@ DELIVERY/
 # گزارش‌های خام حسابرسی موازی (حجم بالا و نقل‌قول‌های خام) — در مخزن عمومی نگه داشته نمی‌شوند؛
 # خلاصهٔ شاهددارشان در docs/AUDIT.md بخش ۸ است.
 audit/
+
+# دارایی‌های باینری حجیم TinyASR (مدل فارسی، Silero VAD و WASM — از منبع رسمی دانلود می‌شوند و وارد گیت نمی‌شوند)
+public/models/tinyasr-fa/model.bin
+public/models/tinyasr-fa/*.wasm
+public/models/tinyasr-fa/*.onnx
+public/models/tinyasr-fa/*.onnx.gz
+public/models/tinyasr-fa/*.tzf
+public/models/tinyasr-fa/*.tzf.gz
