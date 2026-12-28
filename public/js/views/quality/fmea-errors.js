@@ -29,7 +29,7 @@ function drawFmeaList(){
       <div style="flex:1"><h3>عوامل تهدید کننده ایمنی بیمار</h3>
       <div class="sub">${fa(FME.list.length)} فرم FMEA — تحلیل ریسکِ پیش‌نگر (خطر بالقوه، نه رخداد واقع‌شده)</div></div>
       <button class="btn btn-o btn-sm" onclick="printFmea()">${ic('print')} چاپ فهرست</button>
-      ${canSubmitFmea()?`<button class="btn btn-g btn-sm" onclick="newFmea()">+ ثبت فرم FMEA</button>`:''}
+      ${canSubmitFmea()?`<button class="btn btn-g btn-sm" onclick="newFmea()">+ ثبت فرم تحلیل حالات خرابی و اثرات آن (FMEA)</button>`:''}
     </div>
     <div class="pbody">
       <div class="docfilters">
@@ -43,7 +43,7 @@ function drawFmeaList(){
             onkeydown="if(event.key==='Enter')setFmeaFilter('q',this.value)"></div>
         <button class="btn btn-o btn-sm" style="align-self:end;margin-bottom:1px" onclick="setFmeaFilter('q',$('fm_q').value)">⌕ اعمال فیلتر</button>
       </div>
-      ${!FME.list.length?'<div class="empty"><div class="ei">⚑</div>فرم FMEA‌ای با این فیلترها یافت نشد</div>':`
+      ${!FME.list.length?'<div class="empty"><div class="ei">⚑</div>فرم تحلیل حالات خرابی و اثرات آن (FMEA) با این فیلترها یافت نشد</div>':`
       <div class="tbl-wrap"><table>
         <thead><tr><th>موضوع</th><th>واحد گزارش‌دهنده</th><th>حیطه خطر</th><th>دسته‌بندی</th>
           <th>منبع</th><th>وضعیت</th><th>عملیات</th></tr></thead>
@@ -69,7 +69,7 @@ async function openFmea(id){
 function drawFmeaDetail(){
   const r=FME.detail;
   const sec=(l,v)=>`<div class="docsec"><div class="docsl">${l}</div><div class="docsv">${esc(v||'—')}</div></div>`;
-  $('ptitle').textContent='FMEA — '+r.subject;
+  $('ptitle').textContent='تحلیل حالات خرابی و اثرات آن (FMEA) — '+r.subject;
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge">⚑</div>
@@ -101,13 +101,13 @@ async function setFmeaStatus(id,v){
   catch(e){ toast(e.message,true); }
 }
 async function removeFmea(id){
-  if(!await BTN.confirmDanger('این فرم FMEA حذف شود؟')) return;
+  if(!await BTN.confirmDanger('این فرم تحلیل حالات خرابی و اثرات آن (FMEA) حذف شود؟')) return;
   try{ await API.deleteFmea(id); toast('حذف شد'); backToFmeaList(); }
   catch(e){ toast(e.message,true); }
 }
 
 function drawFmeaForm(){
-  $('ptitle').textContent='ثبت فرم FMEA';
+  $('ptitle').textContent='ثبت فرم تحلیل حالات خرابی و اثرات آن (FMEA)';
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge">⚑</div>
@@ -154,7 +154,7 @@ async function saveFmea(){
   const req={subject:'موضوع', reporting_department:'واحد گزارش‌دهنده', failure_modes:'خطرات احتمالی',
     root_causes:'علل خطا', effects:'اثرات و تبعات', existing_controls:'اقدامات کنترلی موجود'};
   for(const [k,l] of Object.entries(req)) if(!b[k]){ toast(l+' الزامی است',true); return; }
-  try{ await API.createFmea(b); toast('فرم FMEA ثبت شد'); backToFmeaList(); }
+  try{ await API.createFmea(b); toast('فرم تحلیل حالات خرابی و اثرات آن (FMEA) ثبت شد'); backToFmeaList(); }
   catch(e){ toast(e.message,true); }
 }
 
