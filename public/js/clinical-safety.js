@@ -128,7 +128,7 @@ RPG.define({
                   <div style="padding:10px 14px;background:rgba(255,255,255,0.03);border-radius:10px;border-right:3px solid #ff3860">
                     <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
                       <b style="color:#ff3860">${esc(ne.never_event_code)}: ${esc(ne.error_category)}</b>
-                      <span class="chip" style="background:rgba(255,56,96,.15);color:#ff3860">${ne.needs_rca ? 'تحلیل RCA فعال' : 'ثبت‌شده'}</span>
+                      <span class="chip" style="background:rgba(255,56,96,.15);color:#ff3860">${ne.needs_rca ? 'تحلیل ریشه‌ای (RCA) فعال' : 'ثبت‌شده'}</span>
                     </div>
                     <div style="font-size:11.5px;color:var(--mut)">بخش: ${esc(ne.error_ward||'—')} | شرح: ${esc((ne.description||'').slice(0, 60))}...</div>
                   </div>

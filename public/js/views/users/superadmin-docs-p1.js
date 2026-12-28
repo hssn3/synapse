@@ -146,7 +146,7 @@ const MODULE_DOCS=[
   {id:'bsc', name:'کارت امتیازی متوازن (BSC)', purpose:'ثبت و پایش شاخص‌های BSC در چهار منظر با خروجی CSV.',
     fe:'public/js/app.js → renderBsc() (خط ۷۳۷۱)',
     be:'src/routes/api.js → GET /bsc، PUT values/indicators/:id، GET export.csv (خط ۳۶۰۴-۳۷۱۸)',
-    roles:'مشاهده view_bsc؛ مدیریت manage_bsc.', deps:'مستقل از تعریف KPI داشبورد.',
+    roles:'مشاهده view_bsc؛ مدیریت manage_bsc.', deps:'مستقل از تعریف شاخص کلیدی عملکرد (KPI) داشبورد.',
     apis:[{m:'PUT',p:'/api/bsc/values',auth:'manage_bsc',resp:'ثبت مقدار دوره‌ای یک شاخص'}]},
   {id:'training', name:'نیازسنجی آموزشی', purpose:'جریان سه‌مرحله‌ای نیازسنجی آموزشی: کارمند → مافوق → سازمان.',
     fe:'public/js/app.js → renderTraining() (خط ۷۱۱۹)',
