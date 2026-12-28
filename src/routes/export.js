@@ -48,7 +48,7 @@ const ROLE_FA = {
   nursing_office_assistant: 'کارشناس دفتر پرستاری',
   patient_safety_officer: 'کارشناس ایمنی بیمار',
   medical_equipment_officer: 'مسئول تجهیزات پزشکی',
-  environmental_health_officer: 'کارشناس بهداشت محیط',
+  environmental_health_officer: 'مسئول بهداشت محیط',
   occupational_health_officer: 'کارشناس بهداشت حرفه‌ای',
   pharmacy_manager: 'مسئول داروخانه',
   lab_manager: 'مسئول آزمایشگاه',

@@ -229,7 +229,7 @@ RPG.define({
         { k: 'chemical_indicator_pass', l: 'اندیکاتور شیمیایی کلاس ۶ پاس شد', t: 'bool' },
         { k: 'disposal_manifest_no', l: 'شماره مانیفست شهرداری / پیمانکار', t: 'text', list: 1 },
         { k: 'operator_name', l: 'نام اپراتور امحا', t: 'text' },
-        { k: 'officer_approved', l: 'تأیید کارشناس بهداشت محیط', t: 'bool', list: 1 },
+        { k: 'officer_approved', l: 'تأیید مسئول بهداشت محیط', t: 'bool', list: 1 },
         { k: 'notes', l: 'توضیحات فرآیندی', t: 'area' }
       ]
     }

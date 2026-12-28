@@ -11,7 +11,7 @@ const ROLE_FA = {
   quality_control_manager:'مدیر بهبود کیفیت', nursing_director:'مدیر پرستاری (مترون)',
   education_supervisor:'سوپروایزر آموزشی', clinical_supervisor:'سوپروایزر بالینی',
   infection_control_supervisor:'سوپروایزر کنترل عفونت', breastfeeding_specialist:'کارشناس شیر مادر',
-  technical_officer:'مسئول فنی', environmental_health_officer:'کارشناس بهداشت محیط',
+  technical_officer:'مسئول فنی', environmental_health_officer:'مسئول بهداشت محیط',
   hr_manager:'مدیر منابع انسانی', financial_manager:'مدیر مالی', accounting_manager:'مدیر حسابداری',
   nutrition_manager:'مدیر تغذیه', occupational_health_officer:'مسئول بهداشت حرفه‌ای',
   nursing_office_assistant:'مسئول دفتر پرستاری', staff_nurse:'پرستار', anonymous_reporter:'گزارش‌دهنده ناشناس',
