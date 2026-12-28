@@ -12,22 +12,44 @@ const canManageChecklists = () => (S.user?.permissions||[]).includes('manage_che
 const canAssignTasks = () => { const p=S.user?.permissions||[];
   return p.includes('*')||p.includes('assign_tasks')||p.includes('manage_checklists'); };
 
-async function renderChecklists(){
+function isChkAbortError(e){
+  if(!e) return false;
+  if(e.isAbort || e.name==='AbortError') return true;
+  return String(e.message||'').toLowerCase().includes('abort');
+}
+
+async function renderChecklists(isRetry){
   $('ptitle').textContent='بانک چک‌لیست‌ها';
   if(CHK.view==='form') return drawChkForm();
   if(CHK.view==='fill'&&CHK.editId) return loadChkDetail(CHK.editId,'fill');
   if(CHK.view==='detail'&&CHK.editId) return loadChkDetail(CHK.editId,'detail');
   if(CHK.view==='sub'&&CHK.subId) return loadChkSubmission(CHK.subId);
+  const retried = isRetry === true;
+  const reqId = (CHK._listReqId = (CHK._listReqId || 0) + 1);
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   try{
     const qs=Object.entries(CHK.filters).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
     const {checklists}=await API.checklists(qs);
-    CHK.list=checklists||[];
     // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
     // (و شاید داخلش تایپ کرده) پاک کند — همان ایرادی که در مدارک دیده شد.
-    if(CHK.view!=='list') return;
+    if(reqId!==CHK._listReqId || CHK.view!=='list' || (typeof S!=='undefined' && S.page!=='checklists')) return;
+    CHK.list=checklists||[];
     drawChkList();
-  }catch(e){ $('content').innerHTML=`<div class="panel g"><div class="empty">${esc(e.message)}</div></div>`; }
+  }catch(e){
+    if(reqId!==CHK._listReqId || CHK.view!=='list' || (typeof S!=='undefined' && S.page!=='checklists')) return;
+    if(isChkAbortError(e)){
+      if(!retried){
+        if(typeof API!=='undefined' && API._routeCtrl && API._routeCtrl.signal && API._routeCtrl.signal.aborted && typeof API.resetRouteAbort==='function'){
+          API.resetRouteAbort();
+        }
+        return renderChecklists(true);
+      }
+      $('content').innerHTML='<div class="panel g"><div class="empty">بارگذاری فهرست چک‌لیست‌ها در حین جابه‌جایی صفحه لغو شد. لطفاً دوباره تلاش کنید.<div style="margin-top:12px"><button type="button" class="btn btn-g btn-sm" onclick="renderChecklists()">تلاش دوباره</button></div></div></div>';
+      return;
+    }
+    const msg=(e&&e.message)?esc(e.message):'خطا در بارگذاری فهرست چک‌لیست‌ها.';
+    $('content').innerHTML=`<div class="panel g"><div class="empty">${msg}<div style="margin-top:12px"><button type="button" class="btn btn-g btn-sm" onclick="renderChecklists()">تلاش دوباره</button></div></div></div>`;
+  }
 }
 
 function drawChkList(){
