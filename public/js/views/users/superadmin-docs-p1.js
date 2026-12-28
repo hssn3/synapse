@@ -50,7 +50,7 @@ const MODULE_DOCS=[
     roles:'همه‌ی کاربران واردشده.', deps:'شمارنده‌ی خوانده‌نشده در هدر سراسری از /api/nav-badges خوانده می‌شود.',
     apis:[{m:'GET',p:'/api/messages',auth:'ورود لازم',resp:'فهرست پیام‌های دریافتی/ارسالی'},
       {m:'POST',p:'/api/messages',auth:'ورود لازم',resp:'ارسال پیام؛ بدنه: {to_user_id, subject, body}'}]},
-  {id:'committees', name:'کمیته‌ها', purpose:'مدیریت ۱۷+ کمیته‌ی بیمارستانی، صورت‌جلسه و زمان‌بندی جلسه/اتاق.',
+  {id:'committees', name:'کمیته‌ها', purpose:'مدیریت ۱۷ کمیته الزامی از ۲۴ کمیته مصوب بیمارستانی، صورت‌جلسه و زمان‌بندی جلسه/اتاق.',
     fe:'public/js/app.js → renderCommittees() (خط ۳۸۴۲)',
     be:'src/routes/api.js → GET/POST /committees (خط ۵۰۳-۵۲۳)، minutes (خط ۵۲۳-۵۵۲)، meeting-rooms (خط ۵۷۰-۵۸۸)، meetings (خط ۵۸۸-۶۸۸)',
     roles:'مشاهده برای hospitalScope؛ ثبت صورت‌جلسه/جلسه نیازمند manage_committees یا create_committee_minutes.',
