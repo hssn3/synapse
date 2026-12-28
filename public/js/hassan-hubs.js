@@ -1589,7 +1589,7 @@
       },
       {
         id: 'safe-sop',
-        title: 'روش‌های اجرایی و RCA / FMEA',
+        title: 'روش‌های اجرایی و RCA / تحلیل حالات خرابی و اثرات آن (FMEA)',
         sub: 'مدیریت خطاهای دارویی، سقوط و زخم فشاری',
         icon: ICONS.sopWorkflows,
         action: "HassanHub.openDocumentHubModal('procedure', 'الف-8', 'مدیریت خطا و ایمنی بیمار')"
@@ -1641,7 +1641,7 @@
             <div>
               <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--sn-gold-light)">سامانه جامع مدیریت خطا و ایمنی بیمار</h3>
               <div style="font-size:12px;color:var(--sn-text-muted);margin-top:4px">
-                شامل ۱۲۱ سنجه الزامی ایمنی بیمار، مدیریت وقایع ناخواسته (RCA و FMEA) و ایمنی بالینی
+                شامل ۱۲۱ سنجه الزامی ایمنی بیمار، مدیریت وقایع ناخواسته، RCA و تحلیل حالات خرابی و اثرات آن (FMEA) و ایمنی بالینی
               </div>
             </div>
             <div style="font-size:12px;font-weight:700;color:var(--sn-gold);background:rgba(212,175,90,0.15);border:1px solid rgba(212,175,90,0.35);padding:6px 14px;border-radius:20px">

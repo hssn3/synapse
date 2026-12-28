@@ -553,7 +553,7 @@ function printFmea(){
     rows:FME.list.map(r=>[esc(r.subject), esc(r.reporting_department||'—'),
       esc(r.related_hazard_area||'—'), esc(r.hazard_type||'—'),
       r.source==='public'?'فرم عمومی':'داخلی', FMEA_ST_FA[r.status]||esc(r.status||'—')]),
-    foot:'FMEA',
+    foot:'تحلیل حالات خرابی و اثرات آن (FMEA)',
   });
 }
 function printTraining(){
