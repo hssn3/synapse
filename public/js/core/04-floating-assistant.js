@@ -99,7 +99,7 @@ function assistChatHtml(){
           <button type="button" class="btn btn-sm btn-o" style="text-align:right;justify-content:flex-start;font-size:11.5px;padding:6px 10px" onclick="assistSendPrompt('وضعیت سنجه‌های ایمنی بیمار چطوره؟')">🛡️ وضعیت سنجه‌های ایمنی بیمار</button>
           <button type="button" class="btn btn-sm btn-o" style="text-align:right;justify-content:flex-start;font-size:11.5px;padding:6px 10px" onclick="assistSendPrompt('چطور خطای دارویی یا پزشکی ثبت کنم؟')">⚠️ راهنمای ثبت خطای پزشکی و وقایع ۲۸گانه</button>
           <button type="button" class="btn btn-sm btn-o" style="text-align:right;justify-content:flex-start;font-size:11.5px;padding:6px 10px" onclick="assistSendPrompt('مستندات و الزامات کانون ارزیابی')">📋 الزامات مستندات اعتباربخشی</button>
-          <button type="button" class="btn btn-sm btn-o" style="text-align:right;justify-content:flex-start;font-size:11.5px;padding:6px 10px" onclick="assistSendPrompt('تحلیل FMEA و اقدامات اصلاحی RCA')">🔍 تحلیل علل ریشه‌ای RCA و FMEA</button>
+          <button type="button" class="btn btn-sm btn-o" style="text-align:right;justify-content:flex-start;font-size:11.5px;padding:6px 10px" onclick="assistSendPrompt('تحلیل FMEA و اقدامات اصلاحی RCA')">🔍 تحلیل علل ریشه‌ای RCA و تحلیل حالات خرابی و اثرات آن (FMEA)</button>
         </div>
       </div>`
     : msgs.map(m=>`<div class="chat-msg ${m.role==='user'?'me':'ai'}">

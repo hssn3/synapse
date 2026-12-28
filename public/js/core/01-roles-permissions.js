@@ -77,8 +77,8 @@ const PERM_GROUPS = [
     ['view_confidential_records','مشاهده رکوردهای محرمانه'],
   ]],
   ['FMEA و تحلیل خطر', [
-    ['manage_fmea','مدیریت تحلیل FMEA'],
-    ['submit_fmea','ثبت تحلیل FMEA'],
+    ['manage_fmea','مدیریت تحلیل حالات خرابی و اثرات آن (FMEA)'],
+    ['submit_fmea','ثبت تحلیل حالات خرابی و اثرات آن (FMEA)'],
   ]],
   ['ممیزی داخلی', [
     ['manage_audits','مدیریت ممیزی‌های داخلی'],
