@@ -212,9 +212,16 @@
           '</div>' +
           '<div class="gen6-gov-card ' + ((sumC.sop_expired || 0) > 0 ? 'crit' : ((sumC.sop_due_30d || 0) > 0 ? 'warn' : 'ok')) + '" onclick="openGen6SafetySopModal(\'sop\')">' +
             '<div><b>📜 اعتبار بازنگری خط‌مشی / SOP (روش اجرایی استاندارد)</b><span>' +
-              ((sumC.sop_expired || 0) > 0 ? (faNum(sumC.sop_expired) + ' منقضی · ') : '') +
-              ((sumC.sop_due_30d || 0) > 0 ? (faNum(sumC.sop_due_30d) + ' سررسید ۳۰ روز') : 'بدون سند منقضی') +
-              ((sumC.sop_unscheduled || 0) > 0 ? (' · ' + faNum(sumC.sop_unscheduled) + ' بدون تاریخ') : '') +
+              (function () {
+                var parts = [];
+                if (sumC.sop_total_active != null) parts.push('کل اسناد فعال: ' + faNum(sumC.sop_total_active));
+                if (sumC.sop_procedures_count != null) parts.push('روش اجرایی/SOP: ' + faNum(sumC.sop_procedures_count));
+                if ((sumC.sop_expired || 0) > 0) parts.push('منقضی: ' + faNum(sumC.sop_expired));
+                if ((sumC.sop_due_30d || 0) > 0) parts.push('سررسید ۳۰ روز: ' + faNum(sumC.sop_due_30d));
+                if ((sumC.sop_expired || 0) === 0 && (sumC.sop_due_30d || 0) === 0) parts.push('بدون سند منقضی');
+                if ((sumC.sop_unscheduled || 0) > 0) parts.push('بدون تاریخ بازنگری: ' + faNum(sumC.sop_unscheduled));
+                return parts.join(' · ');
+              })() +
             '</span></div>' +
             '<span class="gen6-gov-cta">پایش ◀</span>' +
           '</div>' +
@@ -783,12 +790,27 @@
         '</div>';
       }).join('') : '<div class="gen6-empty">هیچ سندی در این دسته وجود ندارد.</div>';
 
+      var sopTotalByFilter = {
+        expired: Number(sopS.expired_count || 0),
+        due_30d: Number(sopS.due_30d_count || 0),
+        due_60d: Number(sopS.due_60d_count || 0),
+        unscheduled: Number(sopS.unscheduled_count || 0),
+      };
+      var sopFilterTotal = sopTotalByFilter[fKey] || list.length;
+      var sopTruncNote = (sopFilterTotal > list.length && list.length > 0)
+        ? '<div style="font-size:11.5px;color:var(--td);margin:4px 0 6px">نمایش ' + faNum(list.length) + ' مورد اول از ' + faNum(sopFilterTotal) + '</div>'
+        : '';
+      var sopProcCountModal = (_lastReport && _lastReport.summary_counts && _lastReport.summary_counts.sop_procedures_count != null)
+        ? _lastReport.summary_counts.sop_procedures_count
+        : null;
+
       bodyHtml =
         '<div class="gen6-summary-bar">' +
-          'کل اسناد فعال: <b>' + faNum(sopS.total_active || 0) + '</b> · ' +
-          'منقضی‌شده: <b style="color:#dc2626">' + faNum(sopS.expired_count || 0) + '</b> · ' +
-          'سررسید زیر ۳۰ روز: <b style="color:#d97706">' + faNum(sopS.due_30d_count || 0) + '</b> · ' +
-          'بدون تاریخ بازنگری: <b>' + faNum(sopS.unscheduled_count || 0) + '</b> · ' +
+          'کل اسناد فعال: <b>' + faNum(sopS.total_active || 0) + '</b>' +
+          (sopProcCountModal != null ? (' · روش اجرایی/SOP: <b>' + faNum(sopProcCountModal) + '</b>') : '') + ' · ' +
+          'هشدار انقضا (منقضی + سررسید ۳۰ روز): <b style="color:#dc2626">' + faNum(sopS.attention_needed || 0) + '</b>' +
+          ' (منقضی: ' + faNum(sopS.expired_count || 0) + ' · سررسید ۳۰ روز: ' + faNum(sopS.due_30d_count || 0) + ') · ' +
+          'بدون تاریخ بازنگری (جزو هشدار نیست): <b>' + faNum(sopS.unscheduled_count || 0) + '</b> · ' +
           'معتبر: <b style="color:#059669">' + faNum(sopS.valid_count || 0) + '</b>' +
         '</div>' +
         '<div class="gen6-sim-controls" style="justify-content:space-between">' +
@@ -800,6 +822,7 @@
           '</div>' +
           ((sopS.unscheduled_count || 0) > 0 ? '<button type="button" class="gen6-primary-btn" onclick="scheduleAllMissingSops(this)">📅 زمان‌بندی خودکار اسناد بدون تاریخ</button>' : '') +
         '</div>' +
+        sopTruncNote +
         '<div class="gen6-items-list" style="max-height:340px;overflow-y:auto">' + sopRows + '</div>';
     }
 
@@ -811,7 +834,7 @@
         '</div>' +
         '<div class="gen6-tabs">' +
           '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
-          '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها (روش‌های اجرایی استاندارد) (' + faNum(sopS.attention_needed || 0) + ' هشدار)</button>' +
+          '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" title="هشدار انقضا فقط شامل اسناد منقضی و سررسید ۳۰ روز است؛ اسناد بدون تاریخ بازنگری جزو این هشدار نیستند" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها — هشدار انقضا (منقضی + سررسید ۳۰ روز): ' + faNum(sopS.attention_needed || 0) + ((sopS.unscheduled_count || 0) > 0 ? (' · بدون تاریخ (جزو هشدار نیست): ' + faNum(sopS.unscheduled_count)) : '') + '</button>' +
         '</div>' +
         '<div class="gen6-modal-b">' + bodyHtml + '</div>' +
       '</div>';

@@ -352,12 +352,23 @@ router.get('/accreditation/readiness-report', authRequired,
       const safetySignals = require('../../services/safety-signals');
       sopSummary = safetySignals.getSopReviewHealth(req.hospitalId).summary;
     } catch (e) { sopSummary = null; }
+    let sopProceduresCount = null;
+    try {
+      sopProceduresCount = Number(
+        query(
+          "SELECT COUNT(*) AS c FROM controlled_documents WHERE hospital_id = ? AND doc_type = 'procedure' AND COALESCE(status, 'active') <> 'archived'",
+          [req.hospitalId]
+        ).rows[0]?.c || 0
+      );
+    } catch (e) { sopProceduresCount = null; }
     res.json({
       ...report,
       hospital: { ...hospital, ...profile },
       summary_counts: {
         open_corrective_actions: openActions,
         evidence_files: evidenceCount,
+        sop_total_active: sopSummary ? sopSummary.total_active : 0,
+        sop_procedures_count: sopProceduresCount,
         sop_expired: sopSummary ? sopSummary.expired_count : 0,
         sop_due_30d: sopSummary ? sopSummary.due_30d_count : 0,
         sop_unscheduled: sopSummary ? sopSummary.unscheduled_count : 0,

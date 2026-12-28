@@ -357,7 +357,7 @@ function renderAccHub(){
           <div class="acc-alert-card" onclick="go('errors')" role="button" tabindex="0" title="مشاهده خطاهای ثبت‌شده">
             <div class="acc-alert-icon-box acc-alert-icon-red">⚠️</div>
             <div class="acc-alert-title">خطاهای گزارش شده</div>
-            <div class="acc-alert-badge" id="accErrorBadgeCount">در انتظار بررسی</div>
+            <div class="acc-alert-badge" id="accErrorBadgeCount">در حال بارگذاری آمار خطا…</div>
           </div>
 
           <div class="acc-alert-card" onclick="go('errors')" role="button" tabindex="0" title="ثبت فوری خطای بالینی یا واقعه ناخواسته">
@@ -425,11 +425,14 @@ function renderAccHub(){
       const cntY = Number(res.total_year || 0);
       const totAll = Number(res.total_all || 0);
       if (totAll > 0 && totAll !== cntY) {
-        b.textContent = `${fa(cntY)} مورد (${yr}) · کل تاریخچه: ${fa(totAll)}`;
+        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد · کل تاریخچه: ${fa(totAll)}`;
       } else {
-        b.textContent = `${fa(cntY)} مورد (${yr})`;
+        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد`;
       }
-    }).catch(() => {});
+    }).catch(() => {
+      const b = $('accErrorBadgeCount');
+      if (b) b.textContent = 'مشاهده گزارش‌های خطا';
+    });
   }
 
   // شمار واقعی کمیته‌ها از همان منبع صفحه کمیته‌ها (عدد ثابت قبلی با صفحه ناسازگار بود)

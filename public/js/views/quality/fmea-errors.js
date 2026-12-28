@@ -187,11 +187,13 @@ function newErrorReport(){ MER.view='form'; MER.needsRca=false; MER.lastCode=nul
 function backToErrList(){ MER.view='list'; renderErrors(); }
 
 function drawErrList(){
+  const scopeFilterLabel = MER.filters.evaluation_status ? `وضعیت «${esc(MER.filters.evaluation_status)}»` : 'همه وضعیت‌ها';
+  const showAllHistory = MER.totalAll && (MER.totalAll !== MER.list.length || MER.filters.evaluation_status);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge">⚠</div>
       <div style="flex:1"><h3>گزارش خطا و وقایع ناخواسته</h3>
-      <div class="sub">${fa(MER.list.length)} گزارش (${fa(S.year||'1405')})${MER.totalAll && MER.totalAll !== MER.list.length ? ` · کل تاریخچه: ${fa(MER.totalAll)}` : ''} — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
+      <div class="sub">${fa(MER.list.length)} گزارش در ${fa(S.year||'1405')}، ${scopeFilterLabel}${showAllHistory ? ` · کل تاریخچه: ${fa(MER.totalAll)}` : ''} — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
       <button class="btn btn-o btn-sm" onclick="printErrors()">${ic('print')} چاپ فهرست</button>
       ${canSubmitErrors()?`<button class="btn btn-g btn-sm" onclick="newErrorReport()">+ ثبت گزارش خطا</button>`:''}
     </div>
