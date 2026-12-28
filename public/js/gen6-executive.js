@@ -422,8 +422,8 @@
       var x = L[k] || {};
       return '<div class="gen6-sim-box">' +
         '<small>' + escHtml(x.label || k) + '</small>' +
-        '<b>' + faNum(x.weighted_pct || 0) + '٪ <small style="display:inline;color:#0d9488">(' + escHtml((x.rank && x.rank.title_fa) || '—') + ')</small></b>' +
-        '<span>ایمنی بیمار: ' + faNum(x.safety_pct || 0) + '٪ · کف محور: ' + faNum(x.min_axis_pct || 0) + '٪</span>' +
+        '<b title="درصد وزنی بر اساس وزن سنجه‌های قابل ارزیابی مرکز در این لایه"><small style="display:inline;font-weight:600;color:var(--td)">درصد وزنی کل: </small>' + faNum(x.weighted_pct || 0) + '٪ <small style="display:inline;color:#0d9488">(' + escHtml((x.rank && x.rank.title_fa) || '—') + ')</small></b>' +
+        '<span>ایمنی بیمار (درصد وزنی): ' + faNum(x.safety_pct || 0) + '٪ · کف محور (درصد وزنی): ' + faNum(x.min_axis_pct || 0) + '٪</span>' +
         '<div class="gen6-item-sub">ارزیابی‌شده: ' + faNum(x.scored_count || 0) + ' از ' + faNum(x.total_applicable || 0) + ' سنجه</div>' +
       '</div>';
     }).join('');
@@ -1111,9 +1111,9 @@
       '<div class="sub">مرکز درمانی: <b>' + escHtml(hName) + '</b> · سال ارزشیابی: <b>' + faNum(d.year || 1405) + '</b> · نوع مرکز: <b>' + (d.hospital_scope === 'psychiatric' ? 'روان‌پزشکی (۳۹۵ سنجه)' : 'عمومی (۳۷۸ سنجه)') + '</b></div>' +
       '<div class="grid">' +
         '<div class="box"><small>درجه رسمی پیش‌بینی‌شده</small><b>' + escHtml((d.predicted_rank && d.predicted_rank.title_fa) || '—') + '</b></div>' +
-        '<div class="box"><small>امتیاز وزنی کل</small><b>' + faNum(d.scoring.weighted_pct) + '٪</b></div>' +
-        '<div class="box"><small>ایمنی بیمار</small><b>' + faNum(d.patient_safety.weighted_pct) + '٪</b></div>' +
-        '<div class="box"><small>کمترین نمره محور</small><b>' + faNum(d.scoring.min_axis_pct) + '٪</b></div>' +
+        '<div class="box"><small>امتیاز وزنی کل مرکز (درصد وزنی)</small><b>' + faNum(d.scoring.weighted_pct) + '٪</b></div>' +
+        '<div class="box"><small>ایمنی بیمار (درصد وزنی سنجه‌های ایمنی مرکز)</small><b>' + faNum(d.patient_safety.weighted_pct) + '٪</b></div>' +
+        '<div class="box"><small>کمترین نمره محور (درصد وزنی محور)</small><b>' + faNum(d.scoring.min_axis_pct) + '٪</b></div>' +
         '<div class="box"><small>۵ مزیت منحصر‌به‌فرد</small><b>' + faNum(gov.advantages_approved || 0) + ' از ۵ تأییدشده</b></div>' +
         '<div class="box"><small>سوابق نظارتی مؤثر</small><b>' + ((gov.active_regulatory_count || 0) === 0 ? 'پاک (۰ فعال)' : (faNum(gov.active_regulatory_count) + ' مورد فعال')) + '</b></div>' +
       '</div>' +
