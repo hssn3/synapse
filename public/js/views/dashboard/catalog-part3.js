@@ -28,7 +28,7 @@ function renderEntry(){
         <p>ساختار سازمانی و سلسله‌مراتب پرستاری، کارتابل و پیام‌رسانی، کمیته‌ها، مدیریت خطر و ایمنی بیمار،
            کارت امتیازی متوازن (BSC)، آموزش کارکنان و مستندات کنترل‌شده — و در کنار همه‌ی این‌ها، ماژول
            اعتباربخشی با درخت کامل سنجه‌های ویرایش ششم. همه در یک سامانه‌ی واحد برای هر مرکز درمانی.
-           خدمات بدون‌ورود (گزارش خطا، FMEA، انتقادات، نظرسنجی رضایت و…) هم پس از انتخاب مرکز، مخصوص همان مرکز در دسترس‌اند.</p>
+           خدمات بدون‌ورود (گزارش خطا، تحلیل حالات خرابی و اثرات آن (FMEA)، انتقادات، نظرسنجی رضایت و…) هم پس از انتخاب مرکز، مخصوص همان مرکز در دسترس‌اند.</p>
                         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;justify-content:center">
           <button class="btn btn-g" onclick="showHospitalPicker()" style="font-weight:800;padding:11px 22px">ورود به سامانه / انتخاب مرکز درمانی ›</button>
           <button class="btn btn-o" onclick="openSystemCatalogModal()" style="font-weight:700">📖 کاتالوگ آنلاین امکانات نسل ۶</button>
@@ -80,7 +80,7 @@ function renderEntry(){
                 سیناپس — <span class="gold-gradient-text">کیفیت، ایمنی بیمار</span> و <span class="emerald-gradient-text">اعتباربخشی پیشرفته</span>
               </h2>
               <p style="font-size:0.92rem;color:var(--text-sub,#c7d8db);max-width:760px;line-height:1.85;margin:0">
-                پلتفرم هوشمند انطباق با ۳۹۵ سنجه ملی، پایش بلادرنگ ۲۸ واقعه ناخواسته، اجرای افقی ۲۳ پروتکل بالینی SOP و هدایت‌شده با مغز هوش مصنوعی دانا.
+                پلتفرم هوشمند انطباق با ۳۹۵ سنجه ملی، پایش بلادرنگ ۲۸ واقعه ناخواسته، اجرای افقی ۲۳ پروتکل و روش اجرایی استاندارد (SOP) بالینی و هدایت‌شده با مغز هوش مصنوعی دانا.
               </p>
             </div>
             
@@ -167,17 +167,17 @@ function renderEntry(){
             <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#clinical-sop" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag">بخش ۲ // درمان و بالین</span>
-                <div class="cat-chapter-title">🩺 فرآیندهای ۲۳گانه SOP بالینی</div>
+                <div class="cat-chapter-title">🩺 فرآیندهای ۲۳گانه روش اجرایی استاندارد (SOP) بالینی</div>
                 <div class="cat-chapter-desc">مهار فیزیکی، تلفیق دارویی، سقوط مورس، جراحی ایمن WHO، هموویژیلانس و کنترل عفونت</div>
               </div>
-              <div class="cat-chapter-link"><span>مشاهده مسیر افقی SOP</span> <span>⟵</span></div>
+              <div class="cat-chapter-link"><span>مشاهده مسیر افقی روش اجرایی استاندارد (SOP)</span> <span>⟵</span></div>
             </a>
 
             <a class="cat-chapter-box folded-corner" href="/synapse/catalog.html#safety-never-events" target="_blank" rel="noopener noreferrer">
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:#fca5a5">بخش ۳ // ایمنی بیمار</span>
                 <div class="cat-chapter-title">🛡️ وقایع ۲۸گانه Never Events</div>
-                <div class="cat-chapter-desc">گزارش‌دهی محرمانه ۲۴ ساعته بدون سرزنش، ماژول ریشه‌یابی خطای RCA و متدولوژی FMEA</div>
+                <div class="cat-chapter-desc">گزارش‌دهی محرمانه ۲۴ ساعته بدون سرزنش، ماژول ریشه‌یابی خطای RCA و متدولوژی تحلیل حالات خرابی و اثرات آن (FMEA)</div>
               </div>
               <div class="cat-chapter-link"><span>مشاهده سیستم ایمنی</span> <span>⟵</span></div>
             </a>
@@ -195,7 +195,7 @@ function renderEntry(){
               <div>
                 <span class="cat-chapter-tag" style="background:rgba(16,160,185,0.15);border-color:rgba(16,160,185,0.4);color:#6ed5e7">بخش ۵ // هوش مصنوعی</span>
                 <div class="cat-chapter-title">🧠 دستیار هوشمند بالینی دانا</div>
-                <div class="cat-chapter-desc">تسلط بر کلیه سنجه‌ها، ارزیابی عدم‌انطباق‌ها، پیشنهاد CAPA و بازیابی فوری شواهد</div>
+                <div class="cat-chapter-desc">تسلط بر کلیه سنجه‌ها، ارزیابی عدم‌انطباق‌ها، پیشنهاد اقدام اصلاحی و پیشگیرانه (CAPA) و بازیابی فوری شواهد</div>
               </div>
               <div class="cat-chapter-link"><span>مشاهده دستیار دانا AI</span> <span>⟵</span></div>
             </a>

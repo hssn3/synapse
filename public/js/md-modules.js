@@ -69,7 +69,7 @@ RPG.define({
   perms: ['view_documents', 'manage_documents'],
   tabs: [['learnings', 'درس‌آموخته'], ['clinotes', 'نکات بالینی']],
   spec: {
-    learnings: { title: 'درس‌آموخته‌ها', sub: 'RCA/FMEA بدون نام بیمار', fields: [
+    learnings: { title: 'درس‌آموخته‌ها', sub: 'RCA / تحلیل حالات خرابی و اثرات آن (FMEA) بدون نام بیمار', fields: [
       { k: 'title', l: 'عنوان *', t: 'text', list: 1 },
       { k: 'source', l: 'منبع', t: 'text', list: 1 },
       { k: 'lesson', l: 'درس', t: 'area' },
