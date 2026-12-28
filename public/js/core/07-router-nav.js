@@ -377,14 +377,29 @@ function getUserTitlePrefix(u = S.user){
   return '';
 }
 
+// استخراج عنوان مشخص بخشی برای سرپرستار / جانشین سرپرستار بخش از full_name
+// (با حذف پیشوند اختیاری خانم/آقای و پسوند بیمارستان/مرکز درمانی)
+function extractWardRoleLabel(fullName, hospitalName = ''){
+  const raw = String(fullName || '').replace(/\s+/g, ' ').trim();
+  if(!raw) return '';
+  const m = raw.match(
+    /^(?:(?:(?:سرکار\s+)?خانم|(?:جناب\s+)?آقا[یي])(?:\s*\/\s*(?:خانم|آقا[یي]))?\s+)?((?:جانشین\s+)?سرپرستار\s+بخش\s+.+?)(?:(?:\s*[-–—·|،]\s*|\s+)(?:بیمارستان|مرکز)(?:\s+.*)?)?$/
+  );
+  if(!m || !m[1]) return '';
+  let label = m[1].trim();
+  const hName = String(hospitalName || '').replace(/\s+/g, ' ').trim();
+  if(hName && label.endsWith(hName)){
+    label = label.slice(0, label.length - hName.length).replace(/[\s\-–—·|،]+$/, '').trim();
+  }
+  return label;
+}
+
 // نام نمایشی نقش فعال داخل پنل: برای سرپرستار/جانشین سرپرستار بخش همان عنوان مشخص بخشی
-// (full_name) نشان داده می‌شود؛ برای بقیه کاربران همان عنوان استاندارد نقش حفظ می‌شود.
+// استخراج‌شده از full_name نشان داده می‌شود؛ برای بقیه کاربران همان عنوان استاندارد نقش حفظ می‌شود.
 function getActiveRoleLabel(u = S.user, fallback = ''){
   if(!u) return fallback;
-  const fullName = String(u.full_name || '').trim();
-  if(fullName.startsWith('جانشین سرپرستار بخش') || fullName.startsWith('سرپرستار بخش')){
-    return fullName;
-  }
+  const wardRole = extractWardRoleLabel(u.full_name, u.hospital_name);
+  if(wardRole) return wardRole;
   const code = (typeof canonicalRoleCode === 'function') ? canonicalRoleCode(u.role_code) : u.role_code;
   return (typeof ROLE_FA === 'object' && (ROLE_FA[u.role_code] || ROLE_FA[code])) || u.role_title || fallback;
 }
@@ -396,6 +411,10 @@ function getUserDashboardTitle(){
   const roleName = getActiveRoleLabel(u, '');
   const prefix = getUserTitlePrefix(u);
   let name = (u.full_name || '').trim();
+  const wardRole = extractWardRoleLabel(name, u.hospital_name);
+  if(wardRole){
+    return `داشبورد ${wardRole}`.replace(/\s+/g, ' ').trim();
+  }
   // اگر پیشوند قبلاً در ابتدای نام ثبت شده، مجدداً تکرار نشود
   let titleWithPrefix = name;
   if(prefix){
