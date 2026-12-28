@@ -122,7 +122,7 @@ function renderApp(){
             <h1>${(esc(S.user.hospital_name||'سیناپس')+' <span style="display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;vertical-align:middle;white-space:nowrap">داده نمونه</span>')}</h1>
             <p>سازمان، کیفیت و اعتباربخشی</p>
           </div>
-          <button type="button" id="sideCollapseBtn" class="side-collapse-toggle" onclick="toggleSidebarCollapse()" title="جمع کردن منو">⇤</button>
+          <button type="button" id="sideCollapseBtn" class="side-collapse-toggle" onclick="toggleSidebarCollapse()" title="جمع کردن منوی کناری" aria-label="جمع کردن منوی کناری" aria-expanded="true">${sideCollapseIconSvg(false)}</button>
         </div>
 
         <!-- کارت بزرگ پروفایل کاربر در بالای سایدبار راست (مطابق تصویر مرجع ۲) -->
@@ -173,7 +173,7 @@ function renderApp(){
     </aside>
     <main class="main">
       <div class="top g">
-        <button class="mbtn" onclick="toggleSidebarOrCollapse()" aria-label="منو" title="منوی ناوبری">☰</button>
+        <button type="button" class="mbtn" onclick="toggleSidebarOrCollapse()" aria-label="باز و بسته کردن منوی ناوبری" title="باز و بسته کردن منوی ناوبری"><svg class="ic-s" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
         <h2 id="ptitle">${esc(getUserDashboardTitle())}</h2>
         <div class="gsearch">
           <input id="gsq" type="search" autocomplete="off" placeholder="جست‌وجو در همه‌ی سامانه… (Ctrl+K)"
@@ -195,7 +195,12 @@ function renderApp(){
       const s = $('side');
       if (s) s.classList.add('collapsed');
       const btn = $('sideCollapseBtn');
-      if (btn) { btn.innerHTML = '⇥'; btn.title = 'باز کردن منو'; }
+      if (btn) {
+        btn.innerHTML = sideCollapseIconSvg(true);
+        btn.title = 'باز کردن منوی کناری';
+        btn.setAttribute('aria-label', 'باز کردن منوی کناری');
+        btn.setAttribute('aria-expanded', 'false');
+      }
     }
   } catch(e) {}
   renderTree();
@@ -442,6 +447,12 @@ async function unpinShortcut(id){
 function toggleSidebar(){ const s=$('side'), ov=$('soverlay'); if(!s) return; const o=s.classList.toggle('mo'); s.classList.toggle('open',o); if(ov) ov.classList.toggle('on',o); }
 function closeSidebar(){ const s=$('side'), ov=$('soverlay'); if(s){ s.classList.remove('mo'); s.classList.remove('open'); } if(ov) ov.classList.remove('on'); }
 
+function sideCollapseIconSvg(collapsed){
+  return collapsed
+    ? '<svg class="ic-s" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="11 9 8 12 11 15"/></svg>'
+    : '<svg class="ic-s" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/><polyline points="9 9 12 12 9 15"/></svg>';
+}
+
 function toggleSidebarCollapse(){
   const s = $('side');
   if(!s) return;
@@ -449,8 +460,11 @@ function toggleSidebarCollapse(){
   try{ localStorage.setItem('side_collapsed', isCollapsed ? '1' : '0'); }catch(e){}
   const btn = $('sideCollapseBtn');
   if(btn) {
-    btn.innerHTML = isCollapsed ? '⇥' : '⇤';
-    btn.title = isCollapsed ? 'باز کردن منو' : 'جمع کردن منو';
+    const label = isCollapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری';
+    btn.innerHTML = sideCollapseIconSvg(isCollapsed);
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
   }
 }
 

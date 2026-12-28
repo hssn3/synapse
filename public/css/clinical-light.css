@@ -1734,6 +1734,110 @@ html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref:hover {
   }
 }
 
+/* اصلاح هدر دسکتاپ پنل (.top.g) و دکمه جمع‌کردن منو (.side-collapse-toggle) بالای ۷۶۸ پیکسل: حذف شکاف افقی عنوان/جستجو، حذف نوار خالی پایین کارت و استایل تم روشن دکمه */
+html[data-theme="light"] .side-collapse-toggle {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f3b66 !important;
+}
+html[data-theme="light"] .side-collapse-toggle:hover {
+  background: #e2edf8 !important;
+  border-color: #0f3b66 !important;
+  color: #0a2a4a !important;
+}
+.side-collapse-toggle svg,
+.top .mbtn svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+@media (min-width: 768px) {
+  .top,
+  .top.g {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    height: auto !important;
+    min-height: 52px !important;
+    padding: 8px 14px !important;
+    margin-bottom: 12px !important;
+    box-sizing: border-box !important;
+  }
+  .top.g::before,
+  .top.g::after {
+    display: none !important;
+  }
+  .top .mbtn,
+  .top.g .mbtn {
+    width: 36px !important;
+    height: 36px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    flex: 0 0 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+  }
+  .top h2,
+  .top.g h2,
+  .top h2#ptitle,
+  .top.g h2#ptitle {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 36% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 16.5px !important;
+    line-height: 1.35 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .top .gsearch,
+  .top.g .gsearch {
+    flex: 1 1 240px !important;
+    order: 0 !important;
+    min-width: 180px !important;
+    max-width: 420px !important;
+    margin: 0 !important;
+    margin-inline-end: auto !important;
+  }
+  .top .gsearch input,
+  .top.g .gsearch input {
+    height: 36px !important;
+    margin: 0 !important;
+  }
+  .top .scut,
+  .top.g .scut {
+    flex: 0 1 auto !important;
+    margin: 0 !important;
+  }
+  .top .scut:empty,
+  .top.g .scut:empty {
+    display: none !important;
+  }
+  .top .ysel,
+  .top.g .ysel {
+    flex: 0 0 auto !important;
+    height: 36px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    box-sizing: border-box !important;
+  }
+  #navcrumb:empty {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
 /* اصلاح موبایل داشبورد (#dash) زیر ۷۶۸ پیکسل: رفع فضای خالی عمودی کارت هدر پنل (.top.g و .shead)، wrap کامل عنوان داشبورد و جابه‌جایی/کوچک‌سازی دکمه شناور حالت تیره */
 @media (max-width: 767.98px) {
   .top,
