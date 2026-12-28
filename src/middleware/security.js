@@ -23,15 +23,15 @@ function setupSecurity(app) {
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'"],
         scriptSrcAttr: ["'unsafe-inline'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
         fontSrc: ["'self'"],
-        connectSrc: ["'self'"],
+        connectSrc: ["'self'", 'blob:'],
         objectSrc: ["'none'"],
         frameSrc: ["'none'"],
-        workerSrc: ["'self'"],
+        workerSrc: ["'self'", 'blob:'],
         manifestSrc: ["'self'"],
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
@@ -42,6 +42,12 @@ function setupSecurity(app) {
     hsts: config.isProduction ? undefined : false,
     crossOriginEmbedderPolicy: false,
   }));
+
+  // مجوز حداقلی میکروفون فقط برای هم‌مبدأ (تایپ صوتی آفلاین روی دستگاه)
+  app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'microphone=(self)');
+    next();
+  });
 
   const jwt = require('jsonwebtoken');
   const limiterOpts = {
