@@ -372,7 +372,7 @@ function openBscCellModal(kpiId, month){
   overlay.innerHTML=`
   <div class="panel g gold" style="max-width:440px;width:100%;border-radius:18px;box-shadow:var(--shadow-card);padding:20px;border:1px solid var(--bds)">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-      <div style="font-weight:800;font-size:15px;color:var(--th)">ثبت مقدار شاخص BSC</div>
+      <div style="font-weight:800;font-size:15px;color:var(--th)">ثبت مقدار شاخص کارت امتیازی متوازن (BSC)</div>
       <button class="btn btn-o btn-sm" onclick="$('bscModalOverlay').remove()" style="padding:2px 8px;font-size:12px">✕</button>
     </div>
     <div style="margin-bottom:12px;font-size:13.5px;color:var(--gdl);font-weight:700">${esc(ind.title)}</div>
