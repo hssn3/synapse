@@ -1548,4 +1548,67 @@ html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref:hover {
   border-color: #fbbf24 !important;
 }
 
+/* جلوگیری از بریدگی برچسب‌های فارسی کارت‌ها، دکمه‌ها و منوی موبایل */
+.gen6-axis-name {
+  min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.gen6-axis-code,
+.gen6-bar-track,
+.gen6-axis-pct {
+  flex-shrink: 0;
+}
+.app-sheet .app-nitem .ntxt {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+.sn-hero-btn-title,
+.sn-hero-btn-sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.sn-flow-title {
+  max-height: none;
+  overflow: visible;
+  overflow-wrap: break-word;
+}
+.hcard-name {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+.hcard-d {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: break-word;
+}
+@media (max-width: 768px) {
+  .phd > button,
+  .phd > .btn,
+  .phd > a.btn,
+  .phd-actions .btn,
+  .phd .btn {
+    white-space: normal !important;
+    line-height: 1.35 !important;
+    height: auto !important;
+    overflow-wrap: break-word !important;
+  }
+}
+
+
 
