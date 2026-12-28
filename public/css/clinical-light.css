@@ -1367,4 +1367,185 @@ html[data-theme="dark"] .gen6-exec-top .gen6-print-btn:hover {
   border-color: rgba(255, 255, 255, 0.72) !important;
 }
 
+/* High-contrast fix for dark header buttons and Policy/SOP action buttons */
+html[data-theme="light"] #ghdr a.btn-g,
+html[data-theme="light"] #ghdr button.btn-g,
+html[data-theme="light"] #ghdr .btn-g,
+html[data-theme="light"] #ghdr .btn-primary,
+html[data-theme="light"] #ghdr .btn--primary,
+html[data-theme="light"] #ghdr .bp,
+html[data-theme="light"] .ghdr a.btn-g,
+html[data-theme="light"] .ghdr button.btn-g,
+html[data-theme="light"] .ghdr .btn-g,
+html[data-theme="light"] .ghdr .btn-primary,
+html[data-theme="light"] .ghdr .btn--primary,
+html[data-theme="light"] .top .btn-g,
+html[data-theme="light"] .top .btn-primary,
+html[data-theme="light"] .top .btn--primary,
+html[data-theme="light"] .top .bp,
+html[data-theme="light"] .topbar .btn-g,
+html[data-theme="light"] .topbar .btn-primary,
+html[data-theme="light"] .topbar .btn--primary,
+html[data-theme="light"] .phd .btn-g,
+html[data-theme="light"] .phd .btn-primary,
+html[data-theme="light"] .phd .btn--primary,
+html[data-theme="light"] .acc-hub-container .btn-g,
+html[data-theme="light"] .acc-hub-container .btn-primary,
+html[data-theme="light"] .acc-hub-container .btn--primary,
+html[data-theme="light"] .acc-decision-box .btn-g,
+html[data-theme="light"] .acc-decision-box .btn-primary,
+html[data-theme="light"] .acc-decision-box .btn--primary {
+  background: #0f3b66 !important;
+  color: #ffffff !important;
+  border-color: #0f3b66 !important;
+}
+html[data-theme="light"] #ghdr .btn-g *,
+html[data-theme="light"] #ghdr .btn-primary *,
+html[data-theme="light"] #ghdr .btn--primary *,
+html[data-theme="light"] .top .btn-g *,
+html[data-theme="light"] .top .btn-primary *,
+html[data-theme="light"] .top .btn--primary *,
+html[data-theme="light"] .topbar .btn-g *,
+html[data-theme="light"] .phd .btn-g *,
+html[data-theme="light"] .btn-g:hover,
+html[data-theme="light"] .btn-primary:hover,
+html[data-theme="light"] .btn--primary:hover {
+  color: #ffffff !important;
+}
+html[data-theme="light"] #ghdr a.btn-g:hover,
+html[data-theme="light"] #ghdr button.btn-g:hover,
+html[data-theme="light"] .top .btn-g:hover,
+html[data-theme="light"] .topbar .btn-g:hover,
+html[data-theme="light"] .phd .btn-g:hover {
+  background: #0a2a4a !important;
+  color: #ffffff !important;
+  border-color: #0a2a4a !important;
+}
+html[data-theme="light"] #ghdr .ghdr-nav a:hover,
+html[data-theme="light"] .ghdr .ghdr-nav a:hover {
+  color: #0f3b66 !important;
+  background: #eef4fb !important;
+}
+html[data-theme="light"] #ghdr .scut-i,
+html[data-theme="light"] .top .scut-i,
+html[data-theme="light"] .topbar .scut-i {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html[data-theme="light"] #ghdr .scut-i:hover,
+html[data-theme="light"] .top .scut-i:hover,
+html[data-theme="light"] .topbar .scut-i:hover {
+  background: #e6f2fa !important;
+  color: #0f3b66 !important;
+  border-color: #0f3b66 !important;
+}
+html[data-theme="dark"] #ghdr .scut-i,
+html[data-theme="dark"] .top .scut-i,
+html[data-theme="dark"] .topbar .scut-i {
+  background: rgba(15, 23, 42, 0.88) !important;
+  color: #f8fafc !important;
+  border-color: rgba(212, 175, 90, 0.35) !important;
+}
+html[data-theme="dark"] #ghdr .scut-i:hover,
+html[data-theme="dark"] .top .scut-i:hover,
+html[data-theme="dark"] .topbar .scut-i:hover {
+  background: rgba(30, 41, 59, 0.96) !important;
+  color: #ffffff !important;
+  border-color: rgba(212, 175, 90, 0.65) !important;
+}
+
+/* Policy / SOP / Instruction buttons high-contrast across both Light & Dark themes */
+.btn-doc-gen,
+html[data-theme="light"] .btn-doc-gen,
+html[data-theme="dark"] .btn-doc-gen {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+.btn-doc-gen *,
+html[data-theme="light"] .btn-doc-gen *,
+html[data-theme="dark"] .btn-doc-gen * {
+  color: #ffffff !important;
+}
+.btn-doc-gen.policy,
+html[data-theme="light"] .btn-doc-gen.policy,
+html[data-theme="dark"] .btn-doc-gen.policy {
+  background: #0e5a6d !important;
+  color: #ffffff !important;
+  border-color: #147a91 !important;
+}
+.btn-doc-gen.policy:hover,
+html[data-theme="light"] .btn-doc-gen.policy:hover,
+html[data-theme="dark"] .btn-doc-gen.policy:hover {
+  background: #0a4656 !important;
+  color: #ffffff !important;
+  border-color: #22a6c0 !important;
+}
+.btn-doc-gen.instruction,
+html[data-theme="light"] .btn-doc-gen.instruction,
+html[data-theme="dark"] .btn-doc-gen.instruction {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+  border-color: #3b82f6 !important;
+}
+.btn-doc-gen.instruction:hover,
+html[data-theme="light"] .btn-doc-gen.instruction:hover,
+html[data-theme="dark"] .btn-doc-gen.instruction:hover {
+  background: #1e40af !important;
+  color: #ffffff !important;
+  border-color: #60a5fa !important;
+}
+.btn-doc-gen.sop,
+html[data-theme="light"] .btn-doc-gen.sop,
+html[data-theme="dark"] .btn-doc-gen.sop {
+  background: #78350f !important;
+  color: #ffffff !important;
+  border-color: #b45309 !important;
+}
+.btn-doc-gen.sop:hover,
+html[data-theme="light"] .btn-doc-gen.sop:hover,
+html[data-theme="dark"] .btn-doc-gen.sop:hover {
+  background: #632c0c !important;
+  color: #ffffff !important;
+  border-color: #d97706 !important;
+}
+.mcard.luxury-mcard .doc-strip-label,
+html[data-theme="light"] .mcard.luxury-mcard .doc-strip-label {
+  color: #fde68a !important;
+}
+.mcard.luxury-mcard .btn-mcard-evidence,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-evidence {
+  background: #164e63 !important;
+  color: #ffffff !important;
+  border-color: #22d3ee !important;
+}
+.mcard.luxury-mcard .btn-mcard-evidence:hover,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-evidence:hover {
+  background: #0e3a4b !important;
+  color: #ffffff !important;
+}
+.mcard.luxury-mcard .btn-mcard-capa,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-capa {
+  background: #991b1b !important;
+  color: #ffffff !important;
+  border-color: #f87171 !important;
+}
+.mcard.luxury-mcard .btn-mcard-capa:hover,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-capa:hover {
+  background: #7f1d1d !important;
+  color: #ffffff !important;
+}
+.mcard.luxury-mcard .btn-mcard-ref,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+  border-color: rgba(212, 175, 90, 0.45) !important;
+}
+.mcard.luxury-mcard .btn-mcard-ref:hover,
+html[data-theme="light"] .mcard.luxury-mcard .btn-mcard-ref:hover {
+  background: #334155 !important;
+  color: #ffffff !important;
+  border-color: #fbbf24 !important;
+}
+
 
