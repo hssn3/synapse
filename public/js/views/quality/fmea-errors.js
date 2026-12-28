@@ -176,6 +176,8 @@ async function renderErrors(){
     const r=await API.medicalErrors(qs);
     MER.list=r.reports||[];
     MER.totalAll=typeof r.total_all==='number'?r.total_all:MER.list.length;
+    MER.pendingReviewYear=typeof r.pending_review_year==='number'?r.pending_review_year:null;
+    MER.pendingReviewAll=typeof r.pending_review_all==='number'?r.pending_review_all:null;
     // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
     // (و شاید داخلش تایپ کرده) پاک کند — همان ایرادی که در مدارک دیده شد.
     if(MER.view!=='list') return;
@@ -187,13 +189,16 @@ function newErrorReport(){ MER.view='form'; MER.needsRca=false; MER.lastCode=nul
 function backToErrList(){ MER.view='list'; renderErrors(); }
 
 function drawErrList(){
+  const yrLabel = fa(S.year||'1405');
   const scopeFilterLabel = MER.filters.evaluation_status ? `وضعیت «${esc(MER.filters.evaluation_status)}»` : 'همه وضعیت‌ها';
+  const pendingYearLabel = typeof MER.pendingReviewYear==='number' ? ` · در انتظار بررسی (${yrLabel}): ${fa(MER.pendingReviewYear)}` : '';
+  const pendingAllLabel = (typeof MER.pendingReviewAll==='number' && MER.pendingReviewAll !== MER.pendingReviewYear) ? ` (در انتظار بررسی کل: ${fa(MER.pendingReviewAll)})` : '';
   const showAllHistory = MER.totalAll && (MER.totalAll !== MER.list.length || MER.filters.evaluation_status);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge">⚠</div>
       <div style="flex:1"><h3>گزارش خطا و وقایع ناخواسته</h3>
-      <div class="sub">${fa(MER.list.length)} گزارش در ${fa(S.year||'1405')}، ${scopeFilterLabel}${showAllHistory ? ` · کل تاریخچه: ${fa(MER.totalAll)}` : ''} — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
+      <div class="sub">${fa(MER.list.length)} گزارش در ${yrLabel}، ${scopeFilterLabel}${pendingYearLabel}${showAllHistory ? ` · کل تاریخچه: ${fa(MER.totalAll)}${pendingAllLabel}` : ''} — با کد رهگیری، وضعیت بررسی و تحلیل ریشه‌ای (RCA)</div></div>
       <button class="btn btn-o btn-sm" onclick="printErrors()">${ic('print')} چاپ فهرست</button>
       ${canSubmitErrors()?`<button class="btn btn-g btn-sm" onclick="newErrorReport()">+ ثبت گزارش خطا</button>`:''}
     </div>

@@ -146,10 +146,17 @@ router.get('/users/medical-errors/summary', authRequired, hospitalScope, (req, r
     const yearRow = query(sqlYear, params).rows[0];
     const totalAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ?', [req.hospitalId]).rows[0];
     const openRow = query("SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND status IN ('new','reported')", [req.hospitalId]).rows[0];
+    const pendingYearParams = [req.hospitalId, MER_EVAL_STATUSES[0]];
+    let sqlPendingYear = 'SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND evaluation_status = ?';
+    sqlPendingYear += applyYearFilter(req, pendingYearParams, 'created_at');
+    const pendingYearRow = query(sqlPendingYear, pendingYearParams).rows[0];
+    const pendingAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND evaluation_status = ?', [req.hospitalId, MER_EVAL_STATUSES[0]]).rows[0];
     res.json({
       total_year: yearRow ? Number(yearRow.c || 0) : 0,
       total_all: totalAllRow ? Number(totalAllRow.c || 0) : 0,
       open_pending: openRow ? Number(openRow.c || 0) : 0,
+      pending_review_year: pendingYearRow ? Number(pendingYearRow.c || 0) : 0,
+      pending_review_all: pendingAllRow ? Number(pendingAllRow.c || 0) : 0,
       year: req.query.year || String(todayJalali().jy || 1405),
     });
   } catch (err) { res.status(500).json({ error: 'خطای سرور' }); }
@@ -175,10 +182,17 @@ router.get('/users/medical-errors/list', authRequired, requirePermission('manage
     });
     const totalAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ?', [req.hospitalId]).rows[0];
     const totalAll = totalAllRow ? Number(totalAllRow.c || 0) : rows.length;
+    const pendingYearParams = [req.hospitalId, MER_EVAL_STATUSES[0]];
+    let sqlPendingYear = 'SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND evaluation_status = ?';
+    sqlPendingYear += applyYearFilter(req, pendingYearParams, 'created_at');
+    const pendingYearRow = query(sqlPendingYear, pendingYearParams).rows[0];
+    const pendingAllRow = query('SELECT COUNT(*) AS c FROM medical_error_reports WHERE hospital_id = ? AND evaluation_status = ?', [req.hospitalId, MER_EVAL_STATUSES[0]]).rows[0];
     res.json({
       reports: rows,
       total_year: rows.length,
       total_all: totalAll,
+      pending_review_year: pendingYearRow ? Number(pendingYearRow.c || 0) : 0,
+      pending_review_all: pendingAllRow ? Number(pendingAllRow.c || 0) : 0,
       year: req.query.year || null,
       eval_statuses: MER_EVAL_STATUSES
     });

@@ -424,10 +424,13 @@ function renderAccHub(){
       const yr = fa(res.year || S.year || '1405');
       const cntY = Number(res.total_year || 0);
       const totAll = Number(res.total_all || 0);
+      const hasPendingY = typeof res.pending_review_year === 'number';
+      const pendingY = hasPendingY ? Number(res.pending_review_year) : null;
+      const pendingTxt = hasPendingY ? ` · در انتظار بررسی (${yr}): ${fa(pendingY)}` : '';
       if (totAll > 0 && totAll !== cntY) {
-        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد · کل تاریخچه: ${fa(totAll)}`;
+        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد${pendingTxt} · کل تاریخچه: ${fa(totAll)}`;
       } else {
-        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد`;
+        b.textContent = `گزارش خطای ${yr}: ${fa(cntY)} مورد${pendingTxt}`;
       }
     }).catch(() => {
       const b = $('accErrorBadgeCount');
