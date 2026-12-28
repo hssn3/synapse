@@ -470,7 +470,7 @@ function openSection(code){
 function renderDutiesHub(){
   GAnim.killAllIn($('content'));
   $('ptitle').textContent='کارتابل و مسئولیت‌ها';
-  const roleFa=ROLE_FA[S.user.role_code]||S.user.role_title||'';
+  const roleFa=(typeof getActiveRoleLabel==='function')?getActiveRoleLabel(S.user,''):(ROLE_FA[S.user.role_code]||S.user.role_title||'');
   const mine=[{k:'inbox',t:'کارتابل من',i:ic('inbox')},{k:'messages',t:'پیام‌های داخلی',i:ic('message')},
     {k:'activities',t:'ثبت فعالیت‌ها',i:ic('pulse')},{k:'calendar',t:'تقویم',i:ic('calendar')},
     {k:'dash',t:'داشبورد من',i:ic('dashboard')},{k:'guide',t:'راهنمای نقش من',i:ic('help')}]
@@ -525,7 +525,7 @@ function printDutiesHub(){
   printListSheet({
     page:'duties', title:'مسئولیت من — کارهای باز', code:'RPT-DUT',
     intro:'کارهای بازِ این سمت به تفکیک بازه‌ی زمانی.',
-    meta:[['سمت', ROLE_FA[S.user.role_code]||S.user.role_title||'—'],
+    meta:[['سمت', (typeof getActiveRoleLabel==='function')?getActiveRoleLabel(S.user,'—'):(ROLE_FA[S.user.role_code]||S.user.role_title||'—')],
           ['کاربر', S.user.full_name||'—']],
     headers:['بازه','وضعیت'],
     rows,

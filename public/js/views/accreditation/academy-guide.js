@@ -551,7 +551,9 @@
       box.style.display = 'none';
       return;
     }
-    const roleTitle = (typeof ROLE_FA === 'object' && S && S.user && ROLE_FA[S.user.role_code]) || (S && S.user && S.user.role_title) || 'همکار گرامی';
+    const roleTitle = (typeof getActiveRoleLabel === 'function' && typeof S !== 'undefined' && S && S.user)
+      ? getActiveRoleLabel(S.user, 'همکار گرامی')
+      : ((typeof ROLE_FA === 'object' && S && S.user && ROLE_FA[S.user.role_code]) || (S && S.user && S.user.role_title) || 'همکار گرامی');
     const bDone = (ACD.state.basics_completed || []).length;
     const qBest = ACD.state.quiz_best_score || 0;
 

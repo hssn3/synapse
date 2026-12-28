@@ -225,7 +225,10 @@
           const roleEl = document.getElementById('drawer-persona-role');
           if (titleEl) titleEl.innerText = p.title || 'دستیار سیناپس';
           if (roleEl) {
-            var _roleFa = (typeof ROLE_FA !== 'undefined' && ROLE_FA[p.role_code]) || (typeof S !== 'undefined' && S.user && S.user.role_title) || p.role_code || '';
+            var _fallbackRoleFa = (typeof ROLE_FA !== 'undefined' && ROLE_FA[p.role_code]) || (typeof S !== 'undefined' && S.user && S.user.role_title) || p.role_code || '';
+            var _roleFa = (typeof getActiveRoleLabel === 'function' && typeof S !== 'undefined' && S.user)
+              ? getActiveRoleLabel(S.user, _fallbackRoleFa)
+              : _fallbackRoleFa;
             roleEl.innerText = 'نقش: ' + _roleFa;
           }
           setWelcomeMessage(p);

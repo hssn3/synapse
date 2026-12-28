@@ -54,7 +54,9 @@ function rgSections(){
 // بدون آرگومان — یعنی ورود از منو — همیشه از بخش یک شروع می‌شود.
 function renderRoleGuide(keep){
   $('ptitle').textContent='راهنمای نقش من';
-  const roleName=ROLE_FA[S.user.role_code]||S.user.role_title||S.user.role_code||'کاربر';
+  const roleName=(typeof getActiveRoleLabel==='function')
+    ? getActiveRoleLabel(S.user, S.user.role_code||'کاربر')
+    : (ROLE_FA[S.user.role_code]||S.user.role_title||S.user.role_code||'کاربر');
   const secs=rgSections();
   if(!keep) rgStep=0;
   if(rgStep>=secs.length) rgStep=secs.length-1;

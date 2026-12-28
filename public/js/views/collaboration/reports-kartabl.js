@@ -268,17 +268,18 @@ const HOSP_TYPES=['عمومی','خصوصی','تخصصی','فوق‌تخصصی','
 function renderProfile(){
   $('ptitle').textContent='پروفایل من';
   const u=S.user||{};
+  const activeRoleLabel=(typeof getActiveRoleLabel==='function')?getActiveRoleLabel(u,''):(ROLE_FA[u.role_code]||u.role_title||'');
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
   const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge" style="overflow:hidden;padding:0">${avatarHtml}</div><div><h3>${esc(u.full_name||'')}</h3>
-      <div class="sub">${esc(ROLE_FA[u.role_code]||u.role_title||'')} — ${esc(u.hospital_name||'')}</div></div></div>
+      <div class="sub">${esc(activeRoleLabel)} — ${esc(u.hospital_name||'')}</div></div></div>
     <div class="pbody">
       <div class="docgrid">
         <div class="fg"><label>نام و نام‌خانوادگی</label><input value="${esc(u.full_name||'')}" disabled></div>
         <div class="fg"><label>نام کاربری</label><input value="${esc(u.username||'')}" disabled dir="ltr" style="text-align:left"></div>
-        <div class="fg"><label>نقش</label><input value="${esc(ROLE_FA[u.role_code]||u.role_title||'')}" disabled></div>
+        <div class="fg"><label>نقش</label><input value="${esc(activeRoleLabel)}" disabled></div>
       </div>
     </div>
   </div>
