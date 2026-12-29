@@ -154,6 +154,25 @@
   }
 
   /* ---------------- تب پرسنل ---------------- */
+  function maskStaffMobile(raw) {
+    if (raw == null) return '—';
+    const trimmed = String(raw).trim();
+    if (!trimmed || trimmed === '—' || trimmed === '-') return '—';
+    const asciiDigits = trimmed
+      .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06f0))
+      .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+      .replace(/\D/g, '');
+    if (!asciiDigits) return '—';
+    if (asciiDigits.length >= 7) {
+      return `${asciiDigits.slice(0, 4)}***${asciiDigits.slice(-2)}`;
+    }
+    if (asciiDigits.length >= 4) {
+      return `${asciiDigits.slice(0, 2)}***${asciiDigits.slice(-1)}`;
+    }
+    return '***';
+  }
+  global.ssMaskMobile = maskStaffMobile;
+
   function ssStaffHtml() {
     return `<div class="panel g noprint">
       <div class="phd">${I('user', 'lg')}<div style="flex:1"><h3>پرسنل بخش «${e(SS.wardTitle)}»</h3>
@@ -171,7 +190,7 @@
           <td>${e(s.first_name)} ${e(s.last_name)}</td>
           <td>${e(s.gender)}</td>
           <td style="direction:ltr;text-align:left">${e(s.personnel_code || '—')}</td>
-          <td style="direction:ltr;text-align:left">${e(s.mobile || '—')}</td>
+          <td style="direction:ltr;text-align:left">${e(maskStaffMobile(s.mobile))}</td>
           <td>${e(s.position || '—')}</td>
           <td>${s.years_experience == null ? '—' : F(s.years_experience)}</td>
           <td>${F(s.monthly_hour_quota)}</td>
