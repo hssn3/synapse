@@ -2,12 +2,93 @@
  * Corporate Catalog Part 4
  * Part of Modular Frontend Architecture (Zero-Monolith)
  */
+let ROLE_SEARCH_QUERY='';
+function normalizeRoleSearchText(str){
+  return String(str==null?'':str)
+    .replace(/[\u064A\u0649]/g,'\u06CC')
+    .replace(/\u0643/g,'\u06A9')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .replace(/[\u200C\u200F\u200E\s]+/g,' ')
+    .trim()
+    .toLowerCase();
+}
+function filterHospitalRoles(roles,query){
+  const list=Array.isArray(roles)?roles:[];
+  const nq=normalizeRoleSearchText(query);
+  if(!nq) return list;
+  return list.filter(r=>normalizeRoleSearchText(r&&r.role_title).includes(nq));
+}
+function syncRoleSearchClearBtn(){
+  const clearBtn=$('roleSearchClear');
+  if(!clearBtn||!clearBtn.classList) return;
+  clearBtn.classList.toggle('hide',!String(ROLE_SEARCH_QUERY||'').length);
+}
+function clearRoleSearch(){
+  ROLE_SEARCH_QUERY='';
+  const input=$('roleSearchInput');
+  if(input) input.value='';
+  syncRoleSearchClearBtn();
+  renderRoleMosaic();
+  if(input&&typeof input.focus==='function') input.focus();
+}
+function ensureRoleSearchBar(box){
+  let wrap=$('roleSearchWrap');
+  if(!wrap&&box&&box.parentNode&&typeof document!=='undefined'&&typeof document.createElement==='function'){
+    wrap=document.createElement('div');
+    wrap.id='roleSearchWrap';
+    wrap.className='fg role-search-wrap';
+    wrap.style.marginBottom='14px';
+    wrap.innerHTML=
+      '<label for="roleSearchInput" style="display:block;margin-bottom:6px;font-size:13px;font-weight:700">جست‌وجوی سمت</label>'+
+      '<div style="display:flex;gap:8px;align-items:center">'+
+        '<input id="roleSearchInput" type="search" class="dsearch" style="margin-bottom:0;flex:1;min-width:0" placeholder="نام سمت را بنویسید (مثلاً پرستار، مدیر، سوپروایزر)…" autocomplete="off" dir="rtl">'+
+        '<button type="button" id="roleSearchClear" class="btn btn-o btn-sm hide" style="flex-shrink:0;white-space:nowrap" aria-label="پاک‌کردن جست‌وجوی سمت">پاک‌کردن</button>'+
+      '</div>';
+    box.parentNode.insertBefore(wrap,box);
+    const input=$('roleSearchInput');
+    const clearBtn=$('roleSearchClear');
+    if(input){
+      input.addEventListener('input',()=>{
+        ROLE_SEARCH_QUERY=input.value||'';
+        syncRoleSearchClearBtn();
+        renderRoleMosaic();
+      });
+      input.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&(input.value||ROLE_SEARCH_QUERY)){
+          if(typeof e.preventDefault==='function') e.preventDefault();
+          clearRoleSearch();
+        }
+      });
+    }
+    if(clearBtn){
+      clearBtn.addEventListener('click',()=>clearRoleSearch());
+    }
+  }
+  if(wrap&&wrap.classList) wrap.classList.remove('hide');
+  const input=$('roleSearchInput');
+  if(input&&input.value!==ROLE_SEARCH_QUERY) input.value=ROLE_SEARCH_QUERY;
+  syncRoleSearchClearBtn();
+  return wrap;
+}
 function renderRoleMosaic(){
   const box=$('roleMosaic'); if(!box) return;
+  const hidKey=String(typeof CUR_HID!=='undefined'&&CUR_HID!=null?CUR_HID:'');
+  if(box.dataset&&box.dataset.roleSearchHid!==hidKey){
+    ROLE_SEARCH_QUERY='';
+    box.dataset.roleSearchHid=hidKey;
+  }
+  ensureRoleSearchBar(box);
+  const filteredRoles=filterHospitalRoles(HOSP_ROLES,ROLE_SEARCH_QUERY);
+  const rawQuery=String(ROLE_SEARCH_QUERY||'').trim();
+  if(HOSP_ROLES.length&&!filteredRoles.length){
+    box.innerHTML=`<div id="roleSearchEmpty" class="dempty" role="status" aria-live="polite">سمتی با عنوان «${esc(rawQuery)}» پیدا نشد. عبارت دیگری بنویسید یا دکمه پاک‌کردن را بزنید.</div>`;
+    box.onclick=null;
+    return;
+  }
   // ترتیبِ داخلِ هر دسته همان ترتیبی است که سرور داد (hierarchy_order، قابل
   // تغییر از پنل سوپرادمین) — این‌جا فقط دسته‌بندی می‌شود، نه مرتب‌سازیِ دوباره.
   const bands={}; ROLE_BANDS.forEach(b=>{ bands[b.k]=[]; });
-  HOSP_ROLES.forEach(r=>{ bands[bandOf(r)].push(r); });
+  filteredRoles.forEach(r=>{ bands[bandOf(r)].push(r); });
 
   // دادهٔ سرور (عنوان نقش، شناسهٔ کاربر) هرگز داخل رشتهٔ onclick نمی‌رود: مرورگر
   // موجودیت‌های HTML داخل ویژگیِ رویداد را پیش از اجرای JS برمی‌گرداند، پس «&#39;»
@@ -33,7 +114,7 @@ function renderRoleMosaic(){
   // دسته‌ی خالی اصلاً چاپ نمی‌شود — عنوانِ «سایر» بدونِ هیچ کارتی زیرش، فقط
   // یک سطرِ بی‌معنی است.
   box.innerHTML=ROLE_BANDS.filter(b=>bands[b.k].length).map(b=>`
-    <div class="roleband">
+    <div class="roleband" data-band="${esc(b.k)}">
       <div class="roleband-t">${esc(b.t)}</div>
       <div class="rolegrid">${bands[b.k].map(card).join('')}</div>
     </div>`).join('');
@@ -52,6 +133,7 @@ function renderRoleMosaic(){
 function chooseUser(userId,roleTitle){
   if(!REQUIRE_PW) return doRoleLogin(userId);
   const box=$('roleMosaic'); if(!box) return;
+  const sw=$('roleSearchWrap'); if(sw&&sw.classList) sw.classList.add('hide');
   box.innerHTML=`<div class="pwprompt">
     <div class="pwprompt-t">ورود به‌عنوان «${esc(roleTitle)}»</div>
     <div class="fg"><label>رمز عبور</label><input id="pw_in" type="password" autocomplete="current-password"></div>
