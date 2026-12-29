@@ -134,15 +134,22 @@ async function ocAssign(id,userId){
 // راه‌حل: فقط ستون‌های تصمیم‌ساز در جدول می‌مانند، بقیه در یک ردیف بازشوندهٔ زیر هر سطر.
 // هیچ داده‌ای حذف نمی‌شود — فقط یک کلیک عقب‌تر می‌رود.
 let __drowN = 0;
+const DROW_CHEVRON_SVG = '<svg class="drow-chev" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true" focusable="false"><path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function drowNext(){ return 'drow' + (++__drowN); }
 function toggleDrow(id){
   const el = $(id); if (!el) return;
   const hidden = el.classList.toggle('hide');
+  el.classList.toggle('open', !hidden);
   const b = document.querySelector(`[data-drow="${id}"]`);
-  if (b) b.textContent = hidden ? '▾' : '▴';
+  if (b) {
+    b.classList.toggle('is-open', !hidden);
+    b.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+    b.setAttribute('aria-label', hidden ? 'نمایش جزئیات بیشتر' : 'بستن جزئیات');
+    b.setAttribute('title', hidden ? 'جزئیات بیشتر' : 'بستن جزئیات');
+  }
 }
 function drowBtn(id){
-  return `<button class="tgl drow-t" data-drow="${id}" onclick="toggleDrow('${id}')" title="جزئیات بیشتر">▾</button>`;
+  return `<button type="button" class="tgl drow-t" data-drow="${id}" aria-expanded="false" aria-controls="${id}" aria-label="نمایش جزئیات بیشتر" title="جزئیات بیشتر" onclick="toggleDrow('${id}')">${DROW_CHEVRON_SVG}</button>`;
 }
 // یک جفت برچسب/مقدار در ردیف جزئیات — مقادیر خالی به‌طور خودکار حذف می‌شوند
 function dp(label, val){

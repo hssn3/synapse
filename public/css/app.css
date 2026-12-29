@@ -1111,7 +1111,14 @@ td>input[type=checkbox],td>input[type=radio]{width:auto;padding:0}
 .dpair>span{opacity:.8}
 .dpair>b{color:var(--tm);font-weight:600;margin-right:5px}
 .dacts{margin-top:9px;display:flex;gap:6px;flex-wrap:wrap}
-.drow-t{min-width:27px;text-align:center}
+.tgl.drow-t{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;min-height:32px;padding:0;border-radius:10px;background:rgba(201,168,76,.18);border:1.5px solid rgba(231,205,134,.75);color:#fff8e2;box-shadow:0 1px 4px rgba(0,0,0,.28);vertical-align:middle;line-height:1;transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.tgl.drow-t:hover,.tgl.drow-t:focus-visible{background:rgba(201,168,76,.32);border-color:#e7cd86;color:#ffffff;box-shadow:0 2px 8px rgba(201,168,76,.35)}
+.tgl.drow-t.is-open,.tgl.drow-t[aria-expanded="true"]{background:rgba(56,189,248,.22);border-color:#38bdf8;color:#f8fafc}
+.tgl.drow-t .drow-chev{display:block;width:15px;height:15px;flex-shrink:0;pointer-events:none;transition:transform .2s ease}
+.tgl.drow-t.is-open .drow-chev,.tgl.drow-t[aria-expanded="true"] .drow-chev{transform:rotate(180deg)}
+html[data-theme="light"] .tgl.drow-t{background:#f8f3e3;border-color:#8a6b12;color:#3d2b02;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+html[data-theme="light"] .tgl.drow-t:hover,html[data-theme="light"] .tgl.drow-t:focus-visible{background:#efe2be;border-color:#5a3f06;color:#1f1500}
+html[data-theme="light"] .tgl.drow-t.is-open,html[data-theme="light"] .tgl.drow-t[aria-expanded="true"]{background:#e0f2fe;border-color:#0369a1;color:#0c4a6e}
 /* کنش اصلی هر سطر پررنگ‌تر از کنش‌های فرعی است تا با هم رقابت نکنند */
 .tgl.prim{border-color:var(--gd);color:var(--gdl);font-weight:700}
 .tgl.dngr{color:var(--dn)}

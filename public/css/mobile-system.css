@@ -962,6 +962,53 @@
     max-width: 100% !important;
   }
 
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    background: rgba(201, 168, 76, 0.22) !important;
+    border: 1.5px solid rgba(231, 205, 134, 0.80) !important;
+    color: #fff8e2 !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"],
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"],
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"] {
+    background: rgba(56, 189, 248, 0.24) !important;
+    border-color: #38bdf8 !important;
+    color: #f8fafc !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t,
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t,
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t {
+    background: #f8f3e3 !important;
+    border-color: #8a6b12 !important;
+    color: #3d2b02 !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"],
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"],
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t.is-open,
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl.drow-t[aria-expanded="true"] {
+    background: #e0f2fe !important;
+    border-color: #0369a1 !important;
+    color: #0c4a6e !important;
+  }
+
   .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg,
   .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg,
   .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg {

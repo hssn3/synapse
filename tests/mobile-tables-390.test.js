@@ -19,7 +19,10 @@ const assert = require('node:assert/strict');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const MOBILE_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'mobile-system.css');
+const APP_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'app.css');
 const BUNDLE_CSS_PATH = path.join(REPO_ROOT, 'public', 'dist', 'app.bundle.css');
+const DIST_DIR = path.join(REPO_ROOT, 'public', 'dist');
+const ORGCHART_JS_PATH = path.join(REPO_ROOT, 'public', 'js', 'views', 'dashboard', 'dashboard-orgchart.js');
 const ERRORS_JS_PATH = path.join(REPO_ROOT, 'public', 'js', 'views', 'quality', 'fmea-errors.js');
 const CHECKLISTS_JS_PATH = path.join(REPO_ROOT, 'public', 'js', 'views', 'quality', 'checklists-bank.js');
 const WALKAROUNDS_JS_PATH = path.join(REPO_ROOT, 'public', 'js', 'views', 'quality', 'walkarounds-library.js');
@@ -160,5 +163,55 @@ describe('رگرسیون موبایل ۳۹۰×۸۴۴ (≤520px) سه جدول گ
     assert.ok(bundle520.includes('#chk_q'), 'قواعد جدول چک‌لیست‌ها در app.bundle.css یافت نشد');
     assert.ok(bundle520.includes('#wa_q'), 'قواعد جدول بازدید میدانی در app.bundle.css یافت نشد');
     assert.ok(bundle520.includes('شرح خطا'), 'برچسب شرح خطا در app.bundle.css یافت نشد');
+  });
+
+  it('دکمه جزئیات ردیف (drowBtn) در هر سه جدول از inline SVG واضح با aria-label/aria-expanded استفاده می‌کند و وابسته به گلیف فونت نیست', () => {
+    const orgchartJs = fs.readFileSync(ORGCHART_JS_PATH, 'utf8');
+    assert.ok(errorsJs.includes('drowBtn('), 'جدول گزارش خطا باید از drowBtn استفاده کند');
+    assert.ok(checklistsJs.includes('drowBtn('), 'جدول چک‌لیست‌ها باید از drowBtn استفاده کند');
+    assert.ok(walkaroundsJs.includes('drowBtn('), 'جدول بازدیدهای مدیریتی باید از drowBtn استفاده کند');
+
+    const drowSectionMatch = orgchartJs.match(/const DROW_CHEVRON_SVG[\s\S]*?function drowBtn\(id\)\{[\s\S]*?\n\}/);
+    assert.ok(drowSectionMatch, 'تعریف DROW_CHEVRON_SVG، toggleDrow و drowBtn در dashboard-orgchart.js یافت نشد');
+    const drowSection = drowSectionMatch[0];
+
+    assert.match(drowSection, /<svg[^>]*class="drow-chev"[^>]*>/);
+    assert.match(drowSection, /<path[^>]*stroke="currentColor"/);
+    assert.match(drowSection, /type="button"/);
+    assert.match(drowSection, /class="tgl drow-t"/);
+    assert.match(drowSection, /aria-expanded="false"/);
+    assert.match(drowSection, /aria-controls="/);
+    assert.match(drowSection, /aria-label="نمایش جزئیات بیشتر"/);
+    assert.match(drowSection, /classList\.toggle\('is-open',\s*!hidden\)/);
+    assert.match(drowSection, /setAttribute\('aria-expanded'/);
+    assert.equal(drowSection.includes('▾') || drowSection.includes('▴'), false, 'drowBtn/toggleDrow نباید به گلیف فونت ▾/▴ وابسته باشد');
+    assert.equal(drowSection.includes('b.textContent'), false, 'toggleDrow نباید SVG داخلی را با textContent پاک کند');
+  });
+
+  it('استایل دکمه جزئیات (.tgl.drow-t) روی دسکتاپ، نمای کارتی <=520px و هر دو تم تیره/روشن کنتراست، پس‌زمینه و حاشیه واضح دارد', () => {
+    const appCss = fs.readFileSync(APP_CSS_PATH, 'utf8');
+    assert.match(appCss, /\.tgl\.drow-t\{[^}]*display\s*:\s*inline-flex[^}]*background\s*:\s*rgba\([^)]+\)[^}]*border\s*:\s*1\.5px solid[^}]*color\s*:\s*#fff8e2/);
+    assert.match(appCss, /\.tgl\.drow-t\s+\.drow-chev\{[^}]*width\s*:\s*15px[^}]*height\s*:\s*15px/);
+    assert.match(appCss, /\.tgl\.drow-t\.is-open\s+\.drow-chev[^}]*transform\s*:\s*rotate\(180deg\)/);
+    assert.match(appCss, /html\[data-theme="light"\]\s+\.tgl\.drow-t\{[^}]*background\s*:\s*#f8f3e3[^}]*border-color\s*:\s*#8a6b12[^}]*color\s*:\s*#3d2b02/);
+
+    assert.ok(mobile520Block.includes('.tgl.drow-t'), 'قواعد موبایل <=520px برای .tgl.drow-t در mobile-system.css یافت نشد');
+    assert.match(mobile520Block, /\.panel:has\(select\[onchange\*="setErrFilter"\]\)[\s\S]*?\.tgl\.drow-t/);
+    assert.match(mobile520Block, /\.panel:has\(#chk_q\)[\s\S]*?\.tgl\.drow-t/);
+    assert.match(mobile520Block, /\.panel:has\(#wa_q\)[\s\S]*?\.tgl\.drow-t/);
+    assert.match(mobile520Block, /html\[data-theme="light"\][\s\S]*?\.tgl\.drow-t[\s\S]*?border-color\s*:\s*#8a6b12/);
+  });
+
+  it('باندل‌های تولیدی public/dist شامل استایل و مارکاپ SVG دکمه جزئیات هستند', () => {
+    assert.ok(bundleCss.includes('.tgl.drow-t'), 'قواعد .tgl.drow-t در public/dist/app.bundle.css یافت نشد');
+    assert.ok(bundleCss.includes('.drow-chev'), 'قواعد .drow-chev در public/dist/app.bundle.css یافت نشد');
+    const distJsFiles = fs.existsSync(DIST_DIR)
+      ? fs.readdirSync(DIST_DIR).filter((f) => f.endsWith('.js'))
+      : [];
+    const allDistJs = distJsFiles.map((f) => fs.readFileSync(path.join(DIST_DIR, f), 'utf8')).join('\n');
+    if (allDistJs.includes('drowBtn')) {
+      assert.ok(allDistJs.includes('drow-chev'), 'SVG دکمه جزئیات (drow-chev) در باندل‌های JS تولیدی یافت نشد');
+      assert.ok(allDistJs.includes('aria-expanded="false"'), 'ویژگی aria-expanded در باندل‌های JS تولیدی یافت نشد');
+    }
   });
 });
