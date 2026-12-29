@@ -91,4 +91,17 @@ describe('mobile sticky tracking-code column contrast (390px light & dark)', () 
     assert.ok(contrastRatio('#e7cd86', '#0e1117') >= 7, 'کنتراست کد ERR (--gdl) در تم تیره ناکافی است');
     assert.ok(contrastRatio('#f1f5f9', '#0e1117') >= 7, 'کنتراست متن سلول اول در تم تیره ناکافی است');
   });
+
+  it('فرم ثبت گزارش خطا و گریدهای .docgrid در عرض موبایل (≤640px) تک‌ستونه و تمام‌عرض بدون شکست چیدمان هستند', () => {
+    const css = fs.readFileSync(path.join(__dirname, '../public/css/mobile-system.css'), 'utf8');
+    const errJs = fs.readFileSync(path.join(__dirname, '../public/js/views/quality/fmea-errors.js'), 'utf8');
+
+    for (const id of ['ef_desc', 'ef_ward', 'ef_dept', 'ef_cat', 'ef_sev', 'ef_needs', 'ef_ref', 'ef_self', 'ef_anon']) {
+      assert.match(errJs, new RegExp(`id="${id}"`), `فیلد ${id} در فرم ثبت گزارش خطا یافت نشد`);
+    }
+
+    assert.match(css, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.docgrid\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;/);
+    assert.match(css, /\.docgrid\s*>\s*\.fg\[style\*="grid-column"\]\s*\{[^}]*grid-column:\s*1\s*\/\s*-1\s*!important;/);
+    assert.match(css, /\.docgrid\s+\.fg\s+input,\s*\.docgrid\s+\.fg\s+select,\s*\.docgrid\s+\.fg\s+textarea\s*\{[^}]*width:\s*100%\s*!important;/);
+  });
 });

@@ -685,3 +685,51 @@
     font-size: 14px !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   ۱۱) فرم‌های گریدی (.docgrid) در موبایل (≤640px) — تک‌ستونه، تمام‌عرض و بدون سرریز
+   جلوگیری از ایجاد ستون ضمنی دوم توسط grid-column:span 2 (فرم ثبت گزارش خطا و فرم‌های مشابه)
+   -------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .docgrid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .docgrid + .docgrid {
+    margin-top: 12px !important;
+  }
+
+  .docgrid > *,
+  .docgrid > .fg,
+  .docgrid > .fg[style*="grid-column"] {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .docgrid .fg label {
+    display: block !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+    line-height: 1.55 !important;
+    margin-bottom: 6px !important;
+  }
+
+  .docgrid .fg input,
+  .docgrid .fg select,
+  .docgrid .fg textarea {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+}
