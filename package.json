@@ -74,7 +74,8 @@
     "test:practical": "node scripts/practical-role-tour.js",
     "test:operational": "node scripts/real-operational-test.js",
     "test:tinyasr-smoke": "node scripts/tinyasr-smoke.js",
-    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js tests/gen6-phases.test.js tests/learning-step-owners.test.js tests/phase5-calculations-and-helium.test.js",
+    "test:form-save": "node --test scripts/form-save.test.js",
+    "test:all": "node --test tests/unit.test.js tests/integration.test.js tests/rbac-matrix.test.js tests/form-engine.test.js tests/assistant-guardrails.test.js tests/gen6-phases.test.js tests/learning-step-owners.test.js tests/phase5-calculations-and-helium.test.js scripts/form-save.test.js",
     "reset-super-password": "node scripts/reset-super-password.js"
   },
   "dependencies": {
