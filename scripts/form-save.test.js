@@ -1,14 +1,19 @@
 'use strict';
 /**
- * آزمون خودکار ذخیره و بازخوانی فرم روی دیتابیس موقت جدا (Isolated Temp SQLite DB)
+ * آزمون خودکار ذخیره، ویرایش، اعتبارسنجی و بازخوانی فرم روی دیتابیس موقت جدا
+ * (Isolated Temp SQLite DB)
  * ==============================================================================
  * هدف:
  *   - ساخت یک دیتابیس SQLite کاملاً مجزا در پوشه موقت سیستم (با VACUUM INTO از روی
  *     اتصال فقط‌خواندنی) تا هیچ رکوردی روی دیتابیس زنده ساخته یا حذف نشود.
- *   - ورود بدون رمز سمت سازمانی (مطابق سیاست محصول) و اجرای مسیر واقعی HTTP ذخیره فرم.
+ *   - ورود بدون رمز سمت سازمانی (مطابق سیاست محصول) و اجرای مسیر واقعی HTTP فرم.
  *   - ساخت فرم با نام «تست» و ثبت رکورد با نام «تست» و سمت فارسی («سرپرستار»)،
- *     ذخیره، بازخوانی از API و دیتابیس موقت، بررسی برابری دقیق تمام فیلدها،
- *     و پاکسازی کامل داده‌ها و فایل موقت در پایان.
+ *     ذخیره و بازخوانی از API و دیتابیس موقت و بررسی برابری دقیق فیلدهای کلیدی.
+ *   - ویرایش ساختار فرم (نسخه ۲) و ویرایش وضعیت رکورد (بازبینی/تأیید توسط سمت دیگر)
+ *     و بازخوانی دوباره از API و دیتابیس موقت.
+ *   - بررسی رد شدن داده‌های نامعتبر (نبود فیلد الزامی، عدد خارج از بازه، تاریخ شمسی
+ *     نامعتبر، client_token نامعتبر، و رد بازبینی بدون دلیل) بدون درج در دیتابیس.
+ *   - پاکسازی کامل فقط داده‌های موقت همین آزمون و اثبات دست‌نخوردگی دیتابیس زنده.
  *
  * اجرا:
  *   npm run test:form-save
@@ -87,24 +92,30 @@ function parseSubmissionData(entry) {
   return null;
 }
 
-describe('ذخیره و بازخوانی فرم روی دیتابیس موقت جدا (Isolated Form Save)', () => {
+describe('ذخیره، ویرایش، اعتبارسنجی و بازخوانی فرم روی دیتابیس موقت جدا (Isolated Form Save)', () => {
   let server = null;
   let baseUrl = '';
   let sessionCookie = '';
+  let reviewerCookie = '';
   let activeUser = null;
   let activeRole = '';
+  let reviewerUser = null;
+  let reviewerRole = '';
   let formService = null;
 
+  let createdFormId = null;
+  let firstSubmissionId = null;
   const createdFormIds = [];
   const createdSubmissionIds = [];
   const testSlug = `test-form-save-${process.pid}-${Date.now()}`;
 
-  async function apiRequest(method, urlPath, { body } = {}) {
+  async function apiRequest(method, urlPath, { body, cookie } = {}) {
+    const authCookie = cookie !== undefined ? cookie : sessionCookie;
     const res = await fetch(`${baseUrl}${urlPath}`, {
       method,
       headers: {
         ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-        ...(sessionCookie ? { cookie: sessionCookie } : {}),
+        ...(authCookie ? { cookie: authCookie } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
@@ -145,11 +156,26 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     app.use('/api/entry', require('../src/routes/entry'));
     app.use('/api', require('../src/modules'));
 
+    // میان‌افزار خطا هم‌راستا با src/app.js برای بررسی دقیق پاسخ‌های اعتبارسنجی
+    app.use((err, _req, res, _next) => {
+      if (err && err.name === 'ZodError') {
+        return res.status(400).json({ error: 'داده‌های ورودی نامعتبر است', issues: err.issues || err.errors });
+      }
+      if (err && Number.isInteger(err.status)) {
+        return res.status(err.status).json({ error: err.message || 'خطای درخواست' });
+      }
+      const msg = String((err && err.message) || '');
+      if (/همخوانی ندارند|معتبر نیست|باید .* باشد|الزامی|نامعتبر/.test(msg)) {
+        return res.status(400).json({ error: msg });
+      }
+      return res.status(500).json({ error: msg || 'خطای داخلی سرور' });
+    });
+
     server = app.listen(0, '127.0.0.1');
     await once(server, 'listening');
     baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-    // انتخاب یک کاربر سمت غیرتوسعه‌دهنده (ورود بدون رمز) مرتبط با دیتابیس موقت
+    // انتخاب کاربر سمت غیرتوسعه‌دهنده (ورود بدون رمز) مرتبط با دیتابیس موقت
     const db = getDb();
     const userCols = new Set(db.prepare('PRAGMA table_info(users)').all().map((c) => c.name));
     const hasHospitalId = userCols.has('hospital_id');
@@ -201,7 +227,7 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
         SELECT u.id, ${roleExpr} AS role_code, ${hospitalSelect}
         FROM users u
         ${joinClause}
-        WHERE ${roleExpr} NOT IN ('super_admin', 'developer')
+        WHERE ${roleExpr} NOT IN ('super_admin', 'developer', 'anonymous_reporter')
           ${activeClause}
         ORDER BY CASE ${roleExpr}
           WHEN 'admin' THEN 1
@@ -217,6 +243,8 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
 
     assert.ok(activeUser && activeUser.id, 'کاربر معتبر سمت سازمانی در دیتابیس موقت یافت نشد');
 
+    const cookieName = require('../src/config/app').jwt.cookieName;
+
     // ورود بدون رمز (کاشی سمت) مطابق رفتار محصول
     const loginRes = await fetch(`${baseUrl}/api/entry/role-login`, {
       method: 'POST',
@@ -224,8 +252,6 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
       body: JSON.stringify({ user_id: activeUser.id }),
     });
     assert.equal(loginRes.status, 200, 'ورود بدون رمز سمت سازمانی باید وضعیت ۲۰۰ برگرداند');
-
-    const cookieName = require('../src/config/app').jwt.cookieName;
     sessionCookie = extractCookie(loginRes, cookieName);
 
     const meRes = await apiRequest('GET', '/api/auth/me');
@@ -233,6 +259,38 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     const meUser = (meRes.json && meRes.json.user) || {};
     activeUser.hospital_id = meUser.hospital_id || activeUser.hospital_id || preferredHospitalId;
     activeRole = meUser.role_code || meUser.role || activeUser.role_code || 'admin';
+
+    // انتخاب کاربر دوم (بازبین) در همان بیمارستان برای بررسی ویرایش وضعیت/بازبینی رکورد
+    if (hasHospitalId && activeUser.hospital_id) {
+      reviewerUser = db.prepare(`
+        SELECT u.id, ${roleExpr} AS role_code, ${hospitalSelect}
+        FROM users u
+        ${joinClause}
+        WHERE u.hospital_id = ?
+          AND u.id != ?
+          ${activeClause}
+          AND ${roleExpr} NOT IN ('super_admin', 'developer', 'anonymous_reporter')
+        ORDER BY CASE ${roleExpr}
+          WHEN 'nursing_director' THEN 1
+          WHEN 'quality_control_manager' THEN 2
+          WHEN 'clinical_supervisor' THEN 3
+          WHEN 'head_nurse' THEN 4
+          ELSE 5
+        END
+        LIMIT 1
+      `).get(activeUser.hospital_id, activeUser.id);
+    }
+
+    assert.ok(reviewerUser && reviewerUser.id, 'کاربر دوم برای بررسی بازبینی/ویرایش وضعیت در دیتابیس موقت یافت نشد');
+
+    const reviewerLoginRes = await fetch(`${baseUrl}/api/entry/role-login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ user_id: reviewerUser.id }),
+    });
+    assert.equal(reviewerLoginRes.status, 200, 'ورود بدون رمز سمت بازبین باید وضعیت ۲۰۰ برگرداند');
+    reviewerCookie = extractCookie(reviewerLoginRes, cookieName);
+    reviewerRole = reviewerUser.role_code;
   });
 
   after(async () => {
@@ -253,27 +311,29 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
       type: 'object',
       required: ['record_name', 'role_title'],
       properties: {
-        record_name: { type: 'string', title: 'نام فرم' },
-        role_title: { type: 'string', title: 'سمت' },
+        record_name: { type: 'string', minLength: 1, title: 'نام فرم' },
+        role_title: { type: 'string', minLength: 1, title: 'سمت' },
         unit_title: { type: 'string', title: 'واحد' },
+        entry_date: { type: 'string', format: 'jalali-date', title: 'تاریخ ثبت' },
         notes: { type: 'string', title: 'توضیحات' },
-        score: { type: 'number', minimum: 0, maximum: 100 },
+        score: { type: 'number', minimum: 0, maximum: 100, title: 'امتیاز' },
       },
     };
 
     const created = await formService.createNewForm(activeUser.hospital_id, {
       slug: testSlug,
       title: 'تست',
-      description: 'فرم آزمایشی برای بررسی ذخیره و بازخوانی کامل فیلدها',
+      description: 'فرم آزمایشی برای بررسی ذخیره، ویرایش، اعتبارسنجی و بازخوانی کامل فیلدها',
       category: 'quality',
       createdBy: activeUser.id,
       initial_schema: schema,
     });
 
     assert.ok(created && created.id, 'ساخت فرم موقت «تست» باید شناسه معتبر برگرداند');
+    createdFormId = created.id;
     createdFormIds.push(created.id);
 
-    const aclRoles = Array.from(new Set([activeRole, 'head_nurse']));
+    const aclRoles = Array.from(new Set([activeRole, reviewerRole, 'head_nurse']));
     await formService.updateFormAcl(
       created.id,
       aclRoles.map((roleCode) => ({
@@ -302,6 +362,7 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
       record_name: 'تست',
       role_title: 'سرپرستار',
       unit_title: 'واحد آزمایشی',
+      entry_date: '1405/10/08',
       notes: 'ذخیره و بازخوانی خودکار روی دیتابیس موقت',
       score: 95,
     };
@@ -312,14 +373,14 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     assert.equal(submitRes.json.status, 'submitted');
     assert.equal(submitRes.json.version, 1);
 
-    const submissionId = submitRes.json.submissionId;
-    createdSubmissionIds.push(submissionId);
+    firstSubmissionId = submitRes.json.submissionId;
+    createdSubmissionIds.push(firstSubmissionId);
 
     // بازخوانی از مسیر HTTP
     const listRes = await apiRequest('GET', `/api/forms/${testSlug}/submissions`);
     assert.equal(listRes.status, 200, 'خواندن فهرست ثبت‌های فرم باید وضعیت ۲۰۰ بدهد');
     const entries = parseSubmissionList(listRes.json);
-    const savedViaApi = entries.find((item) => String(item.id) === String(submissionId));
+    const savedViaApi = entries.find((item) => String(item.id) === String(firstSubmissionId));
     assert.ok(savedViaApi, 'رکورد ذخیره‌شده باید در فهرست بازخوانی API موجود باشد');
 
     const apiData = parseSubmissionData(savedViaApi);
@@ -328,7 +389,7 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     // بازخوانی مستقیم از دیتابیس موقت SQLite
     const dbRow = getDb()
       .prepare('SELECT id, form_id, status, data_json FROM form_submissions WHERE id = ?')
-      .get(submissionId);
+      .get(firstSubmissionId);
     assert.ok(dbRow, 'رکورد باید در جدول form_submissions دیتابیس موقت ذخیره شده باشد');
     assert.equal(dbRow.status, 'submitted');
     assert.deepEqual(
@@ -338,7 +399,163 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     );
   });
 
-  it('۳. ذخیره و بازخوانی روی فرم استاندارد موجود سامانه (monthly-program) در دیتابیس موقت', async () => {
+  it('۳. ویرایش و بازخوانی دوباره: انتشار نسخه ۲ فرم، ثبت رکورد جدید و ویرایش وضعیت بازبینی رکورد اول', async () => {
+    // الف) ویرایش ساختار فرم (نسخه ۲) و بازخوانی از API
+    const editedSchema = {
+      title: 'تست — نسخه ویرایش‌شده',
+      type: 'object',
+      required: ['record_name', 'role_title', 'edit_reason'],
+      properties: {
+        record_name: { type: 'string', minLength: 1, title: 'نام فرم' },
+        role_title: { type: 'string', minLength: 1, title: 'سمت' },
+        unit_title: { type: 'string', title: 'واحد' },
+        entry_date: { type: 'string', format: 'jalali-date', title: 'تاریخ ثبت' },
+        edit_reason: { type: 'string', minLength: 2, title: 'علت ویرایش' },
+        notes: { type: 'string', title: 'توضیحات' },
+        score: { type: 'number', minimum: 0, maximum: 100, title: 'امتیاز' },
+      },
+    };
+
+    const publishedV2 = await formService.publishNewVersion(createdFormId, {
+      schema: editedSchema,
+      ui_schema: { order: ['record_name', 'role_title', 'edit_reason', 'unit_title', 'entry_date', 'score', 'notes'] },
+      createdBy: activeUser.id,
+    });
+    assert.equal(publishedV2.versionNumber, 2, 'انتشار ویرایش ساختار فرم باید نسخه ۲ را بسازد');
+
+    const refetchedForm = await apiRequest('GET', `/api/forms/${testSlug}`);
+    assert.equal(refetchedForm.status, 200, 'بازخوانی فرم پس از ویرایش باید ۲۰۰ بدهد');
+    assert.equal(refetchedForm.json.version.version_number, 2, 'نسخه فعال فرم پس از ویرایش باید ۲ باشد');
+    assert.equal(refetchedForm.json.version.schema.title, 'تست — نسخه ویرایش‌شده');
+    assert.deepEqual(refetchedForm.json.version.schema.required, ['record_name', 'role_title', 'edit_reason']);
+    assert.ok(refetchedForm.json.version.schema.properties.edit_reason, 'فیلد جدید edit_reason باید در نسخه ویرایش‌شده موجود باشد');
+
+    // ثبت رکورد تحت نسخه ویرایش‌شده و بازخوانی مجدد
+    const editedPayload = {
+      record_name: 'تست ویرایش‌شده',
+      role_title: 'مدیر پرستاری',
+      unit_title: 'واحد کنترل کیفیت',
+      entry_date: '1405/10/09',
+      edit_reason: 'بروزرسانی فیلدها و آزمون بازخوانی مجدد',
+      notes: 'ثبت روی نسخه ۲ فرم تست',
+      score: 88,
+    };
+
+    const v2Submit = await apiRequest('POST', `/api/forms/${testSlug}/submit`, { body: editedPayload });
+    assert.equal(v2Submit.status, 201, `ثبت رکورد روی نسخه ۲ باید ۲۰۱ بدهد (پاسخ: ${v2Submit.text})`);
+    assert.equal(v2Submit.json.version, 2, 'پاسخ ثبت پس از ویرایش فرم باید نسخه ۲ باشد');
+    const secondSubmissionId = v2Submit.json.submissionId;
+    createdSubmissionIds.push(secondSubmissionId);
+
+    const v2ListRes = await apiRequest('GET', `/api/forms/${testSlug}/submissions`);
+    assert.equal(v2ListRes.status, 200);
+    const v2SavedApi = parseSubmissionList(v2ListRes.json).find((item) => String(item.id) === String(secondSubmissionId));
+    assert.ok(v2SavedApi, 'رکورد ثبت‌شده روی نسخه ویرایش‌شده باید در API دیده شود');
+    assert.deepEqual(parseSubmissionData(v2SavedApi), editedPayload, 'فیلدهای نسخه ویرایش‌شده در بازخوانی API باید دقیقاً برابر باشند');
+
+    const v2DbRow = getDb().prepare('SELECT status, data_json FROM form_submissions WHERE id = ?').get(secondSubmissionId);
+    assert.ok(v2DbRow);
+    assert.deepEqual(JSON.parse(v2DbRow.data_json), editedPayload, 'فیلدهای نسخه ویرایش‌شده در دیتابیس موقت باید دقیقاً برابر باشند');
+
+    // ب) ویرایش وضعیت رکورد اول (بازبینی و تأیید توسط کاربر دوم) و بازخوانی مجدد
+    const reviewRes = await apiRequest(
+      'POST',
+      `/api/forms/${testSlug}/submissions/${firstSubmissionId}/review`,
+      { body: { status: 'approved' }, cookie: reviewerCookie }
+    );
+    assert.equal(reviewRes.status, 200, `تأیید رکورد توسط بازبین باید ۲۰۰ بدهد (پاسخ: ${reviewRes.text})`);
+    assert.equal(reviewRes.json.success, true);
+    assert.equal(reviewRes.json.status, 'approved');
+
+    const afterReviewList = await apiRequest('GET', `/api/forms/${testSlug}/submissions`, { cookie: reviewerCookie });
+    assert.equal(afterReviewList.status, 200);
+    const updatedViaApi = parseSubmissionList(afterReviewList.json).find((item) => String(item.id) === String(firstSubmissionId));
+    assert.ok(updatedViaApi, 'رکورد اول پس از ویرایش وضعیت باید در API موجود باشد');
+    assert.equal(updatedViaApi.status, 'approved', 'وضعیت رکورد در بازخوانی API پس از ویرایش باید approved باشد');
+
+    const updatedDbRow = getDb()
+      .prepare('SELECT status, data_json FROM form_submissions WHERE id = ?')
+      .get(firstSubmissionId);
+    assert.equal(updatedDbRow.status, 'approved', 'وضعیت رکورد در دیتابیس موقت پس از ویرایش باید approved باشد');
+  });
+
+  it('۴. رد شدن داده‌های نامعتبر (نبود فیلد الزامی، عدد خارج از بازه، تاریخ نامعتبر، client_token و بازبینی نامعتبر)', async () => {
+    const db = getDb();
+    const countBefore = db
+      .prepare('SELECT COUNT(*) AS n FROM form_submissions WHERE form_id = ?')
+      .get(createdFormId).n;
+
+    // الف) نبود فیلدهای الزامی (record_name، role_title، edit_reason)
+    const missingReq = await apiRequest('POST', `/api/forms/${testSlug}/submit`, {
+      body: { notes: 'داده ناقص بدون فیلدهای الزامی' },
+    });
+    assert.equal(missingReq.status, 400, `ارسال بدون فیلدهای الزامی باید ۴۰۰ بدهد (دریافتی: ${missingReq.status})`);
+
+    // ب) مقدار عددی خارج از بازه مجاز (score > 100)
+    const outOfRange = await apiRequest('POST', `/api/forms/${testSlug}/submit`, {
+      body: {
+        record_name: 'تست',
+        role_title: 'سرپرستار',
+        edit_reason: 'آزمون مقدار خارج از بازه',
+        score: 250,
+      },
+    });
+    assert.equal(outOfRange.status, 400, `امتیاز خارج از بازه (۲۵۰) باید ۴۰۰ بدهد (دریافتی: ${outOfRange.status})`);
+
+    // پ) تاریخ شمسی نامعتبر
+    const badDate = await apiRequest('POST', `/api/forms/${testSlug}/submit`, {
+      body: {
+        record_name: 'تست',
+        role_title: 'سرپرستار',
+        edit_reason: 'آزمون تاریخ نامعتبر',
+        entry_date: '1405/15/40',
+      },
+    });
+    assert.equal(badDate.status, 400, `تاریخ شمسی نامعتبر باید ۴۰۰ بدهد (دریافتی: ${badDate.status})`);
+
+    // ت) شناسه ضدتکرار (client_token) با قالب نامعتبر
+    const badToken = await apiRequest('POST', `/api/forms/${testSlug}/submit`, {
+      body: {
+        record_name: 'تست',
+        role_title: 'سرپرستار',
+        edit_reason: 'آزمون توکن نامعتبر',
+        client_token: 'invalid token with spaces !!!',
+      },
+    });
+    assert.equal(badToken.status, 400, `client_token نامعتبر باید ۴۰۰ بدهد (دریافتی: ${badToken.status})`);
+
+    // ث) بازبینی نامعتبر: رد رکورد دوم بدون دلیل الزامی (۴۰۰) و بازبینی توسط خود ثبت‌کننده (۴۰۳)
+    const secondSubmissionId = createdSubmissionIds[1];
+    const rejectWithoutReason = await apiRequest(
+      'POST',
+      `/api/forms/${testSlug}/submissions/${secondSubmissionId}/review`,
+      { body: { status: 'rejected', rejection_reason: '   ' }, cookie: reviewerCookie }
+    );
+    assert.equal(rejectWithoutReason.status, 400, `رد پاسخ بدون دلیل باید ۴۰۰ بدهد (دریافتی: ${rejectWithoutReason.status})`);
+
+    const selfReview = await apiRequest(
+      'POST',
+      `/api/forms/${testSlug}/submissions/${secondSubmissionId}/review`,
+      { body: { status: 'approved' }, cookie: sessionCookie }
+    );
+    assert.equal(selfReview.status, 403, `تأیید پاسخ توسط خود ثبت‌کننده باید ۴۰۳ بدهد (دریافتی: ${selfReview.status})`);
+
+    // ج) بازبینی مجدد رکورد اول که قبلاً تأیید نهایی شده (۴۰۹)
+    const doubleReview = await apiRequest(
+      'POST',
+      `/api/forms/${testSlug}/submissions/${firstSubmissionId}/review`,
+      { body: { status: 'rejected', rejection_reason: 'تلاش برای تغییر پس از نهایی‌شدن' }, cookie: reviewerCookie }
+    );
+    assert.equal(doubleReview.status, 409, `تغییر وضعیت پاسخ نهایی‌شده باید ۴۰۹ بدهد (دریافتی: ${doubleReview.status})`);
+
+    // اطمینان از اینکه هیچ رکورد نامعتبری در دیتابیس موقت درج نشده است
+    const countAfter = db
+      .prepare('SELECT COUNT(*) AS n FROM form_submissions WHERE form_id = ?')
+      .get(createdFormId).n;
+    assert.equal(countAfter, countBefore, 'داده‌های نامعتبر نباید هیچ رکوردی در دیتابیس موقت ثبت کرده باشند');
+  });
+
+  it('۵. ذخیره و بازخوانی روی فرم استاندارد موجود سامانه (monthly-program) در دیتابیس موقت', async () => {
     const db = getDb();
     const form = db
       .prepare("SELECT id, slug FROM forms WHERE slug = 'monthly-program' AND hospital_id = ? LIMIT 1")
@@ -388,7 +605,7 @@ describe('ذخیره و بازخوانی فرم روی دیتابیس موقت �
     assert.equal(dbData.head_nurse_notes, notesValue);
   });
 
-  it('۴. پاکسازی فقط داده‌های موقت همین آزمون و اثبات دست‌نخوردگی کامل دیتابیس زنده', () => {
+  it('۶. پاکسازی فقط داده‌های موقت همین آزمون و اثبات دست‌نخوردگی کامل دیتابیس زنده', () => {
     const db = getDb();
     for (const sid of createdSubmissionIds) {
       db.prepare('DELETE FROM form_submissions WHERE id = ?').run(sid);
