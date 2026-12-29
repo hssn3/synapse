@@ -1092,4 +1092,16 @@ router.post('/dev/commit', [
   } catch (err) { console.error('[Super] dev commit error:', err); res.status(400).json({ error: err.message || 'خطای کامیت' }); }
 });
 
+// پیش‌نمایش فقط‌خواندنی و شمارشی رکوردهای دارای نشان QA صریح — بدون محتوای رکورد، بدون نام شخص/بیمارستان و بدون مسیر حذف
+const { buildQaCleanupPreview } = require('../services/qa-cleanup-preview');
+router.get('/qa-cleanup-preview', (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json(buildQaCleanupPreview(db));
+  } catch (err) {
+    console.error('[Super] qa-cleanup-preview error:', err.message);
+    res.status(500).json({ error: 'خطای سرور در تهیه پیش‌نمایش شمارشی' });
+  }
+});
+
 module.exports = router;
