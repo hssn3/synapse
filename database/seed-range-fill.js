@@ -82,13 +82,24 @@ const AUDIT_TITLES = [
   'ممیزی داخلی کنترل عفونت',
   'ممیزی داخلی تجهیزات پزشکی',
 ];
-const WALK_TITLES = [
-  'بازدید مدیریتی ایمنی بیمار',
-  'راند مدیریتی بخش اورژانس',
-  'بازدید از واحد تغذیه و آشپزخانه',
-  'راند ایمنی محیط و تأسیسات',
-  'بازدید از اتاق عمل و ریکاوری',
+const WALK_UNIT_WARDS = new Set(['تغذیه', 'آزمایشگاه', 'رادیولوژی']);
+function formatWalkaroundDeptPhrase(department) {
+  const dept = String(department || '').trim();
+  if (!dept) return 'بیمارستان';
+  if (dept.startsWith('بخش ') || dept.startsWith('واحد ') || dept === 'اتاق عمل') return dept;
+  return WALK_UNIT_WARDS.has(dept) ? `واحد ${dept}` : `بخش ${dept}`;
+}
+const WALK_TITLE_BUILDERS = [
+  () => 'بازدید مدیریتی ایمنی بیمار',
+  (dept) => `راند مدیریتی ${formatWalkaroundDeptPhrase(dept)}`,
+  (dept) => `بازدید از ${formatWalkaroundDeptPhrase(dept)}`,
+  () => 'راند ایمنی محیط و تأسیسات',
+  (dept) => `بازدید مدیریتی ${formatWalkaroundDeptPhrase(dept)}`,
 ];
+function buildWalkaroundTitle(index, department, M) {
+  const builder = WALK_TITLE_BUILDERS[index % WALK_TITLE_BUILDERS.length];
+  return `${builder(department)} — ${M.jy}/${M.jm}`;
+}
 const COMPLAINTS = [
   ['شکایت', 'مدت انتظار در نوبت‌دهی درمانگاه طولانی بود.'],
   ['پیشنهاد', 'نصب تابلوی راهنمای بهتر در ورودی ساختمان.'],
@@ -216,17 +227,23 @@ function fillWalkarounds(HID, BY) {
   let n = 0;
   MONTHS.forEach((M, i) => {
     if (i % 2) return;
-    const title = `${WALK_TITLES[i % WALK_TITLES.length]} — ${M.jy}/${M.jm}`;
-    if (cnt('SELECT COUNT(*) c FROM management_walkarounds WHERE hospital_id=? AND title=?', [HID, title])) return;
+    const department = pick(r, WARDS);
+    const findingsCount = Math.floor(r() * 3) + 2;
+    const title = buildWalkaroundTitle(i, department, M);
+    const visitDate = g(M.jy, M.jm, 20);
+    if (cnt(
+      'SELECT COUNT(*) c FROM management_walkarounds WHERE hospital_id=? AND (title=? OR (visit_date=? AND summary LIKE ?))',
+      [HID, title, visitDate, '%' + TAG + '%']
+    )) return;
     query(`INSERT INTO management_walkarounds
              (id, hospital_id, title, visit_date, department, attendees, summary, status,
               conducted_by, created_by, created_at)
            VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      [uid(), HID, title, g(M.jy, M.jm, 20), pick(r, WARDS),
+      [uid(), HID, title, visitDate, department,
         'ریاست، مدیر بهبود کیفیت، مترون، مسئول ایمنی بیمار',
-        `${TAG} — ${Math.floor(r() * 3) + 2} مورد نیازمند اقدام شناسایی و به واحد مربوط ابلاغ شد.`,
+        `${TAG} — ${findingsCount} مورد نیازمند اقدام شناسایی و به واحد مربوط ابلاغ شد.`,
         // conducted_by کلیدِ خارجی به users است، نه نامِ متنیِ سمت
-        'closed', BY, BY, g(M.jy, M.jm, 20)]);
+        'closed', BY, BY, visitDate]);
     n++;
   });
   return n;
@@ -478,7 +495,17 @@ function clearSample() {
   return n;
 }
 
-module.exports = { runMigration, clearSample, TAG };
+module.exports = {
+  runMigration,
+  clearSample,
+  TAG,
+  WARDS,
+  MONTHS,
+  WALK_TITLE_BUILDERS,
+  formatWalkaroundDeptPhrase,
+  buildWalkaroundTitle,
+  fillWalkarounds,
+};
 
 if (require.main === module) {
   if (process.argv.includes('--clear')) clearSample();
