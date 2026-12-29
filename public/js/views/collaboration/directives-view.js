@@ -35,8 +35,8 @@ function renderDirectives(){
               ? '<span class="badge bg">جوابیه ثبت شد</span>'
               : d.is_read ? '<span class="badge bw">خوانده شد</span>' : '<span class="badge bd">جدید</span>'}</td>
         <td>${d.acknowledged_at
-              ? (d.ack_note ? `<span class="sub">${esc(d.ack_note)}</span>` : '')
-              : `<button class="btn btn-o btn-sm" data-open="${esc(d.id)}">مشاهده و جوابیه</button>`}</td>
+              ? `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}" aria-label="${esc(d.ack_note || 'مشاهده ابلاغیه')} — ${esc(d.title)}">${esc(d.ack_note || 'مشاهده ابلاغیه')}</button>`
+              : `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}">مشاهده و جوابیه</button>`}</td>
       </tr>`).join('');
 
     const rowsSent = sent.map(d => {
