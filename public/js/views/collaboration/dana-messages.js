@@ -363,6 +363,23 @@ async function removeMessage(id){
 // ==================== COMMITTEES ====================
 let COMS=[]; let openCommitteeId=null;
 const FA_FREQ={weekly:'هفتگی',monthly:'ماهانه',quarterly:'فصلی'};
+const COMMITTEE_ACRONYM_GLOSS=[
+  { key:'DTC', re:/\bDTC\b/g, fa:'کمیته دارو و درمان' },
+  { key:'DUE', re:/\bDUE\b/g, fa:'ارزیابی مصرف دارو' },
+  { key:'Sentinel', re:/\bSentinel\b/gi, fa:'رویدادهای جدی و غیرمنتظره ایمنی بیمار' },
+];
+function formatCommitteeAcronyms(text){
+  if(text===null||text===undefined) return '';
+  let out=String(text);
+  for(const item of COMMITTEE_ACRONYM_GLOSS){
+    out=out.replace(item.re,(m,offset,str)=>{
+      const after=str.slice(offset+m.length);
+      if(after.startsWith(' ('+item.fa)) return m;
+      return `${m} (${item.fa})`;
+    });
+  }
+  return out;
+}
 async function renderCommittees(){
   $('ptitle').textContent='کمیته‌های بیمارستان';
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
@@ -384,7 +401,7 @@ function drawCommittees(){
       <div style="display:flex;flex-wrap:wrap;gap:11px">
         ${COMS.map(c=>`<div class="ccard g" style="--ccolor:${esc(c.theme_color||'#d4af5a')}" onclick="toggleCommittee('${c.id}')">
           <span class="cdot"></span>
-          <div style="flex:1"><div style="color:var(--th);font-weight:600">${esc(c.name)}</div>
+          <div style="flex:1"><div style="color:var(--th);font-weight:600">${esc(formatCommitteeAcronyms(c.name))}</div>
           <div style="font-size:10px;color:var(--td);margin-top:3px">${esc(FA_FREQ[c.meeting_frequency]||c.meeting_frequency||'—')} · ${fa(c.meetings_count||0)} صورت‌جلسه${c.chairperson_name?' · رئیس: '+esc(c.chairperson_name):''}</div></div>
         </div>`).join('')}
       </div>`}
@@ -415,7 +432,7 @@ function printCommitteesRegister(){
     intro:'کمیته‌های الزامی و اختصاصی همراه با مسئول و تناوب جلسات.',
     meta:[['تعداد کمیته‌ها', fa(COMS.length)]],
     headers:['نام کمیته','تناوب جلسات','رئیس/مسئول','تعداد صورت‌جلسه'],
-    rows:COMS.map(c=>[esc(c.name),
+    rows:COMS.map(c=>[esc(formatCommitteeAcronyms(c.name)),
       FA_FREQ[c.meeting_frequency]||esc(c.meeting_frequency||'—'),
       esc(c.chairperson_name||'—'),
       fa(c.meetings_count||0)]),
@@ -435,7 +452,7 @@ async function loadCommitteeDetail(id){
     <div><h3>زمان‌بندی جلسات</h3><div class="sub">رزرو اتاق جلسه — تداخل رزرو در سرور رد می‌شود</div></div></div>
     <div class="pbody" id="comMeetings"><div class="empty">در حال بارگذاری…</div></div></div>
     <div class="panel gs"><div class="phd"><div class="abadge" style="background:${esc(c.theme_color)};border-color:${esc(c.theme_color)}">❖</div>
-    <div><h3>${esc(c.name)}</h3><div class="sub">صورت‌جلسات ثبت‌شده — طبق حداقل‌های سنجه‌ی الف-۱-۵-۲</div></div></div>
+    <div><h3>${esc(formatCommitteeAcronyms(c.name))}</h3><div class="sub">صورت‌جلسات ثبت‌شده — طبق حداقل‌های سنجه‌ی الف-۱-۵-۲</div></div></div>
     <div class="pbody" id="comMinutes"><div class="empty">در حال بارگذاری…</div></div></div>`;
   loadCommitteeMeetings(id);
   try{
