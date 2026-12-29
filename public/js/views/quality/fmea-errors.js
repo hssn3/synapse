@@ -162,6 +162,16 @@ async function saveFmea(){
 const MER_EVAL=['در انتظار بررسی','در حال بررسی','بسته‌شده'];
 const MER_EVAL_BDG={'در انتظار بررسی':'b2','در حال بررسی':'b3','بسته‌شده':'b1'};
 const MER_SEVERITY=['خفیف','متوسط','شدید','بحرانی'];
+const MER_SEV_DISPLAY={sentinel:'حادثه نگهبان (سنتینل)',severe:'شدید',moderate:'متوسط',minor:'خفیف',low:'خفیف',medium:'متوسط',high:'شدید',critical:'بحرانی',near_miss:'نزدیک به خطا','کم':'خفیف','زیاد':'شدید'};
+function formatErrTrackingCode(code){
+  const raw=String(code==null?'':code).trim();
+  return /^ERR(?:[-_]|\d)/i.test(raw)?raw:'بدون کد پیگیری';
+}
+function formatErrSeverity(sev){
+  const raw=String(sev==null?'':sev).trim();
+  if(!raw || raw==='—') return '—';
+  return MER_SEV_DISPLAY[raw.toLowerCase()]||raw;
+}
 let MER={list:[], view:'list', filters:{evaluation_status:''}, needsRca:false, lastCode:null};
 const canManageErrors = () => (S.user?.permissions||[]).includes('manage_medical_error_reports');
 const canSubmitErrors = () => { const p=S.user?.permissions||[]; return p.includes('submit_medical_error_report')||p.includes('manage_medical_error_reports'); };
@@ -235,11 +245,11 @@ function drawErrList(){
       <div class="tbl-wrap"><table>
         <thead><tr><th>کد رهگیری</th><th>شرح خطا</th><th>شدت</th><th>وضعیت بررسی</th><th>عملیات</th></tr></thead>
         <tbody>${MER.list.map(r=>{ const did=drowNext();
-          const SEV_FA={sentinel:'حادثه نگهبان (سنتینل)',severe:'شدید',moderate:'متوسط',minor:'خفیف',low:'کم',medium:'متوسط',high:'زیاد',critical:'بحرانی',near_miss:'نزدیک به خطا'};
-          const sevLabel=SEV_FA[String(r.severity||'').trim().toLowerCase()]||r.severity||'—';
+          const trackingLabel=formatErrTrackingCode(r.tracking_code);
+          const sevLabel=formatErrSeverity(r.severity);
           const wardLabel=r.error_ward||r.department||'بخش ثبت‌نشده';
           return `<tr>
-          <td style="color:var(--gdl);white-space:nowrap">${esc(r.tracking_code||'—')}</td>
+          <td style="color:var(--gdl);white-space:nowrap">${esc(trackingLabel)}</td>
           <td style="color:var(--th);white-space:normal;line-height:1.65">${esc(String(r.description||''))}
             <span class="tsub">${esc(wardLabel)}</span></td>
           <td style="white-space:nowrap">${esc(sevLabel)}</td>
