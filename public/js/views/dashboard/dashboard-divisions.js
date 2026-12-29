@@ -95,6 +95,10 @@ function renderDash(){
   const safetyIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
   const safetyScopeTag = safetyIsFullScope ? 'دامنه کل بیمارستان' : 'دامنه سمت شما';
   const safetyScopePath = safetyIsFullScope ? 'کل بیمارستان' : 'مسیر سمت شما';
+  const cachedResKey = _dashResCacheKey();
+  const cachedResFmt = (_dashResCache && _dashResCache.key === cachedResKey && _dashResCache.data)
+    ? _formatDashResolutions(_dashResCache.data)
+    : null;
 
   // ترتیبِ خواسته‌شده: اول آمارِ کار (کارت‌های شیشه‌ای KPI + نمودار توزیع)، بلافاصله
   // زیرش فهرستِ کارهای مهم (سنجه‌های ایمنی بیمارِ تکمیل‌نشده — اولویتِ اول
@@ -144,17 +148,17 @@ function renderDash(){
       <div class="kpi-progress"><div class="kpi-progress-bar ${st.wpct>=75?'bar-ok':(st.wpct>=45?'bar-wr':'bar-dn')}" style="width:${st.wpct}%"></div></div>
     </div>
 
-    <div class="kpi-card kpi-warning" role="button" tabindex="0" onclick="go('walkarounds')" title="مشاهده مصوبات و پیگیری‌ها">
+    <div class="kpi-card kpi-warning" role="button" tabindex="0" onclick="go('committees')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('committees')}" title="مشاهده مصوبات و پیگیری‌ها">
       <div class="kpi-header">
         <span class="kpi-title">مصوبات و پیگیری‌ها</span>
         <span class="kpi-icon">⚡</span>
       </div>
-      <div class="kpi-value" id="kpiActiveResolutions"><span style="font-size:1.3rem;color:var(--td)">…</span></div>
+      <div class="kpi-value" id="kpiActiveResolutions">${cachedResFmt ? cachedResFmt.valHtml : '<span style="font-size:1.3rem;color:var(--td)">…</span>'}</div>
       <div class="kpi-footer">
-        <span class="trend-badge trend-neutral" id="kpiResBadge">در حال استعلام</span>
-        <span id="kpiResSub">مصوبات در گردش</span>
+        <span class="${cachedResFmt ? cachedResFmt.badgeClass : 'trend-badge trend-neutral'}" id="kpiResBadge">${cachedResFmt ? cachedResFmt.badgeText : 'در حال استعلام'}</span>
+        <span id="kpiResSub">${cachedResFmt ? cachedResFmt.subText : 'مصوبات در گردش'}</span>
       </div>
-      <div class="kpi-progress"><div class="kpi-progress-bar bar-wr" id="kpiResBar" style="width:100%"></div></div>
+      <div class="kpi-progress"><div class="kpi-progress-bar bar-wr" id="kpiResBar" style="width:${cachedResFmt ? cachedResFmt.barWidth : '100%'}"></div></div>
     </div>
   </div>
   <div class="chartwrap">
@@ -221,34 +225,70 @@ function renderDash(){
   loadDashResolutions();
 }
 
+const DASH_RES_CACHE_TTL_MS = 60000;
+let _dashResCache = null;
+
+function _dashResCacheKey(){
+  const u = (typeof S !== 'undefined' && S && S.user) ? S.user : null;
+  const yr = (typeof S !== 'undefined' && S && S.year) ? S.year : '';
+  return [u ? (u.id || '') : '', u ? (u.role_code || '') : '', u ? (u.hospital_id || '') : '', yr].join('|');
+}
+
+function _formatDashResolutions(res){
+  const tasks = (res && res.tasks) || {};
+  const act = (res && res.active_resolutions != null) ? res.active_resolutions : ((tasks.assigned || 0) + (tasks.in_progress || 0));
+  const total = (res && res.total_resolutions != null) ? res.total_resolutions : (act + (tasks.completed || 0));
+  const pct = total ? Math.round((total - act) / total * 100) : 50;
+  return {
+    valHtml: `${fa(act)} <span style="font-size:1.1rem;font-weight:600;color:var(--tm);margin-right:2px">مصوبه فعال</span>`,
+    badgeClass: tasks.overdue ? 'trend-badge trend-down' : 'trend-badge trend-up',
+    badgeText: tasks.overdue ? `! ${fa(tasks.overdue)} سررسیدشده` : '✓ در گردش',
+    subText: `از مجموع ${fa(total || act)} مصوبه`,
+    barWidth: `${Math.min(100, Math.max(15, pct))}%`,
+  };
+}
+
+function _applyDashResolutions(fmt){
+  const valEl = $('kpiActiveResolutions');
+  const badgeEl = $('kpiResBadge');
+  const subEl = $('kpiResSub');
+  const barEl = $('kpiResBar');
+  if(valEl) valEl.innerHTML = fmt.valHtml;
+  if(badgeEl){
+    badgeEl.className = fmt.badgeClass;
+    badgeEl.textContent = fmt.badgeText;
+  }
+  if(subEl) subEl.textContent = fmt.subText;
+  if(barEl) barEl.style.width = fmt.barWidth;
+}
+
 async function loadDashResolutions(){
+  const key = _dashResCacheKey();
+  const now = Date.now();
+  const hasCached = !!(_dashResCache && _dashResCache.key === key && _dashResCache.data);
+  if (hasCached) {
+    _applyDashResolutions(_formatDashResolutions(_dashResCache.data));
+    if (now - _dashResCache.ts < DASH_RES_CACHE_TTL_MS) return;
+  }
   try {
     const res = await API.get('/dashboard');
-    const tasks = res.tasks || {};
-    const act = (res.active_resolutions != null) ? res.active_resolutions : ((tasks.assigned || 0) + (tasks.in_progress || 0));
-    const total = (res.total_resolutions != null) ? res.total_resolutions : (act + (tasks.completed || 0));
+    if (_dashResCacheKey() !== key) return;
+    _dashResCache = { key, ts: Date.now(), data: res || {} };
+    _applyDashResolutions(_formatDashResolutions(_dashResCache.data));
+  } catch(e) {
+    if (typeof API !== 'undefined' && typeof API.isAbortError === 'function' && API.isAbortError(e)) return;
+    if (hasCached) return;
     const valEl = $('kpiActiveResolutions');
     const badgeEl = $('kpiResBadge');
     const subEl = $('kpiResSub');
     const barEl = $('kpiResBar');
-    if(valEl) valEl.innerHTML = `${fa(act)} <span style="font-size:1.1rem;font-weight:600;color:var(--tm);margin-right:2px">مصوبه فعال</span>`;
-    if(badgeEl){
-      if(tasks.overdue){
-        badgeEl.className = 'trend-badge trend-down';
-        badgeEl.textContent = `! ${fa(tasks.overdue)} سررسیدشده`;
-      } else {
-        badgeEl.className = 'trend-badge trend-up';
-        badgeEl.textContent = `✓ در گردش`;
-      }
-    }
-    if(subEl) subEl.textContent = `از مجموع ${fa(total || act)} مصوبه`;
-    if(barEl){
-      const pct = total ? Math.round((total - act) / total * 100) : 50;
-      barEl.style.width = `${Math.min(100, Math.max(15, pct))}%`;
-    }
-  } catch(e) {
-    const valEl = $('kpiActiveResolutions');
     if(valEl) valEl.innerHTML = `${fa(0)} <span style="font-size:1.1rem;font-weight:600;color:var(--tm);margin-right:2px">مصوبه</span>`;
+    if(badgeEl){
+      badgeEl.className = 'trend-badge trend-neutral';
+      badgeEl.textContent = 'نامشخص';
+    }
+    if(subEl) subEl.textContent = 'خطا در استعلام مصوبات';
+    if(barEl) barEl.style.width = '0%';
   }
 }
 
