@@ -2078,5 +2078,58 @@ html[data-theme="light"] .islide-topbar .islide-page-title {
   text-shadow: none !important;
 }
 
+/* WCAG AA contrast fix for status pills (#dash, #errors) and Gen-6 raw score badge (#acc) */
+.gen6-raw-pill,
+html[data-theme="light"] .gen6-raw-pill {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+  border: 1px solid #d97706 !important;
+}
+html[data-theme="dark"] .gen6-raw-pill {
+  background: #451a03 !important;
+  color: #fde68a !important;
+  border: 1px solid #d97706 !important;
+}
+
+html[data-theme="light"] .bdg.b1,
+html[data-theme="light"] .bdg.ok {
+  background: #dcfce7 !important;
+  color: #065f46 !important;
+  border: 1px solid #86efac !important;
+}
+html[data-theme="light"] .bdg.b2,
+html[data-theme="light"] .bdg.wr {
+  background: #fef3c7 !important;
+  color: #78350f !important;
+  border: 1px solid #f59e0b !important;
+}
+html[data-theme="light"] .bdg.b3,
+html[data-theme="light"] .bdg.dn,
+html[data-theme="light"] .bdg.no {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+html[data-theme="dark"] .bdg.b1,
+html[data-theme="dark"] .bdg.ok {
+  background: #064e3b !important;
+  color: #a7f3d0 !important;
+  border: 1px solid #10b981 !important;
+}
+html[data-theme="dark"] .bdg.b2,
+html[data-theme="dark"] .bdg.wr {
+  background: #451a03 !important;
+  color: #fde68a !important;
+  border: 1px solid #d97706 !important;
+}
+html[data-theme="dark"] .bdg.b3,
+html[data-theme="dark"] .bdg.dn,
+html[data-theme="dark"] .bdg.no {
+  background: #450a0a !important;
+  color: #fecaca !important;
+  border: 1px solid #ef4444 !important;
+}
+
 
 
