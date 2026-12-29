@@ -164,8 +164,8 @@
     var safetyBook = 121;
     var safetyNa = Math.max(0, safetyBook - safetyTotal);
     var safetyLabel = safetyNa > 0
-      ? ('انطباق ایمنی بیمار — درصد وزنی (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA: کاربرد ندارد)')
-      : ('انطباق ایمنی بیمار — درصد وزنی (' + faNum(safetyTotal) + ' سنجه)');
+      ? ('انطباق ایمنی بیمار — درصد وزنی کل بیمارستان (' + faNum(safetyTotal) + ' قابل ارزیابی از ' + faNum(safetyBook) + ' کتاب · ' + faNum(safetyNa) + ' NA: کاربرد ندارد)')
+      : ('انطباق ایمنی بیمار — درصد وزنی کل بیمارستان (' + faNum(safetyTotal) + ' سنجه)');
 
     box.innerHTML =
       '<div class="gen6-exec-wrap">' +
@@ -198,7 +198,7 @@
         '<div class="gen6-kpi-grid">' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">رتبه رسمی واجدشرایط ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span>' + rankExplainHtml + '</div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66"><bdi dir="ltr">' + faNum(sc.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: <bdi dir="ltr">' + faNum(sc.min_axis_pct) + '٪</bdi></span></div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">' + safetyLabel + '</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق</span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">' + safetyLabel + '</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق · دامنه: کل بیمارستان (وزنی: کامل=۱، نسبی=۰٫۵)</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
         '<div class="gen6-gov-strip gen6-gov-strip--3">' +

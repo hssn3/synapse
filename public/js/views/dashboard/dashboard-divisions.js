@@ -92,6 +92,9 @@ function renderDash(){
   const gdeg = -90 + Math.max(0,Math.min(100,st.wpct))*1.8;
 
   const sfPct = st.sfT ? Math.round(st.sfF / st.sfT * 100) : 0;
+  const safetyIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
+  const safetyScopeTag = safetyIsFullScope ? 'دامنه کل بیمارستان' : 'دامنه سمت شما';
+  const safetyScopePath = safetyIsFullScope ? 'کل بیمارستان' : 'مسیر سمت شما';
 
   // ترتیبِ خواسته‌شده: اول آمارِ کار (کارت‌های شیشه‌ای KPI + نمودار توزیع)، بلافاصله
   // زیرش فهرستِ کارهای مهم (سنجه‌های ایمنی بیمارِ تکمیل‌نشده — اولویتِ اول
@@ -115,15 +118,15 @@ function renderDash(){
       <div class="kpi-progress"><div class="kpi-progress-bar bar-ok" style="width:${st.pct}%"></div></div>
     </div>
 
-    <div class="kpi-card kpi-info" role="button" tabindex="0" onclick="go('measures')" title="سنجه‌های ایمنی بیمار">
+    <div class="kpi-card kpi-info" role="button" tabindex="0" onclick="go('measures')" title="سنجه‌های ایمنی بیمار (${safetyScopeTag} — نسبت انطباق کامل، بدون وزن)">
       <div class="kpi-header">
-        <span class="kpi-title">ایمنی بیمار ${help('safety')}</span>
+        <span class="kpi-title">ایمنی بیمار (${safetyScopeTag}) ${help('safety')}</span>
         <span class="kpi-icon">⛨</span>
       </div>
       <div class="kpi-value"><span class="pct-num"><span>٪</span><span>${fa(sfPct)}</span></span></div>
       <div class="kpi-footer">
         <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT)}</span>
-        <span>سنجه‌های ایمنی قابل ارزیابی</span>
+        <span>سنجه‌های ایمنی قابل ارزیابی ${safetyScopePath} · فقط انطباق کامل (بدون وزن)</span>
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
     </div>
@@ -170,7 +173,7 @@ function renderDash(){
         ${fa(st.na)} سنجه «غیرقابل ارزیابی» اعلام شده و از مخرج درصد آمادگی کنار گذاشته شده است —
         مخرج فعلی ${fa(st.total)} سنجه از ${fa(st.all)}.</div>`:''}
       <div style="margin-top:14px;padding-top:13px;border-top:1px dashed var(--bd);font-size:11.5px;color:var(--td)">
-        سنجه‌های ایمنی بیمار: <b style="color:var(--gdl)">${fa(st.sfF)} از ${fa(st.sfT)}</b> تکمیل‌شده ${help('safety')}</div>
+        سنجه‌های ایمنی بیمار (${safetyScopeTag}): <b style="color:var(--gdl)">${fa(st.sfF)} از ${fa(st.sfT)}</b> انطباق کامل (بدون وزن) ${help('safety')}</div>
     </div>
   </div>
   <div class="panel g">
