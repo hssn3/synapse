@@ -2091,18 +2091,25 @@ html[data-theme="dark"] .gen6-raw-pill {
   border: 1px solid #d97706 !important;
 }
 
+.bdg.b1,
+.bdg.ok,
 html[data-theme="light"] .bdg.b1,
 html[data-theme="light"] .bdg.ok {
   background: #dcfce7 !important;
   color: #065f46 !important;
   border: 1px solid #86efac !important;
 }
+.bdg.b2,
+.bdg.wr,
 html[data-theme="light"] .bdg.b2,
 html[data-theme="light"] .bdg.wr {
   background: #fef3c7 !important;
   color: #78350f !important;
   border: 1px solid #f59e0b !important;
 }
+.bdg.b3,
+.bdg.dn,
+.bdg.no,
 html[data-theme="light"] .bdg.b3,
 html[data-theme="light"] .bdg.dn,
 html[data-theme="light"] .bdg.no {
@@ -2129,6 +2136,41 @@ html[data-theme="dark"] .bdg.no {
   background: #450a0a !important;
   color: #fecaca !important;
   border: 1px solid #ef4444 !important;
+}
+
+/* Dashboard (#dash) KPI status/trend pills — WCAG AA >= 4.5:1 in light and dark themes */
+.trend-badge.trend-up,
+html[data-theme="light"] .trend-badge.trend-up {
+  background: #ccfbf1 !important;
+  color: #115e59 !important;
+  border: 1px solid #5eead4 !important;
+}
+.trend-badge.trend-down,
+html[data-theme="light"] .trend-badge.trend-down {
+  background: #fee2e2 !important;
+  color: #991b1b !important;
+  border: 1px solid #fca5a5 !important;
+}
+.trend-badge.trend-neutral,
+html[data-theme="light"] .trend-badge.trend-neutral {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+html[data-theme="dark"] .trend-badge.trend-up {
+  background: #083344 !important;
+  color: #67e8f9 !important;
+  border: 1px solid #06b6d4 !important;
+}
+html[data-theme="dark"] .trend-badge.trend-down {
+  background: #450a0a !important;
+  color: #fecaca !important;
+  border: 1px solid #ef4444 !important;
+}
+html[data-theme="dark"] .trend-badge.trend-neutral {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #475569 !important;
 }
 
 

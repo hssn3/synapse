@@ -66,6 +66,12 @@ test('status pills (#dash, #errors) and gen6 raw-score badge (#acc) meet WCAG AA
     { name: 'dark .bdg.b1 / .bdg.ok', selector: 'html[data-theme="dark"] .bdg.b1' },
     { name: 'dark .bdg.b2 / .bdg.wr', selector: 'html[data-theme="dark"] .bdg.b2' },
     { name: 'dark .bdg.b3 / .bdg.dn', selector: 'html[data-theme="dark"] .bdg.b3' },
+    { name: 'light #dash .trend-badge.trend-up', selector: 'html[data-theme="light"] .trend-badge.trend-up' },
+    { name: 'light #dash .trend-badge.trend-down', selector: 'html[data-theme="light"] .trend-badge.trend-down' },
+    { name: 'light #dash .trend-badge.trend-neutral', selector: 'html[data-theme="light"] .trend-badge.trend-neutral' },
+    { name: 'dark #dash .trend-badge.trend-up', selector: 'html[data-theme="dark"] .trend-badge.trend-up' },
+    { name: 'dark #dash .trend-badge.trend-down', selector: 'html[data-theme="dark"] .trend-badge.trend-down' },
+    { name: 'dark #dash .trend-badge.trend-neutral', selector: 'html[data-theme="dark"] .trend-badge.trend-neutral' },
   ];
 
   for (const t of targets) {
@@ -76,4 +82,9 @@ test('status pills (#dash, #errors) and gen6 raw-score badge (#acc) meet WCAG AA
       `${t.name} contrast ratio ${ratio.toFixed(2)}:1 (${fg} on ${bg}) is below WCAG AA 4.5:1`
     );
   }
+});
+
+test('clinical-light.css is bundled last so WCAG contrast rules take precedence', () => {
+  const { CSS_FILES } = require(path.join(ROOT, 'src/services/frontend-bundler'));
+  assert.equal(CSS_FILES[CSS_FILES.length - 1], 'css/clinical-light.css');
 });
