@@ -30,6 +30,7 @@ function restoreSubRouteState(p, params){
 
 function syncRouteHash(p, opts = {}){
   p = p || S.page || defaultLanding();
+  if(typeof resolveAppPageAlias === 'function') p = resolveAppPageAlias(p);
   let targetHash = '#' + encodeURIComponent(p);
   if(p === 'measures'){
     if(S.accDepth === 1){
@@ -323,9 +324,10 @@ function handleRoute(route, opts = {}){
   }
 
   // ۳. کلیه صفحات مجزای دیگر سامانه
-  if(isValidAppPage(route.page)){
-    restoreSubRouteState(route.page, route.params);
-    go(route.page, { skipHashUpdate: true });
+  const resolvedPage = (typeof resolveAppPageAlias === 'function') ? resolveAppPageAlias(route.page) : route.page;
+  if(isValidAppPage(resolvedPage)){
+    restoreSubRouteState(resolvedPage, route.params);
+    go(resolvedPage, { skipHashUpdate: true });
     return;
   }
 
@@ -340,7 +342,8 @@ function getInitialRoute(){
   }
 
   try {
-    const lastPage = sessionStorage.getItem('p_last_page');
+    const rawLastPage = sessionStorage.getItem('p_last_page');
+    const lastPage = (typeof resolveAppPageAlias === 'function') ? resolveAppPageAlias(rawLastPage) : rawLastPage;
     if(lastPage && (lastPage === 'acc' || isValidAppPage(lastPage))){
       return { raw: '#' + lastPage, page: lastPage, segments: [lastPage], subPath: '', params: {} };
     }

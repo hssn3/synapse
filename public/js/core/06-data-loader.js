@@ -346,9 +346,10 @@ const GATED_FEATURES=new Set(['measures','documents','checklists','audits','walk
 // پیش‌فرض امن-به‌سمت-باز: اگر S.features هنوز نیامده یا کلید در آن نیست، فعال فرض می‌شود
 // (دقیقاً همان قاعده‌ی سمت سرور در requireFeature — یک تغییر جدید نباید چیزی را بی‌جهت قفل کند)
 function featureEnabled(pageKey){
-  if(!GATED_FEATURES.has(pageKey)) return true;
-  if(!S.features || S.features[pageKey]===undefined) return true;
-  return !!S.features[pageKey];
+  const key = resolveAppPageAlias(pageKey);
+  if(!GATED_FEATURES.has(key)) return true;
+  if(!S.features || S.features[key]===undefined) return true;
+  return !!S.features[key];
 }
 // صفحه‌ی قفل — به‌جای محتوای واقعی، وقتی کاربر روی یک بخش غیرفعال کلیک می‌کند یا مستقیم لینکش را باز می‌کند
 function renderFeatureGate(pageKey){
@@ -416,14 +417,28 @@ const ALL_APP_PAGES = new Set([
   'patientrights', 'maternal', 'outpatient', 'directives', 'learn'
 ]);
 
+const APP_PAGE_ALIASES = Object.freeze({
+  announcements: 'directives',
+});
+
+function resolveAppPageAlias(p){
+  if(typeof p !== 'string') return p;
+  const key = p.trim();
+  if(!key) return key;
+  if(Object.prototype.hasOwnProperty.call(APP_PAGE_ALIASES, key)) return APP_PAGE_ALIASES[key];
+  const lower = key.toLowerCase();
+  if(Object.prototype.hasOwnProperty.call(APP_PAGE_ALIASES, lower)) return APP_PAGE_ALIASES[lower];
+  return key;
+}
+
 function isValidAppPage(p){
-  return typeof p === 'string' && ALL_APP_PAGES.has(p);
+  return typeof p === 'string' && ALL_APP_PAGES.has(resolveAppPageAlias(p));
 }
 
 window.__navigatingViaGo = false;
 
 function saveCurrentRouteState(p){
-  p = p || S.page;
+  p = resolveAppPageAlias(p || S.page);
   if(!p) return;
   try {
     sessionStorage.setItem('p_last_page', p);
@@ -446,7 +461,7 @@ function parseHashRoute(){
   if(!raw) return null;
   const [pathPart, queryPart] = raw.split('?');
   const segments = pathPart.split('/').map(s => decodeURIComponent(s).trim()).filter(Boolean);
-  const page = segments[0] || '';
+  const page = resolveAppPageAlias(segments[0] || '');
   const subPath = segments.slice(1).join('/');
   const params = {};
   if(queryPart){

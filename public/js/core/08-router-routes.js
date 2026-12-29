@@ -523,6 +523,7 @@ function go(p, opts = {}){
     if(typeof renderLogin === 'function') renderLogin();
     return;
   }
+  if(typeof resolveAppPageAlias === 'function') p = resolveAppPageAlias(p);
   if(!isValidAppPage(p)) p = defaultLanding();
   if(!$('content')) return;
   if(typeof API !== 'undefined' && typeof API.resetRouteAbort === 'function') API.resetRouteAbort();
@@ -556,7 +557,7 @@ function go(p, opts = {}){
   ({acc:renderAccHub, knowledge:renderKnowledge, duties:renderDutiesHub, dash:renderDash, inbox:renderInbox, messages:renderMessages, settings:renderSettings, measures:renderMeasures, learn:(typeof renderMeasureLearning==='function'?renderMeasureLearning:renderDash), reports:renderReports, reviewgaps:renderReviewGaps, users:renderUsers, committees:renderCommittees, documents:renderDocuments, checklists:renderChecklists, audits:renderAudits, walkarounds:renderWalkarounds, processes:renderProcesses, programs:renderPrograms, training:renderTraining, bsc:renderBsc, indicators:(typeof renderIndicatorSlidesView==='function'?renderIndicatorSlidesView:renderIndicators), calendar:renderCalendar, orgstructure:renderOrg, orgchart:renderOrgChart, nursing:renderNursing, support:renderSupport, management:renderManagement, headnurse:renderHeadNurse, staffshift:renderShiftSchedule, shiftatt:renderShiftAttendance, assets:renderFacilityAssets, pharmacy:renderPharmacy, disaster:renderDisaster, infection:renderInfection, occhealth:renderOccHealth, hrdev:renderHrDev, vendors:renderVendors, nsupervision:renderNsupervision, finance:renderFinance, patientfocus:renderPatientFocus, education:renderEducation, blood:renderBlood, lab:renderLab, imaging:renderImaging, errors:renderErrors, fmea:renderFmea, activities:renderActivities, guide:renderRoleGuide, profile:renderProfile, satisfaction:renderSatisfactionResults, followup:renderFollowup, doccodes:renderDocCodes, tenures:renderTenures, formbuilder:renderFormBuilder, forms:renderFormFiller,
     // ماژول‌های CRM و ایمنی بالینی — اضافه‌شده در فاز CRM
     crm:renderCrm, safesurgery:renderSafeSurgery, medrecon:renderMedRecon, waste:renderWasteLog,
-    directives:renderDirectives,
+    directives:renderDirectives, announcements:renderDirectives,
     // هاب‌های تخصصی فرآیندی اعتباربخشی (Rule 11)
     patientrights:(typeof renderPatientRightsHub==='function'?renderPatientRightsHub:renderDash),
     maternal:(typeof renderMaternalNeonatalHub==='function'?renderMaternalNeonatalHub:renderDash),
