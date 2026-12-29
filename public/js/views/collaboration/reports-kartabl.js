@@ -265,13 +265,41 @@ const HOSP_TYPES=['عمومی','خصوصی','تخصصی','فوق‌تخصصی','
 // ==================== پروفایل من ====================
 // صفحه‌ی کوچک شخصی: نمایش نام/نقش/بیمارستان کاربر واردشده + تغییر رمز عبور خودش.
 // اطلاعات کاربر از S.user (همان‌که در ورود گرفته شده) — درخواست شبکه‌ی جدید لازم نیست.
+const PF_AVATAR_ALLOWED_TYPES=['image/jpeg','image/png','image/webp'];
+const PF_AVATAR_MAX_BYTES=5*1024*1024;
 let _pfAvatarPicked=null;
+let _pfAvatarPending=null;
+function validateAvatarFile(file){
+  if(!file) return 'ابتدا یک فایل تصویر انتخاب کنید';
+  const type=String(file.type||'').toLowerCase();
+  const name=String(file.name||'').toLowerCase();
+  const extOk=/\.(jpe?g|png|webp)$/.test(name);
+  if((type && !PF_AVATAR_ALLOWED_TYPES.includes(type)) || (!type && !extOk)){
+    return 'نوع فایل مجاز نیست (فقط JPG، PNG یا WEBP)';
+  }
+  if(typeof file.size==='number' && file.size>PF_AVATAR_MAX_BYTES){
+    return 'حجم فایل بیش از حد مجاز است (حداکثر ۵ مگابایت)';
+  }
+  return null;
+}
 function formatAvatarFileStatus(state){
   if(!state || !state.name) return 'فایلی انتخاب نشده است';
   const kb=state.size?Math.max(1,Math.round(state.size/1024)):0;
   const kbText=kb?` (${typeof fa==='function'?fa(kb):kb} کیلوبایت)`:'';
-  const prefix=state.uploading?'در حال بارگذاری: ':'فایل انتخاب‌شده: ';
+  const prefix=state.uploading?'در حال بارگذاری: ':(state.pending?'آماده ذخیره: ':'فایل انتخاب‌شده: ');
   return `${prefix}<bdi class="pf-file-bdi">${esc(state.name)}</bdi>${kbText}`;
+}
+function syncAvatarActionButtons(show, busy){
+  const saveBtn=$('pf_avatar_save');
+  const cancelBtn=$('pf_avatar_cancel');
+  if(saveBtn){
+    saveBtn.style.display=show?'':'none';
+    saveBtn.disabled=!!busy;
+  }
+  if(cancelBtn){
+    cancelBtn.style.display=show?'':'none';
+    cancelBtn.disabled=!!busy;
+  }
 }
 function renderProfile(){
   $('ptitle').textContent='پروفایل من';
@@ -280,6 +308,7 @@ function renderProfile(){
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
   const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
   const avatarPicked=(_pfAvatarPicked && _pfAvatarPicked.userId===u.id && (!_pfAvatarPicked.avatarFile || _pfAvatarPicked.avatarFile===u.avatar_file))?_pfAvatarPicked:null;
+  const hasPending=!!(_pfAvatarPending && avatarPicked && avatarPicked.pending);
   const avatarFileDisplayHtml=formatAvatarFileStatus(avatarPicked);
   $('content').innerHTML=`
   <div class="panel g">
@@ -300,10 +329,13 @@ function renderProfile(){
     <div class="pbody">
       <div class="fg"><label for="pf_avatar">عکس پروفایل</label>
         <div class="pf-file-ctrl">
-          <input id="pf_avatar" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="submitAvatarUpload(this.files[0])">
+          <input id="pf_avatar" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="onAvatarFileSelected(this.files[0])">
           <button type="button" class="pf-file-btn" onclick="document.getElementById('pf_avatar').click()">انتخاب فایل</button>
           <span id="pf_avatar_name" class="pf-file-name${avatarPicked?' has-file':''}" aria-live="polite">${avatarFileDisplayHtml}</span>
+          <button type="button" id="pf_avatar_save" class="btn btn-g btn-sm" onclick="submitAvatarUpload()"${hasPending?'':' style="display:none"'}>ذخیره عکس پروفایل</button>
+          <button type="button" id="pf_avatar_cancel" class="btn btn-o btn-sm" onclick="cancelAvatarSelection()"${hasPending?'':' style="display:none"'}>لغو</button>
         </div>
+        <div class="sub" style="margin-top:6px">فرمت مجاز: JPG، PNG یا WEBP — حداکثر ۵ مگابایت (پس از انتخاب فایل، دکمه «ذخیره عکس پروفایل» را بزنید)</div>
       </div>
       <div class="docgrid">
         <div class="fg"><label>پیشوند احترامی</label><select id="pf_prefix" class="sel">
@@ -358,32 +390,66 @@ async function submitProfileInfo(){
     }
   }catch(e){ toast(e.message,true); }
 }
-async function submitAvatarUpload(file){
+function cancelAvatarSelection(){
   const nameEl=$('pf_avatar_name');
+  const inputEl=$('pf_avatar');
+  _pfAvatarPending=null;
+  _pfAvatarPicked=null;
+  if(inputEl) inputEl.value='';
+  if(nameEl){
+    nameEl.classList.remove('has-file');
+    nameEl.innerHTML=formatAvatarFileStatus(null);
+  }
+  syncAvatarActionButtons(false, false);
+}
+function onAvatarFileSelected(file){
   if(!file){
-    _pfAvatarPicked=null;
-    if(nameEl){
-      nameEl.classList.remove('has-file');
-      nameEl.innerHTML=formatAvatarFileStatus(null);
-    }
+    cancelAvatarSelection();
     return;
   }
+  const err=validateAvatarFile(file);
+  if(err){
+    cancelAvatarSelection();
+    toast(err,true);
+    return;
+  }
+  const nameEl=$('pf_avatar_name');
   const uid=S.user?S.user.id:null;
-  _pfAvatarPicked={userId:uid,avatarFile:null,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,uploading:true};
+  _pfAvatarPending=file;
+  _pfAvatarPicked={userId:uid,avatarFile:null,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,pending:true,uploading:false};
   if(nameEl){
     nameEl.classList.add('has-file');
     nameEl.innerHTML=formatAvatarFileStatus(_pfAvatarPicked);
   }
+  syncAvatarActionButtons(true, false);
+}
+async function submitAvatarUpload(explicitFile){
+  const file=explicitFile || _pfAvatarPending;
+  const err=validateAvatarFile(file);
+  if(err){
+    cancelAvatarSelection();
+    toast(err,true);
+    return;
+  }
+  const nameEl=$('pf_avatar_name');
+  const uid=S.user?S.user.id:null;
+  _pfAvatarPending=file;
+  _pfAvatarPicked={userId:uid,avatarFile:null,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,pending:false,uploading:true};
+  if(nameEl){
+    nameEl.classList.add('has-file');
+    nameEl.innerHTML=formatAvatarFileStatus(_pfAvatarPicked);
+  }
+  syncAvatarActionButtons(true, true);
   try{
     const {avatar_file}=await API.uploadAvatar(file);
     S.user.avatar_file=avatar_file;
-    _pfAvatarPicked={userId:uid,avatarFile:avatar_file,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,uploading:false};
+    _pfAvatarPending=null;
+    _pfAvatarPicked={userId:uid,avatarFile:avatar_file,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,pending:false,uploading:false};
     toast('عکس پروفایل به‌روزرسانی شد');
     renderProfile();
   }catch(e){
-    if(_pfAvatarPicked) _pfAvatarPicked.uploading=false;
-    if(nameEl) nameEl.innerHTML=formatAvatarFileStatus(_pfAvatarPicked);
-    toast(e.message,true);
+    cancelAvatarSelection();
+    toast(e.message || 'خطا در آپلود عکس پروفایل',true);
   }
 }
 async function submitChangePassword(){
