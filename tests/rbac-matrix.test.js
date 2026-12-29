@@ -86,5 +86,76 @@ describe('🛡️ RBAC / ABAC Matrix Enforcement Tests', () => {
     const perms = getUserPermissionSet({ id: 'sa-1', role_code: 'superadmin', is_super_admin: 1 });
     assert.deepEqual(perms, ['*']);
   });
+
+  it('۱۵. اندپوینت /api/rbac/my-permissions بدون نشست همچنان 401 برمی‌گرداند و با authRequired محافظت می‌شود', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const { authRequired } = require('../src/middleware/auth');
+    const routeSrc = fs.readFileSync(path.join(__dirname, '../src/modules/rbac/rbac.routes.js'), 'utf8');
+    assert.match(routeSrc, /router\.get\(['"]\/my-permissions['"]\s*,\s*authRequired\b/);
+
+    let statusCode = null;
+    let payload = null;
+    let nextCalled = false;
+    const req = { cookies: {}, headers: {} };
+    const res = {
+      status(code) { statusCode = code; return this; },
+      json(body) { payload = body; return this; },
+    };
+    authRequired(req, res, () => { nextCalled = true; });
+    assert.equal(nextCalled, false);
+    assert.equal(statusCode, 401);
+    assert.ok(payload && payload.error);
+  });
+
+  it('۱۶. رگرسیون 401: rbac-guard.js پیش از ورود fetch نمی‌زند و پس از ورود در enterApp همگام می‌شود', async () => {
+    const fs = require('fs');
+    const path = require('path');
+    const vm = require('vm');
+
+    const guardSrc = fs.readFileSync(path.join(__dirname, '../public/js/rbac-guard.js'), 'utf8');
+    const loaderSrc = fs.readFileSync(path.join(__dirname, '../public/js/core/06-data-loader.js'), 'utf8');
+    assert.match(loaderSrc, /if\s*\(window\.RbacGuard\)\s*RbacGuard\.sync\(\)/);
+
+    const calls = [];
+    const sandbox = {
+      document: {
+        readyState: 'complete',
+        addEventListener: () => {},
+        querySelectorAll: () => [],
+      },
+      fetch: async (url, opts) => {
+        calls.push({ url, opts });
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            user_id: 'u-role-1',
+            role_code: 'nurse',
+            permissions: ['form:monthly_program:view'],
+          }),
+        };
+      },
+      console,
+      Set,
+      Date,
+      String,
+    };
+    sandbox.window = sandbox;
+
+    vm.runInNewContext(guardSrc, sandbox);
+    assert.equal(calls.length, 0, 'پیش از وجود نشست نباید به /api/rbac/my-permissions درخواست ارسال شود');
+
+    sandbox.S = { user: { id: 'u-role-1' } };
+    await sandbox.RbacGuard.sync();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, '/api/rbac/my-permissions');
+    assert.equal(sandbox.can('monthly_program', 'view'), true);
+    assert.equal(sandbox.can('monthly_program', 'edit'), false);
+
+    // فراخوان تکراری بلافاصله بعد از enterApp نباید درخواست دوم بی‌مورد بفرستد
+    await sandbox.RbacGuard.sync();
+    assert.equal(calls.length, 1);
+  });
 });
 

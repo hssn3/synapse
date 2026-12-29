@@ -7,31 +7,52 @@
 
   let userPermissions = new Set();
   let currentRoleCode = null;
+  let syncPromise = null;
+  let lastSyncedUserId = null;
+  let lastSyncAt = 0;
 
-  async function syncPermissions() {
-    try {
-      const res = await fetch('/api/rbac/my-permissions', { credentials: 'same-origin' });
-      if (res.status === 401) {
-        // پیش از ورود هیچ نشستی وجود ندارد؛ این «خطا» نیست و نباید کنسول را قرمز کند.
-        // گاردریل پس از ورود دوباره همگام می‌شود (enterApp → RbacGuard.sync).
-        userPermissions = new Set();
-        currentRoleCode = null;
-        return;
-      }
-      if (res.ok) {
-        const data = await res.json();
-        currentRoleCode = data.role_code;
-        userPermissions = new Set(data.permissions || []);
-        applyRbacUiGuards();
-      }
-    } catch (e) {
-      console.warn('[RbacGuard] Could not sync permissions:', e.message);
+  async function syncPermissions(force) {
+    const activeUserId = (window.S && window.S.user && window.S.user.id != null)
+      ? String(window.S.user.id)
+      : null;
+
+    if (syncPromise) return syncPromise;
+    if (!force && activeUserId && activeUserId === lastSyncedUserId && currentRoleCode && (Date.now() - lastSyncAt) < 2000) {
+      applyRbacUiGuards();
+      return;
     }
+
+    syncPromise = (async () => {
+      try {
+        const res = await fetch('/api/rbac/my-permissions', { credentials: 'same-origin' });
+        if (res.status === 401) {
+          userPermissions = new Set();
+          currentRoleCode = null;
+          lastSyncedUserId = null;
+          lastSyncAt = 0;
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          currentRoleCode = data.role_code;
+          lastSyncedUserId = data.user_id != null ? String(data.user_id) : activeUserId;
+          lastSyncAt = Date.now();
+          userPermissions = new Set(data.permissions || []);
+          applyRbacUiGuards();
+        }
+      } catch (e) {
+        console.warn('[RbacGuard] Could not sync permissions:', e.message);
+      } finally {
+        syncPromise = null;
+      }
+    })();
+
+    return syncPromise;
   }
 
   function can(resource, action) {
     if (userPermissions.has('*') || userPermissions.has('*:*:*')) return true;
-    
+
     let domain = 'form';
     let target = resource;
     if (resource.includes(':')) {
@@ -42,7 +63,7 @@
 
     const key = `${domain}:${target}:${action}`;
     const wildcard = `${domain}:${target}:*`;
-    
+
     return userPermissions.has(key) || userPermissions.has(wildcard);
   }
 
@@ -85,10 +106,14 @@
 
   window.can = can;
 
-  // همگام‌سازی پس از بارگذاری DOM
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncPermissions);
-  } else {
-    syncPermissions();
+  // همگام‌سازی خودکار فقط وقتی نشست فعال قبلاً بارگذاری شده باشد؛
+  // در صفحه ورود (پیش از احراز هویت) نباید درخواست /api/rbac/my-permissions ارسال شود
+  // تا خطای 401 در کنسول مرورگر ثبت نشود. پس از ورود/بازیابی نشست، enterApp → RbacGuard.sync() اجرا می‌شود.
+  if (window.S && window.S.user) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => syncPermissions());
+    } else {
+      syncPermissions();
+    }
   }
 })(window);
