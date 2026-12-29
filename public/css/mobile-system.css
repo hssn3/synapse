@@ -733,3 +733,277 @@
     box-sizing: border-box !important;
   }
 }
+
+/* --------------------------------------------------------------------------
+   ۱۲) نمای کارتی موبایل (≤520px) برای سه جدول کلیدی:
+       ۱) گزارش خطا و وقایع  ۲) چک‌لیست‌های ارزیابی  ۳) بازدید میدانی ایمنی بیمار
+       دسکتاپ (>520px) و جدول داشبورد بدون هیچ تغییری دست‌نخورده باقی می‌مانند.
+   -------------------------------------------------------------------------- */
+@media (max-width: 520px) {
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap,
+  .panel:has(#chk_q) .tbl-wrap,
+  .panel:has(#wa_q) .tbl-wrap {
+    overflow-x: visible !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 8px !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table,
+  .panel:has(#chk_q) .tbl-wrap > table,
+  .panel:has(#wa_q) .tbl-wrap > table {
+    display: block !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > thead,
+  .panel:has(#chk_q) .tbl-wrap > table > thead,
+  .panel:has(#wa_q) .tbl-wrap > table > thead {
+    display: none !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])),
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])),
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 12px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])),
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])),
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 6px 10px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    border: none !important;
+    position: static !important;
+    right: auto !important;
+    z-index: auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    text-align: right !important;
+    line-height: 1.65 !important;
+  }
+
+  /* خنثی‌سازی کامل ستون چسبان اول در هر دو تم تیره و روشن داخل نمای کارتی */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child {
+    position: static !important;
+    right: auto !important;
+    z-index: auto !important;
+    background: transparent !important;
+    border-left: none !important;
+    box-shadow: none !important;
+    padding: 0 0 8px 0 !important;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.14) !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child,
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])):hover > td:first-child,
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child,
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])):hover > td:first-child,
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child,
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])):hover > td:first-child {
+    position: static !important;
+    right: auto !important;
+    background: transparent !important;
+    border-left: none !important;
+    border-bottom: 1px dashed #cbd5e1 !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child[style*="var(--gdl)"],
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:first-child[style*="var(--gdl)"] {
+    color: #0f3b66 !important;
+    font-weight: 700 !important;
+  }
+
+  /* برچسب فیلدها در نمای کارتی */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--td, #94a3b8) !important;
+    flex-shrink: 0 !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before,
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before,
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td::before {
+    color: #475569 !important;
+  }
+
+  /* برچسب ستون‌های جدول ۱: گزارش خطا و وقایع */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(1)::before { content: "کد رهگیری"; }
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2)::before { content: "شرح خطا"; }
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(3)::before { content: "شدت"; }
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(4)::before { content: "وضعیت بررسی"; }
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before { content: "عملیات"; }
+
+  /* برچسب ستون‌های جدول ۲: چک‌لیست‌های ارزیابی */
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(1)::before { content: "شماره"; }
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2)::before { content: "عنوان چک‌لیست"; }
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(3)::before { content: "تناوب پایش"; }
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(4)::before { content: "وضعیت"; }
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before { content: "عملیات"; }
+
+  /* برچسب ستون‌های جدول ۳: بازدید میدانی ایمنی بیمار */
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(1)::before { content: "عنوان بازدید"; }
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2)::before { content: "تاریخ"; }
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(3)::before { content: "مصوبه‌ها"; }
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(4)::before { content: "وضعیت"; }
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before { content: "عملیات"; }
+
+  /* نمایش کامل و بدون بریدگی متن‌های طولانی (شرح خطا، عنوان چک‌لیست، عنوان بازدید) */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2),
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(2),
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(1) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-height: none !important;
+    -webkit-line-clamp: unset !important;
+    line-height: 1.75 !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tsub,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tsub,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tsub {
+    display: block !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    margin-top: 2px !important;
+    line-height: 1.55 !important;
+  }
+
+  /* نوار عملیات کارت: دسترس‌پذیر بدون اسکرول افقی با چینش چندخطی دکمه‌ها */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5),
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5),
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5) {
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  html[data-theme="light"] .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5),
+  html[data-theme="light"] .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5),
+  html[data-theme="light"] .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5) {
+    border-top-color: #e2e8f0 !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td:nth-child(5)::before {
+    flex: 0 0 100% !important;
+    margin-bottom: 2px !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .tgl {
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+    white-space: normal !important;
+    max-width: 100% !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg,
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg,
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:not(:has(> td[colspan])) > td .bdg {
+    max-width: 100% !important;
+    white-space: normal !important;
+    line-height: 1.45 !important;
+  }
+
+  /* ردیف جزئیات بازشونده (drowRow) بدون ایجاد سرریز افقی و بدون باز کردن ردیف‌های بسته */
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr.open:has(> td[colspan]),
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr[style*="table-row"]:has(> td[colspan]),
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr.open:has(> td[colspan]),
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr[style*="table-row"]:has(> td[colspan]),
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr.open:has(> td[colspan]),
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr[style*="table-row"]:has(> td[colspan]) {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:has(> td[colspan]) > td[colspan],
+  .panel:has(#chk_q) .tbl-wrap > table > tbody > tr:has(> td[colspan]) > td[colspan],
+  .panel:has(#wa_q) .tbl-wrap > table > tbody > tr:has(> td[colspan]) > td[colspan] {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    position: static !important;
+    right: auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border-left: none !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    padding: 10px 12px !important;
+  }
+
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:has(> td[colspan]) > td[colspan] label,
+  .panel:has(select[onchange*="setErrFilter"]) .tbl-wrap > table > tbody > tr:has(> td[colspan]) > td[colspan] select {
+    flex-wrap: wrap !important;
+    max-width: 100% !important;
+  }
+}
