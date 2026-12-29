@@ -131,6 +131,34 @@ async function renderFormFiller(paramSlug) {
 
   try {
     const formDef = await API.get(`/forms/${slug}`);
+    const user = (typeof S !== 'undefined' && S && S.user) ? S.user : null;
+    const roleCode = user ? (user.role_code || user.role || '') : '';
+    const userPerms = Array.isArray(user && user.permissions) ? user.permissions : [];
+    const isAdminRole = roleCode === 'super_admin' || roleCode === 'admin' || userPerms.includes('*');
+    const permList = Array.isArray(formDef.permissions) ? formDef.permissions : [];
+    const roleAliases = roleCode === 'staff_nurse'
+      ? ['staff_nurse', 'nurse']
+      : (roleCode === 'nurse' ? ['nurse', 'staff_nurse'] : (roleCode ? [roleCode] : []));
+    const matchedAcl = permList.find((p) => p && roleAliases.includes(p.role_code)) || null;
+    const canFill = formDef.can_fill !== undefined
+      ? Boolean(formDef.can_fill)
+      : (matchedAcl ? Boolean(matchedAcl.can_fill) : (isAdminRole || permList.length === 0));
+
+    let fieldRules = {};
+    if (formDef.field_rules && typeof formDef.field_rules === 'object') {
+      fieldRules = formDef.field_rules;
+    } else if (formDef.fieldRules && typeof formDef.fieldRules === 'object') {
+      fieldRules = formDef.fieldRules;
+    } else if (matchedAcl && matchedAcl.field_rules_json) {
+      try {
+        const parsed = typeof matchedAcl.field_rules_json === 'string'
+          ? JSON.parse(matchedAcl.field_rules_json)
+          : matchedAcl.field_rules_json;
+        if (parsed && typeof parsed === 'object') fieldRules = parsed;
+      } catch (e) {
+        fieldRules = {};
+      }
+    }
     
     $('content').innerHTML = `
       <div class="panel g">
@@ -151,7 +179,9 @@ async function renderFormFiller(paramSlug) {
           </div>
         </div>
         <div class="pbody noprint">
-          <button id="formEngineSubmit" class="btn btn-g">ذخیره و ثبت</button>
+          ${canFill
+            ? '<button id="formEngineSubmit" class="btn btn-g">ذخیره و ثبت</button>'
+            : '<div id="formEngineReadOnlyNote" class="sub">این فرم برای سمت شما فقط‌خواندنی است و امکان ثبت ندارد.</div>'}
         </div>
       </div>
     `;
@@ -170,9 +200,10 @@ async function renderFormFiller(paramSlug) {
       container: 'formEngineContainer',
       schema: (formDef.version && formDef.version.schema) || formDef.current_schema || formDef.schema,
       uiSchema: (formDef.version && formDef.version.ui_schema) || formDef.current_ui_schema || {},
+      fieldRules,
       showActions: false,
       onSubmit: async (data) => {
-        if (submitting) return;
+        if (!canFill || submitting) return;
         submitting = true;
         const btn = document.getElementById('formEngineSubmit');
         if (btn) btn.disabled = true;
@@ -195,9 +226,12 @@ async function renderFormFiller(paramSlug) {
     window.currentFormEngine.render();
 
     // Wire up save button
-    document.getElementById('formEngineSubmit').onclick = () => {
-      window.currentFormEngine.handleSubmit();
-    };
+    const submitBtn = document.getElementById('formEngineSubmit');
+    if (submitBtn && canFill) {
+      submitBtn.onclick = () => {
+        window.currentFormEngine.handleSubmit();
+      };
+    }
 
   } catch (err) {
     $('content').innerHTML = '<div class="panel g"><div class="empty">خطا در بارگذاری فرم: ' + esc(err.message) + '</div></div>';
