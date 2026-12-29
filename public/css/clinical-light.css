@@ -2007,5 +2007,17 @@ html[data-theme="light"] .side-collapse-toggle:hover {
   }
 }
 
+/* Indicator Slides topbar badge & title contrast on white panel in Light Mode */
+html[data-theme="light"] .islide-topbar .islide-badge-chip {
+  background: linear-gradient(135deg, rgba(15, 59, 102, 0.08), rgba(13, 148, 136, 0.12)) !important;
+  color: #0f3b66 !important;
+  border: 1px solid rgba(15, 59, 102, 0.25) !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] .islide-topbar .islide-page-title {
+  color: #0f172a !important;
+  text-shadow: none !important;
+}
+
 
 
