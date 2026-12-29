@@ -380,6 +380,112 @@ function formatCommitteeAcronyms(text){
   }
   return out;
 }
+function normCommitteeName(s){
+  return String(s||'')
+    .replace(/[يى]/g,'ی')
+    .replace(/ك/g,'ک')
+    .replace(/[\u200c\u200b]/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+}
+const COMMITTEE_STANDARD_NAMES=new Set([
+  'پایش و سنجش کیفیت',
+  'مدیریت خطر حوادث و بلایا',
+  'مدیریت اطلاعات سلامت و فناوری',
+  'اخلاق پزشکی و رفتار حرفه‌ای',
+  'دارو و تجهیزات پزشکی',
+  'طب انتقال خون',
+  'حفاظت فنی و بهداشت کار',
+  'مرگ‌ومیر و عارضه‌شناسی',
+  'کنترل عفونت',
+  'بهداشت محیط',
+  'اورژانس بیمارستانی',
+  'ترویج تغذیه با شیر مادر',
+  'ترویج زایمان طبیعی و ایمن',
+  'اقتصاد درمان دارو و تجهیزات پزشکی',
+  'تیم مدیریت اجرایی',
+  'هم‌اندیشی مدیریت پرستاری',
+  'کارگروه آموزش به بیمار بخش‌ها',
+].map(normCommitteeName));
+const COMMITTEE_TYPE_FA={
+  pharmacy_equipment:'دارو و تجهیزات پزشکی',
+  pharmacoeconomics:'اقتصاد درمان',
+  pharmacy:'دارو و درمان',
+  patient_education:'آموزش به بیمار',
+  education:'آموزش',
+  mortality_morbidity:'مرگ‌ومیر و عارضه‌شناسی',
+  perinatal_mortality:'مرگ پریناتال',
+  child_mortality:'مرگ‌ومیر کودکان',
+  neonatal_resuscitation:'احیاء نوزادان',
+  accreditation:'اعتباربخشی',
+  blood:'هموویژلانس',
+  blood_bank:'طب انتقال خون',
+};
+function committeeSimilarityGroup(name){
+  const n=normCommitteeName(name);
+  if(!n) return null;
+  if(n.includes('دارو')) return 'drug_equipment';
+  if(n.includes('آموزش به بیمار')) return 'patient_education';
+  if(n.includes('مرگ')) return 'mortality';
+  return null;
+}
+function hasSimilarCommittees(allComs){
+  if(!Array.isArray(allComs)||allComs.length<2) return false;
+  const counts={};
+  for(const item of allComs){
+    const g=item&&committeeSimilarityGroup(item.name);
+    if(!g) continue;
+    counts[g]=(counts[g]||0)+1;
+    if(counts[g]>=2) return true;
+  }
+  return false;
+}
+function committeeSimilarSubtitle(c, allComs){
+  if(!c||!Array.isArray(allComs)) return '';
+  const grp=committeeSimilarityGroup(c.name);
+  if(!grp) return '';
+  const peers=allComs.filter(x=>x&&committeeSimilarityGroup(x.name)===grp);
+  if(peers.length<2) return '';
+  const parts=[];
+  const rawDesc=[c.description,c.scope,c.statement]
+    .map(v=>String(v||'').replace(/\[ادامهٔ این متن[^\]]*\]/g,'').trim())
+    .find(Boolean);
+  if(rawDesc){
+    const firstLine=rawDesc.split(/\r?\n/)[0].trim();
+    if(firstLine) parts.push(firstLine.length>56?firstLine.slice(0,55).trim()+'…':firstLine);
+  }
+  const isStd=COMMITTEE_STANDARD_NAMES.has(normCommitteeName(c.name));
+  const peerHasStd=peers.some(p=>COMMITTEE_STANDARD_NAMES.has(normCommitteeName(p.name)));
+  if(isStd) parts.push('کمیتهٔ الزامی استاندارد');
+  else if(peerHasStd) parts.push('کمیتهٔ افزودهٔ مرکز');
+  const typeKey=String(c.committee_type||'').trim();
+  const peerTypes=new Set(peers.map(p=>String(p.committee_type||'').trim()).filter(Boolean));
+  if(typeKey&&COMMITTEE_TYPE_FA[typeKey]&&peerTypes.size>1){
+    const typeLabel=COMMITTEE_TYPE_FA[typeKey];
+    if(!parts.some(p=>p.includes(typeLabel))) parts.push('حوزه: '+typeLabel);
+  }
+  const code=String(c.access_code||'').trim();
+  if(code){
+    parts.push('کد '+(typeof fa==='function'?fa(code):code));
+  }
+  if(!parts.length) return 'کمیتهٔ جداگانهٔ مصوب مرکز';
+  return parts.join(' · ');
+}
+function renderCommitteesGlossaryHtml(allComs){
+  const escFn=typeof esc==='function'?esc:(s=>String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])));
+  const glossItems=COMMITTEE_ACRONYM_GLOSS.map(item=>{
+    const label=item.key==='Sentinel'?'Sentinel (سنتینل)':item.key;
+    return `<span style="color:var(--th);font-weight:600">${escFn(label)}</span>: ${escFn(item.fa)}`;
+  }).join('<span style="margin:0 7px;opacity:.5">·</span>');
+  const similarNote=hasSimilarCommittees(allComs)
+    ?'<div class="com-similar-note" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--bdr)">یادداشت تمایز کمیته‌ها: کمیته‌های با نام‌های نزدیک (گروه دارو و تجهیزات، آموزش به بیمار و مرگ‌ومیر) کمیته‌های جداگانهٔ مصوب مرکز هستند و هر کدام پرونده و صورت‌جلسات مستقل دارند.</div>'
+    :'';
+  return `<div id="comGlossary" class="com-glossary" style="margin-bottom:14px;padding:10px 13px;border-radius:10px;border:1px solid var(--bdr);background:var(--card,rgba(255,255,255,.03));font-size:11.5px;line-height:1.9;color:var(--td)">`
+    +`<div style="color:var(--th);font-weight:600;margin-bottom:3px">واژه‌نامهٔ اختصارات کمیته‌ها</div>`
+    +`<div>${glossItems}</div>`
+    +similarNote
+    +`</div>`;
+}
 async function renderCommittees(){
   $('ptitle').textContent='کمیته‌های بیمارستان';
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
@@ -397,13 +503,15 @@ function drawCommittees(){
       <div class="sub">${fa(COMS.length)} کمیتهٔ مصوب مرکز (شامل ۱۷ کمیتهٔ الزامی استاندارد و بقیه کمیته‌ها و کارگروه‌های افزودهٔ مرکز) — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
       <button class="btn btn-o btn-sm noprint" onclick="printCommitteesRegister()">${ic('print')} چاپ فهرست</button></div>
     <div class="pbody">
+      ${renderCommitteesGlossaryHtml(COMS)}
       ${!COMS.length?'<div class="empty"><div class="ei">❖</div>کمیته‌ای ثبت نشده</div>':`
       <div style="display:flex;flex-wrap:wrap;gap:11px">
-        ${COMS.map(c=>`<div class="ccard g" style="--ccolor:${esc(c.theme_color||'#d4af5a')}" onclick="toggleCommittee('${c.id}')">
+        ${COMS.map(c=>{const sub=committeeSimilarSubtitle(c,COMS);return `<div class="ccard g" style="--ccolor:${esc(c.theme_color||'#d4af5a')}" onclick="toggleCommittee('${c.id}')">
           <span class="cdot"></span>
           <div style="flex:1"><div style="color:var(--th);font-weight:600">${esc(formatCommitteeAcronyms(c.name))}</div>
+          ${sub?`<div class="com-card-sub" style="font-size:10.5px;color:var(--td);margin-top:3px;line-height:1.6">${esc(sub)}</div>`:''}
           <div style="font-size:10px;color:var(--td);margin-top:3px">${esc(FA_FREQ[c.meeting_frequency]||c.meeting_frequency||'—')} · ${fa(c.meetings_count||0)} صورت‌جلسه${c.chairperson_name?' · رئیس: '+esc(c.chairperson_name):''}</div></div>
-        </div>`).join('')}
+        </div>`;}).join('')}
       </div>`}
     </div>
   </div>
