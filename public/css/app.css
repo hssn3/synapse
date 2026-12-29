@@ -384,15 +384,24 @@ input[type="file"]::file-selector-button{background:var(--subpanel);border:1px s
 border-radius:var(--rs);padding:7px 14px;font-family:inherit;font-size:12.5px;cursor:pointer;margin-left:10px;transition:.2s}
 input[type="file"]::file-selector-button:hover{border-color:var(--gd)}
 /* کنترل فارسی اختصاصی انتخاب فایل عکس پروفایل (#pf_avatar) */
-.pf-file-ctrl{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;padding:8px 12px;border-radius:var(--rs);background:var(--subpanel-2,rgba(0,0,0,.25));border:1px solid var(--bd);min-height:46px}
+.pf-file-ctrl{position:relative;display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;max-width:100%;box-sizing:border-box;padding:8px 12px;border-radius:var(--rs);background:var(--subpanel-2,rgba(0,0,0,.25));border:1px solid var(--bd);min-height:46px}
 .pf-file-ctrl:focus-within{border-color:var(--gd)}
 .fg input.pf-file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);white-space:nowrap;border:0;opacity:0;pointer-events:none}
-.pf-file-btn{background:var(--subpanel);border:1px solid var(--bd);color:var(--th);border-radius:var(--rs);padding:7px 14px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s;flex:none}
+.pf-file-btn{background:var(--subpanel);border:1px solid var(--bd);color:var(--th);border-radius:var(--rs);padding:7px 14px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.2s;flex:none;max-width:100%}
 .pf-file-btn:hover,.pf-file-btn:focus-visible{border-color:var(--gd);outline:none}
 .pf-file-name{font-size:12.5px;color:var(--td);min-width:0;flex:1 1 160px;overflow-wrap:anywhere;word-break:break-word;line-height:1.6}
 .pf-file-name.has-file{color:var(--th)}
 .pf-file-bdi{unicode-bidi:isolate;font-weight:600}
 html[data-theme="light"] .pf-file-btn{background:#fff;color:var(--th)}
+.pf-avatar-del-btn,.pf-avatar-del-confirm-btn{background:#b91c1c;color:#fff;border:1px solid #991b1b;flex:none;white-space:normal;max-width:100%;line-height:1.5}
+.pf-avatar-del-btn:hover,.pf-avatar-del-confirm-btn:hover{background:#991b1b;border-color:#7f1d1d}
+.pf-avatar-del-btn:disabled,.pf-avatar-del-confirm-btn:disabled{opacity:.65;cursor:not-allowed}
+.pf-avatar-confirm{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:8px;padding:10px 12px;border-radius:var(--rs);background:rgba(185,28,28,.12);border:1px solid rgba(220,38,38,.45);max-width:100%;box-sizing:border-box}
+.pf-avatar-confirm-msg{font-size:12.5px;font-weight:600;color:var(--th);line-height:1.7;min-width:0;flex:1 1 180px;overflow-wrap:anywhere;word-break:break-word}
+.pf-avatar-confirm-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+html[data-theme="light"] .pf-avatar-confirm{background:#fef2f2;border-color:#fca5a5}
+html[data-theme="light"] .pf-avatar-confirm-msg{color:#7f1d1d}
+html[data-theme="light"] .pf-avatar-confirm .btn-o{color:#1e293b;border-color:#94a3b8;background:#fff}
 .btn{padding:11px 22px;border-radius:22px;border:none;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:.2s;position:relative;overflow:hidden}
 .btn-g{background:linear-gradient(135deg,var(--gdl),var(--gd) 55%,var(--gdd));color:var(--em9);background-size:180% 180%;background-position:0 0}
 .btn-g::after{content:'';position:absolute;inset:0;background:var(--shine);background-size:220% 100%;background-position:130% 0;transition:background-position .55s ease}

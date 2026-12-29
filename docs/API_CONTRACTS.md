@@ -84,6 +84,7 @@
 | GET | /api/hospital/profile · /api/hospital/features | ورود | مشخصات و فیچرهای بیمارستان |
 | PUT | /api/profile/me | ورود | ویرایش پروفایل خودم |
 | POST | /api/profile/avatar | ورود | آپلود آواتار (فقط تصویر) |
+| DELETE | /api/profile/avatar | ورود | حذف آواتار کاربر جاری (فایل دیسک و ارجاع دیتابیس) |
 | GET | /api/users/roles/list | ورود + scope | نقش‌های بیمارستان |
 | GET | /api/users/audit-log | مجوز: view_audit_log | لاگ حسابرسی |
 | GET | /api/org-structure(+/:kind) · POST·PUT·DELETE /api/org-structure/:kind/:id | ورود / مجوز: manage_org_structure | ساختار سازمانی |

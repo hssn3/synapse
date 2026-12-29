@@ -269,6 +269,8 @@ const PF_AVATAR_ALLOWED_TYPES=['image/jpeg','image/png','image/webp'];
 const PF_AVATAR_MAX_BYTES=5*1024*1024;
 let _pfAvatarPicked=null;
 let _pfAvatarPending=null;
+let _pfAvatarConfirmDelete=false;
+let _pfAvatarDeleting=false;
 function validateAvatarFile(file){
   if(!file) return 'ابتدا یک فایل تصویر انتخاب کنید';
   const type=String(file.type||'').toLowerCase();
@@ -301,12 +303,30 @@ function syncAvatarActionButtons(show, busy){
     cancelBtn.disabled=!!busy;
   }
 }
+function syncAvatarDeleteUI(showConfirm, busy){
+  const confirmBox=$('pf_avatar_delete_confirm');
+  const delBtn=$('pf_avatar_delete');
+  const yesBtn=$('pf_avatar_delete_yes');
+  const cancelBtn=$('pf_avatar_delete_cancel');
+  if(confirmBox) confirmBox.style.display=showConfirm?'':'none';
+  if(delBtn) delBtn.disabled=!!busy;
+  if(yesBtn){
+    yesBtn.disabled=!!busy;
+    yesBtn.textContent=busy?'در حال حذف…':'تأیید حذف';
+  }
+  if(cancelBtn) cancelBtn.disabled=!!busy;
+}
 function renderProfile(){
   $('ptitle').textContent='پروفایل من';
   const u=S.user||{};
   const activeRoleLabel=(typeof getActiveRoleLabel==='function')?getActiveRoleLabel(u,''):(ROLE_FA[u.role_code]||u.role_title||'');
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
-  const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
+  const hasAvatar=!!(u.avatar_file && String(u.avatar_file).trim());
+  if(!hasAvatar){
+    _pfAvatarConfirmDelete=false;
+    _pfAvatarDeleting=false;
+  }
+  const avatarHtml=hasAvatar?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
   const avatarPicked=(_pfAvatarPicked && _pfAvatarPicked.userId===u.id && (!_pfAvatarPicked.avatarFile || _pfAvatarPicked.avatarFile===u.avatar_file))?_pfAvatarPicked:null;
   const hasPending=!!(_pfAvatarPending && avatarPicked && avatarPicked.pending);
   const avatarFileDisplayHtml=formatAvatarFileStatus(avatarPicked);
@@ -334,7 +354,16 @@ function renderProfile(){
           <span id="pf_avatar_name" class="pf-file-name${avatarPicked?' has-file':''}" aria-live="polite">${avatarFileDisplayHtml}</span>
           <button type="button" id="pf_avatar_save" class="btn btn-g btn-sm" onclick="submitAvatarUpload()"${hasPending?'':' style="display:none"'}>ذخیره عکس پروفایل</button>
           <button type="button" id="pf_avatar_cancel" class="btn btn-o btn-sm" onclick="cancelAvatarSelection()"${hasPending?'':' style="display:none"'}>لغو</button>
+          ${hasAvatar?`<button type="button" id="pf_avatar_delete" class="btn btn-sm pf-avatar-del-btn" onclick="requestAvatarDelete()"${_pfAvatarDeleting?' disabled':''}>حذف عکس پروفایل</button>`:''}
         </div>
+        ${hasAvatar?`
+        <div id="pf_avatar_delete_confirm" class="pf-avatar-confirm" role="region" aria-label="تأیید حذف عکس پروفایل" aria-live="polite"${_pfAvatarConfirmDelete?'':' style="display:none"'}>
+          <span class="pf-avatar-confirm-msg">آیا از حذف عکس پروفایل خود مطمئن هستید؟</span>
+          <div class="pf-avatar-confirm-actions">
+            <button type="button" id="pf_avatar_delete_yes" class="btn btn-sm pf-avatar-del-confirm-btn" onclick="confirmAvatarDelete()"${_pfAvatarDeleting?' disabled':''}>${_pfAvatarDeleting?'در حال حذف…':'تأیید حذف'}</button>
+            <button type="button" id="pf_avatar_delete_cancel" class="btn btn-o btn-sm" onclick="cancelAvatarDelete()"${_pfAvatarDeleting?' disabled':''}>لغو</button>
+          </div>
+        </div>`:''}
         <div class="sub" style="margin-top:6px">فرمت مجاز: JPG، PNG یا WEBP — حداکثر ۵ مگابایت (پس از انتخاب فایل، دکمه «ذخیره عکس پروفایل» را بزنید)</div>
       </div>
       <div class="docgrid">
@@ -403,6 +432,7 @@ function cancelAvatarSelection(){
   syncAvatarActionButtons(false, false);
 }
 function onAvatarFileSelected(file){
+  if(_pfAvatarConfirmDelete) cancelAvatarDelete();
   if(!file){
     cancelAvatarSelection();
     return;
@@ -445,11 +475,42 @@ async function submitAvatarUpload(explicitFile){
     S.user.avatar_file=avatar_file;
     _pfAvatarPending=null;
     _pfAvatarPicked={userId:uid,avatarFile:avatar_file,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,pending:false,uploading:false};
+    _pfAvatarConfirmDelete=false;
+    _pfAvatarDeleting=false;
     toast('عکس پروفایل به‌روزرسانی شد');
     renderProfile();
   }catch(e){
     cancelAvatarSelection();
     toast(e.message || 'خطا در آپلود عکس پروفایل',true);
+  }
+}
+function requestAvatarDelete(){
+  if(!S.user || !S.user.avatar_file || _pfAvatarDeleting) return;
+  _pfAvatarConfirmDelete=true;
+  syncAvatarDeleteUI(true, false);
+}
+function cancelAvatarDelete(){
+  if(_pfAvatarDeleting) return;
+  _pfAvatarConfirmDelete=false;
+  syncAvatarDeleteUI(false, false);
+}
+async function confirmAvatarDelete(){
+  if(!S.user || !S.user.avatar_file || _pfAvatarDeleting) return;
+  _pfAvatarDeleting=true;
+  syncAvatarDeleteUI(true, true);
+  try{
+    const res=await API.deleteAvatar();
+    S.user.avatar_file=null;
+    _pfAvatarPending=null;
+    _pfAvatarPicked=null;
+    _pfAvatarConfirmDelete=false;
+    _pfAvatarDeleting=false;
+    toast((res && res.message) || 'عکس پروفایل با موفقیت حذف شد');
+    renderProfile();
+  }catch(e){
+    _pfAvatarDeleting=false;
+    syncAvatarDeleteUI(_pfAvatarConfirmDelete, false);
+    toast((e && e.message) || 'خطا در حذف عکس پروفایل',true);
   }
 }
 async function submitChangePassword(){

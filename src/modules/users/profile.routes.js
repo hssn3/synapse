@@ -108,6 +108,20 @@ router.put('/profile/me', authRequired, (req, res) => {
   } catch (err) { console.error('[Profile] update error:', err); res.status(500).json({ error: 'خطای سرور' }); }
 });
 
+const SAFE_AVATAR_NAME_RE = /^avatar-[a-zA-Z0-9-]+\.(webp|png|jpe?g)$/i;
+
+function resolveSafeAvatarPath(avatarFile) {
+  if (typeof avatarFile !== 'string') return null;
+  const trimmed = avatarFile.trim();
+  if (!trimmed || trimmed !== path.basename(trimmed)) return null;
+  if (trimmed.includes('..') || trimmed.includes('/') || trimmed.includes('\\') || trimmed.includes('\0')) return null;
+  if (!SAFE_AVATAR_NAME_RE.test(trimmed)) return null;
+  const uploadRoot = path.resolve(config.upload.dir);
+  const candidate = path.resolve(uploadRoot, trimmed);
+  if (!candidate.startsWith(uploadRoot + path.sep)) return null;
+  return candidate;
+}
+
 router.post('/profile/avatar', authRequired, uploadSingle('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'فایلی ارسال نشده' });
   if (!req.file.mimetype.startsWith('image/')) return res.status(400).json({ error: 'فقط تصویر مجاز است' });
@@ -118,14 +132,66 @@ router.post('/profile/avatar', authRequired, uploadSingle('file'), async (req, r
     await compressImage(req.file.buffer, filePath);
     query('UPDATE users SET avatar_file = ?, updated_at = datetime(\'now\') WHERE id = ?', [filename, req.user.id]);
     if (old && old.avatar_file) {
-      const oldPath = path.join(config.upload.dir, old.avatar_file);
-      fs.unlink(oldPath, () => {});
+      const oldPath = resolveSafeAvatarPath(old.avatar_file);
+      if (oldPath) {
+        const sharedRef = query('SELECT 1 AS ok FROM users WHERE avatar_file = ? AND id != ? LIMIT 1', [old.avatar_file, req.user.id]).rows[0];
+        if (!sharedRef) fs.unlink(oldPath, () => {});
+      }
     }
     res.json({ avatar_file: filename });
   } catch (err) {
     if (err.isUploadValidation) return res.status(400).json({ error: err.message });
     console.error('[Profile] avatar upload error:', err);
     res.status(500).json({ error: 'خطای سرور' });
+  }
+});
+
+router.delete('/profile/avatar', authRequired, (req, res) => {
+  try {
+    const row = query('SELECT avatar_file FROM users WHERE id = ?', [req.user.id]).rows[0];
+    const currentFile = row && row.avatar_file ? String(row.avatar_file).trim() : '';
+    if (!currentFile) {
+      return res.json({
+        ok: true,
+        deleted: false,
+        avatar_file: null,
+        message: 'عکس پروفایلی برای حذف وجود ندارد',
+      });
+    }
+
+    query("UPDATE users SET avatar_file = NULL, updated_at = datetime('now') WHERE id = ?", [req.user.id]);
+
+    let fileRemoved = false;
+    const safePath = resolveSafeAvatarPath(currentFile);
+    if (safePath) {
+      const sharedRef = query('SELECT 1 AS ok FROM users WHERE avatar_file = ? AND id != ? LIMIT 1', [currentFile, req.user.id]).rows[0];
+      if (!sharedRef) {
+        try {
+          const stat = fs.lstatSync(safePath);
+          if (stat.isFile() && !stat.isSymbolicLink()) {
+            fs.unlinkSync(safePath);
+            fileRemoved = true;
+          }
+        } catch (unlinkErr) {
+          if (unlinkErr.code !== 'ENOENT') {
+            console.error('[Profile] avatar file unlink warning:', unlinkErr);
+          }
+        }
+      }
+    } else {
+      console.warn('[Profile] skipped unsafe avatar path during delete for user:', req.user.id);
+    }
+
+    return res.json({
+      ok: true,
+      deleted: true,
+      file_removed: fileRemoved,
+      avatar_file: null,
+      message: 'عکس پروفایل با موفقیت حذف شد',
+    });
+  } catch (err) {
+    console.error('[Profile] avatar delete error:', err);
+    return res.status(500).json({ error: 'خطای سرور در حذف عکس پروفایل' });
   }
 });
 

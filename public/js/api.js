@@ -223,6 +223,7 @@ const API = {
     return fetch('/api/profile/avatar', { method: 'POST', credentials: 'include', body: fd })
       .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'خطا در آپلود'); return d; });
   },
+  deleteAvatar() { return this.req('/profile/avatar', { method: 'DELETE' }); },
   // بکاپ و بازگردانی دیتابیس پلتفرم
   superBackupDownloadUrl() { return '/api/super/backup/download'; },
   superRestoreBackup(file, confirm_phrase) {
