@@ -136,9 +136,10 @@ function drawWaList(){
         <thead><tr><th>عنوان بازدید</th><th>تاریخ</th><th>مصوبه‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead>
         <tbody>${WA.list.map(w=>{ const did=drowNext();
           const pct=w.resolution_count?Math.round(w.resolution_done_count/w.resolution_count*100):0;
+          const dept=String(w.department||'').trim();
           return `<tr>
           <td style="color:var(--th)">${esc(w.title)}${exBdg(w)}
-            <span class="tsub">${esc(w.department||'بخش ثبت‌نشده')}</span></td>
+            <span class="tsub">${dept?`بخش: ${esc(dept)}`:'بخش ثبت‌نشده'}</span></td>
           <td style="white-space:nowrap">${faDateISO(w.visit_date)}</td>
           <td style="white-space:nowrap">${w.resolution_count?`<span class="bdg ${pct>=80?'b1':(pct>=50?'b2':'b3')}">${fa(w.resolution_done_count)}/${fa(w.resolution_count)} — ${fa(pct)}٪</span>`:'—'}</td>
           <td><span class="bdg ${WA_STATUS_BDG[w.status]||'b2'}">${WA_STATUS_FA[w.status]||w.status}</span></td>
