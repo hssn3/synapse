@@ -383,18 +383,44 @@
     min-width: 160px !important;
   }
 
-  /* ستون کد/شناسه در راست ثابت بماند تا هنگام اسکرول افقی گم نشود */
+  /* ستون کد/شناسه در راست ثابت بماند تا هنگام اسکرول افقی گم نشود — کنتراست WCAG در هر دو تم تیره و روشن */
   table th:first-child, table td:first-child {
     position: sticky !important;
     right: 0 !important;
     z-index: 3 !important;
-    background: rgba(14,17,23,0.96) !important;
+    background: #0e1117 !important;
+    color: #f1f5f9;
     box-shadow: -3px 0 6px rgba(0, 0, 0, 0.4) !important;
   }
 
   table thead th:first-child {
     z-index: 4 !important;
-    background: rgba(19,24,32,0.98) !important;
+    background: #131820 !important;
+    color: #f8fafc !important;
+  }
+
+  html[data-theme="light"] table th:first-child,
+  html[data-theme="light"] table td:first-child {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border-left: 1px solid #cbd5e1 !important;
+    box-shadow: -3px 0 8px rgba(15, 23, 42, 0.10) !important;
+  }
+
+  html[data-theme="light"] table tbody tr:hover td:first-child {
+    background: #f8fbff !important;
+  }
+
+  html[data-theme="light"] table td:first-child[style*="var(--gdl)"] {
+    color: #0f3b66 !important;
+    font-weight: 700 !important;
+  }
+
+  html[data-theme="light"] table thead th:first-child {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    box-shadow: -3px 0 8px rgba(15, 23, 42, 0.12) !important;
   }
 }
 
