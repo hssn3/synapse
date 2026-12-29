@@ -52,6 +52,24 @@ async function renderChecklists(isRetry){
   }
 }
 
+function chkQuestionCount(c){
+  if(c && c.item_count !== undefined && c.item_count !== null){
+    return Number(c.item_count) || 0;
+  }
+  return chkAllGroups().reduce((sum, g) => sum + ((g.items || []).length), 0);
+}
+function chkHasQuestions(c){
+  return chkQuestionCount(c) > 0;
+}
+function chkStatusLabel(c, hasQOverride){
+  const base = CL_STATUS_FA[c && c.status] || (c && c.status) || '';
+  const hasQ = typeof hasQOverride === 'boolean' ? hasQOverride : chkHasQuestions(c);
+  if(!hasQ){
+    return (c && c.status === 'draft') ? 'پیش‌نویس — بدون سؤال' : (base ? `${base} — بدون سؤال` : 'بدون سؤال');
+  }
+  return base;
+}
+
 function drawChkList(){
   const f=CHK.filters;
   $('content').innerHTML=`
@@ -87,16 +105,16 @@ function drawChkList(){
       ${!CHK.list.length?'<div class="empty"><div class="ei">✓</div>چک‌لیستی با این فیلترها یافت نشد</div>':`
       <div class="tbl-wrap"><table>
         <thead><tr><th>شماره</th><th>عنوان چک‌لیست</th><th>تناوب پایش</th><th>وضعیت</th><th>عملیات</th></tr></thead>
-        <tbody>${CHK.list.map(c=>{ const did=drowNext(); return `<tr>
+        <tbody>${CHK.list.map(c=>{ const did=drowNext(); const hasQ=chkHasQuestions(c); return `<tr>
           <td style="color:var(--gdl);white-space:nowrap">${esc(c.checklist_code||'—')}</td>
           <td style="color:var(--th);cursor:pointer" onclick="openChecklist('${c.id}')"><span style="font-weight:700;color:var(--gdl)">${esc(c.title)}</span>${exBdg(c)}
             <span class="tsub">${fa(c.item_count||0)} سؤال${c.domain_count?` در ${fa(c.domain_count)} حیطه`:''} — ${fa(c.submission_count||0)} پاسخ‌نامه ثبت‌شده</span></td>
           <td style="white-space:nowrap">${CL_CADENCE_SHORT[c.cadence]||'موردی'}
             ${c.due&&c.due.periodic?`<span class="tsub">${chkDueBadge(c.due)}</span>`:''}</td>
-          <td><span class="bdg ${CL_STATUS_BDG[c.status]||'b2'}">${CL_STATUS_FA[c.status]||c.status}</span></td>
+          <td><span class="bdg ${CL_STATUS_BDG[c.status]||'b2'}">${chkStatusLabel(c, hasQ)}</span></td>
           <td style="white-space:nowrap">
             <button class="tgl prim" onclick="openChecklist('${c.id}')">مشاهده و پایش</button>
-            ${canSubmitChecklists()?`<button class="tgl" onclick="fillChecklist('${c.id}')">✎ ثبت ارزیابی</button>`:''}
+            ${canSubmitChecklists()?(hasQ?`<button class="tgl" onclick="fillChecklist('${c.id}')">✎ ثبت ارزیابی</button>`:`<button type="button" class="tgl" disabled aria-disabled="true" title="این چک‌لیست هنوز سؤالی ندارد — امکان ثبت ارزیابی وجود ندارد" style="opacity:.55;cursor:not-allowed">✎ ثبت ارزیابی</button>`):''}
             ${drowBtn(did)}
           </td></tr>
           ${drowRow(did, 5, [
@@ -136,7 +154,7 @@ function printChecklistBank(){
       CL_COMPLETION_FA[c.completion_type]||esc(c.completion_type||'—'),
       fa(c.domain_count||0), fa(c.item_count||0), fa(c.submission_count||0),
       (c.due&&c.due.last_submitted_at)?faDateISO(c.due.last_submitted_at):'هرگز',
-      CL_STATUS_FA[c.status]||esc(c.status||'—')]),
+      chkStatusLabel(c)]),
     foot:'بانک چک‌لیست‌ها',
   });
 }
@@ -334,11 +352,25 @@ async function removeChecklist(id){
 }
 
 // ---------- نمای جزئیات و تکمیل ----------
-function chkGoto(view,id){ CHK.view=view; CHK.editId=id; S.page='checklists';
+function chkGoto(view,id,wardPref){ CHK.view=view; CHK.editId=id; S.page='checklists';
   document.querySelectorAll('.nitem[data-p]').forEach(n=>n.classList.toggle('on', n.dataset.p==='checklists'));
-  loadChkDetail(id,view); }
+  loadChkDetail(id,view,wardPref); }
 function openChecklist(id){ chkGoto('detail',id); }
-function fillChecklist(id){ CHK.answers={}; chkGoto('fill',id); }
+function fillChecklist(id,wardPref){
+  const listed=(CHK.list||[]).find(x=>String(x.id)===String(id));
+  if(listed && !chkHasQuestions(listed)){
+    toast('این چک‌لیست هنوز سؤالی ندارد و امکان ثبت ارزیابی برای آن وجود ندارد.', true);
+    return;
+  }
+  if(CHK.current && String(CHK.current.id)===String(id)){
+    const loadedCount=chkAllGroups().reduce((sum,g)=>sum+((g.items||[]).length),0);
+    if(loadedCount===0 && !(Number(CHK.current.item_count)||0)){
+      toast('این چک‌لیست هنوز سؤالی ندارد و امکان ثبت ارزیابی برای آن وجود ندارد.', true);
+      return;
+    }
+  }
+  CHK.answers={}; chkGoto('fill',id,wardPref);
+}
 
 async function loadChkDetail(id, view, wardPref){
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
@@ -348,7 +380,17 @@ async function loadChkDetail(id, view, wardPref){
     CHK.domains=(r.domains||[]).map(d=>({id:d.id, title:d.title, items:d.items||[]}));
     CHK.items=r.items||[];
     CHK.measurerRows=r.measurers||[]; CHK.measurers=CHK.measurerRows.map(u=>u.user_id);
-    if(view==='fill') return drawChkFill();
+    if(view==='fill'){
+      const totalQ=chkAllGroups().reduce((sum,g)=>sum+((g.items||[]).length),0);
+      if(!totalQ){
+        toast('این چک‌لیست هنوز سؤالی ندارد و امکان ثبت ارزیابی برای آن وجود ندارد.', true);
+        CHK.view='detail';
+        const {submissions}=await API.checklistSubmissions(id).catch(()=>({submissions:[]}));
+        CHK.subs=submissions||[];
+        return drawChkDetail();
+      }
+      return drawChkFill(wardPref);
+    }
     const {submissions}=await API.checklistSubmissions(id).catch(()=>({submissions:[]}));
     CHK.subs=submissions||[];
     drawChkDetail();
@@ -418,6 +460,7 @@ function drawChkDetail(){
   const c = CHK.current;
   const d = c && c.due;
   const subs = CHK.subs || [];
+  const hasQ = chkAllGroups().reduce((sum, g) => sum + ((g.items || []).length), 0) > 0;
   const wards = CHK.hospitalWards || ['اورژانس', 'مراقبت‌های ویژه (ICU)', 'قلب (CCU)', 'اتاق عمل جنرال', 'جراحی عمومی', 'داخلی', 'اطفال', 'زنان و زایمان', 'دیالیز', 'نوزادان (NICU)', 'آزمایشگاه', 'تصویربرداری', 'داروخانه', 'استریلیزاسیون (CSR)', 'بهداشت محیط', 'لاندری (رختشویخانه)', 'تغذیه و آشپزخانه', 'تأسیسات و مهندسی پزشکی'];
 
   // تحلیل آماری پاسخ‌نامه‌ها
@@ -461,11 +504,11 @@ function drawChkDetail(){
         <div class="sub">
           کد: <b style="color:var(--gdl)">${esc(c.checklist_code || 'بدون کد')}</b> ·
           تناوب پایش: <b style="color:var(--gdl)">${CL_CADENCE_FA[c.cadence] || 'موردی'}</b> ·
-          وضعیت: <span class="bdg ${CL_STATUS_BDG[c.status] || 'b2'}">${CL_STATUS_FA[c.status] || c.status}</span>
+          وضعیت: <span class="bdg ${CL_STATUS_BDG[c.status] || 'b2'}">${chkStatusLabel(c, hasQ)}</span>
         </div>
       </div>
       <button class="btn btn-o btn-sm" onclick="backToChkList()">◂ فهرست چک‌لیست‌ها</button>
-      ${canSubmitChecklists() ? `<button class="btn btn-g btn-sm" onclick="fillChecklist('${c.id}')">✎ + ثبت ارزیابی جدید</button>` : ''}
+      ${canSubmitChecklists() ? (hasQ ? `<button class="btn btn-g btn-sm" onclick="fillChecklist('${c.id}')">✎ + ثبت ارزیابی جدید</button>` : `<button type="button" class="btn btn-o btn-sm" disabled aria-disabled="true" title="این چک‌لیست هنوز سؤالی ندارد — امکان ثبت ارزیابی وجود ندارد" style="opacity:.55;cursor:not-allowed">✎ ثبت ارزیابی (بدون سؤال)</button>`) : ''}
       <button class="btn btn-o btn-sm" onclick="printBlankChecklist('${c.id}')">${ic('print')} چاپ برگه خام ارزیابی</button>
       ${subs.length ? `<button class="btn btn-o btn-sm" onclick="exportChecklistCsv('${c.id}')">⤓ خروجی CSV</button>` : ''}
       ${canManageChecklists() ? `<button class="btn btn-o btn-sm" onclick="editChecklist('${c.id}')">✎ ویرایش</button>` : ''}
@@ -541,7 +584,7 @@ function drawChkDetail(){
                 </div>
                 <div>
                   ${sub ? `<button class="tgl" style="font-size:11px" onclick="openChkSubmission('${sub.id}')">مشاهده</button>`
-                        : (canSubmitChecklists() ? `<button class="tgl prim" style="font-size:11px" onclick="fillChecklist('${c.id}','${jsArg(w)}')">+ ارزیابی</button>` : '')}
+                        : (canSubmitChecklists() && hasQ ? `<button class="tgl prim" style="font-size:11px" onclick="fillChecklist('${c.id}','${jsArg(w)}')">+ ارزیابی</button>` : '')}
                 </div>
               </div>`;
             }).join('')}
@@ -583,7 +626,7 @@ function drawChkDetail(){
       ${subs.length ? `<button class="btn btn-o btn-sm" onclick="exportChecklistCsv('${c.id}')">⤓ خروجی CSV</button>` : ''}
     </div>
     <div class="pbody">
-      ${!subs.length ? '<div class="empty">هنوز هیچ ارزیابی برای این چک‌لیست ثبت نشده است. از دکمه «+ ثبت ارزیابی جدید» نخستین مورد را ثبت کنید.</div>' : `
+      ${!subs.length ? (hasQ ? '<div class="empty">هنوز هیچ ارزیابی برای این چک‌لیست ثبت نشده است. از دکمه «+ ثبت ارزیابی جدید» نخستین مورد را ثبت کنید.</div>' : '<div class="empty">این چک‌لیست هنوز سؤالی ندارد؛ پس از افزودن سؤال، امکان ثبت ارزیابی فعال می‌شود.</div>') : `
       <div class="tbl-wrap"><table>
         <thead>
           <tr>
