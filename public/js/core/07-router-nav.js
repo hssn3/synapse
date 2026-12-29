@@ -404,26 +404,95 @@ function getActiveRoleLabel(u = S.user, fallback = ''){
   return (typeof ROLE_FA === 'object' && (ROLE_FA[u.role_code] || ROLE_FA[code])) || u.role_title || fallback;
 }
 
-// ساخت عنوان پویای سربرگ: «داشبورد [سمت] [پیشوند] [نام کاربر]»
-function getUserDashboardTitle(){
-  const u = S.user;
+// نرمال‌سازی سبک متن فارسی برای تشخیص تکرار نام سمت در نام نمایشی کاربر
+function normalizeTitleText(str){
+  return String(str || '')
+    .replace(/[\u200c\u200f\u200e]/g, ' ')
+    .replace(/[ي]/g, 'ی')
+    .replace(/[ك]/g, 'ک')
+    .replace(/[()（）\[\]«»"'،,:؛\-–—·|\/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+// استخراج نام شخصِ مستقل (در صورت وجود)؛ اگر full_name صرفاً تکرار/زیرمجموعه عنوان سمت یا نام نمونه بیمارستان باشد، خالی برمی‌گرداند
+function extractDistinctPersonName(fullName, roleName, hospitalName){
+  let raw = String(fullName || '').replace(/\s+/g, ' ').trim();
+  if(!raw) return '';
+
+  // ۱. حذف پیشوندهای عمومی جایگاه نمونه (مثل «خانم/آقای») و صفت «محترم»
+  let cleaned = raw
+    .replace(/^(?:(?:سرکار\s+)?خانم|(?:جناب\s+)?آقا[یي])\s*\/\s*(?:خانم|آقا[یي])\s+/u, '')
+    .replace(/\s+محترم(?=\s|$)/gu, '')
+    .trim();
+
+  // ۲. حذف نام بیمارستان از متن (دقیق یا الگوی عمومی «بیمارستان ...» / «مرکز درمانی ...»)
+  const hName = String(hospitalName || '').replace(/\s+/g, ' ').trim();
+  if(hName){
+    const idx = cleaned.indexOf(hName);
+    if(idx >= 0){
+      cleaned = `${cleaned.slice(0, idx)} ${cleaned.slice(idx + hName.length)}`.replace(/\s+/g, ' ').trim();
+    }
+  }
+  cleaned = cleaned
+    .replace(/(?:^|\s*[-–—·|،:]\s*|\s+)(?:بیمارستان|مرکز\s+درمانی)(?:\s+.*)?$/u, '')
+    .replace(/^[\s\-–—·|،:]+|[\s\-–—·|،:]+$/g, '')
+    .trim();
+
+  if(!cleaned) return '';
+
+  // ۳. اگر متن باقی‌مانده با نام سمت شروع می‌شود، نام سمت را از ابتدا جدا کن
+  const normRole = normalizeTitleText(roleName);
+  const roleBase = String(roleName || '').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  for(const candidate of [String(roleName || '').trim(), roleBase]){
+    if(candidate && cleaned.startsWith(candidate)){
+      cleaned = cleaned.slice(candidate.length).replace(/^[\s\-–—·|،:]+/, '').trim();
+      break;
+    }
+  }
+
+  // حذف شماره ردیف نمونه در انتهای عنوان سمت (مثل «شماره یک» در «سوپروایزر بالینی شماره یک»)
+  cleaned = cleaned.replace(/^شماره\s+(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده|[۰-۹0-9]+)$/u, '').trim();
+  if(!cleaned) return '';
+
+  // ۴. اگر متن باقی‌مانده صرفاً برچسب عمومی نقش/ادمین یا زیرمجموعه‌ای از کلمات خودِ نام سمت است، تکرار محسوب می‌شود
+  const normCleaned = normalizeTitleText(cleaned);
+  if(!normCleaned) return '';
+  if(/^(?:ادمین|کاربر|مسئول|مدیر|سرپرستار|پرستار|داروساز|سوپروایزر|کارشناس|سیستم|نمونه)(?:\s+(?:سیستم|بیمارستان|نمونه|اصلی|ارشد))?$/u.test(normCleaned)){
+    return '';
+  }
+  if(normRole){
+    const roleTokens = new Set(normRole.split(' ').filter(Boolean));
+    const cleanedTokens = normCleaned.split(' ').filter(Boolean);
+    if(cleanedTokens.length > 0 && cleanedTokens.every(t => roleTokens.has(t))){
+      return '';
+    }
+  }
+
+  return cleaned;
+}
+
+// ساخت عنوان پویای سربرگ: «داشبورد [سمت]» و در صورت وجود نام شخص مستقل «داشبورد [سمت] — [پیشوند] [نام شخص]»
+function getUserDashboardTitle(u = S.user){
   if(!u) return 'داشبورد';
   const roleName = getActiveRoleLabel(u, '');
-  const prefix = getUserTitlePrefix(u);
-  let name = (u.full_name || '').trim();
-  const wardRole = extractWardRoleLabel(name, u.hospital_name);
+  const rawName = (u.full_name || '').trim();
+  const wardRole = extractWardRoleLabel(rawName, u.hospital_name);
   if(wardRole){
     return `داشبورد ${wardRole}`.replace(/\s+/g, ' ').trim();
   }
-  // اگر پیشوند قبلاً در ابتدای نام ثبت شده، مجدداً تکرار نشود
-  let titleWithPrefix = name;
-  if(prefix){
-    if(!name.startsWith(prefix)){
-      titleWithPrefix = `${prefix} ${name}`;
+  const personName = extractDistinctPersonName(rawName, roleName, u.hospital_name);
+  let personLabel = personName;
+  if(personLabel){
+    const prefix = getUserTitlePrefix(u);
+    if(prefix && !personLabel.startsWith(prefix)){
+      personLabel = `${prefix} ${personLabel}`;
     }
   }
   let res = 'داشبورد';
   if(roleName) res += ` ${roleName}`;
-  if(titleWithPrefix && name !== roleName) res += ` ${titleWithPrefix}`;
+  if(personLabel){
+    res += roleName ? ` — ${personLabel}` : ` ${personLabel}`;
+  }
   return res.replace(/\s+/g, ' ').trim();
 }

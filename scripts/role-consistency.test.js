@@ -306,6 +306,70 @@ describe('یکدستی نام و ورود ۳۰ سمت سیناپس (فقط‌خ�
     assert.match(superBlock, /bcrypt\.compare/, 'مسیر super-login باید رمز را با bcrypt.compare بررسی کند');
   });
 
+  it('عنوان داشبورد همه کاربران فعال در ۳۰ سمت بدون تکرار نام سمت ساخته می‌شود و نام شخص مستقل با جداکننده خوانا می‌آید', () => {
+    const { ROLE_FA, canonicalRoleCode } = loadFrontendRoleMap();
+    const routerNavSrc = readText('public/js/core/07-router-nav.js');
+    const startIdx = routerNavSrc.indexOf('function getUserTitlePrefix');
+    assert.ok(startIdx >= 0, 'توابع عنوان داشبورد در 07-router-nav.js یافت نشدند');
+    const snippet = `${routerNavSrc.slice(startIdx)}\nthis.__OUT__ = { getActiveRoleLabel, getUserDashboardTitle };`;
+    const sandbox = { S: { user: null }, ROLE_FA, canonicalRoleCode };
+    vm.runInNewContext(snippet, sandbox, { filename: '07-router-nav.js' });
+    const { getActiveRoleLabel, getUserDashboardTitle } = sandbox.__OUT__;
+
+    const activeUsers = db.prepare(
+      `SELECT u.id, u.full_name, r.code AS role_code, r.title_fa AS role_title, h.name AS hospital_name
+       FROM users u
+       JOIN roles r ON u.role_id = r.id
+       LEFT JOIN hospitals h ON u.hospital_id = h.id
+       WHERE u.hospital_id = ? AND u.is_active = 1`
+    ).all(primaryHospital.id);
+
+    assert.ok(activeUsers.length >= 30, 'کاربران فعال بیمارستان نمونه نباید کمتر از ۳۰ نفر باشد');
+
+    const duplicated = [];
+    for (const u of activeUsers) {
+      sandbox.S.user = u;
+      const roleLabel = getActiveRoleLabel(u, '');
+      const title = getUserDashboardTitle(u);
+      assert.ok(title.startsWith('داشبورد '), `عنوان داشبورد باید با «داشبورد » شروع شود: ${title}`);
+      const occurrences = roleLabel ? title.split(roleLabel).length - 1 : 0;
+      if (occurrences !== 1) {
+        duplicated.push({ role_code: u.role_code, full_name: u.full_name, roleLabel, title, occurrences });
+      }
+      if (u.role_code === 'pharmacist') {
+        assert.equal(title, 'داشبورد داروساز');
+      }
+      if (u.role_code === 'social_worker') {
+        assert.equal(title, 'داشبورد مددکار اجتماعی');
+      }
+    }
+    assert.deepEqual(
+      duplicated,
+      [],
+      `تکرار یا فقدان نام سمت در عنوان داشبورد:\n${JSON.stringify(duplicated, null, 2)}`
+    );
+
+    assert.equal(
+      getUserDashboardTitle({
+        role_code: 'pharmacist',
+        role_title: 'داروساز',
+        full_name: 'زهرا احمدی',
+        title_prefix: 'دکتر',
+        hospital_name: 'بیمارستان نمونه شماره یک',
+      }),
+      'داشبورد داروساز — دکتر زهرا احمدی'
+    );
+    assert.equal(
+      getUserDashboardTitle({
+        role_code: 'pharmacist',
+        role_title: 'داروساز',
+        full_name: 'داروساز — دکتر زهرا احمدی',
+        hospital_name: 'بیمارستان نمونه شماره یک',
+      }),
+      'داشبورد داروساز — دکتر زهرا احمدی'
+    );
+  });
+
   it('بستن امن اتصال فقط‌خواندنی دیتابیس', () => {
     db.close();
     assert.equal(db.open, false);
