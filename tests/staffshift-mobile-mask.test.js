@@ -3,8 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+const Database = require('better-sqlite3');
 
 const ROOT = path.resolve(__dirname, '..');
 const SHIFT_SCHEDULE_PATH = path.join(ROOT, 'public/js/shift-schedule.js');
@@ -13,6 +15,7 @@ function createSandbox(apiOverrides = {}) {
   const dom = {
     content: { innerHTML: '' },
     ptitle: { textContent: '' },
+    ssStaffForm: { innerHTML: '' },
   };
   const win = {};
   const sandbox = {
@@ -142,3 +145,139 @@ test('renderShiftSchedule masks mobile column in #staffshift table without expos
   // Display-only guarantee: original staff records remain untouched
   assert.deepEqual(sampleStaff, snapshotBefore);
 });
+
+test('ssOpenStaffForm renders «شماره موبایل» label with full editable mobile value and saves via isolated temp SQLite DB', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'synapse-staffshift-edit-'));
+  const dbPath = path.join(tmpDir, 'staffshift-test.sqlite');
+  const db = new Database(dbPath);
+
+  try {
+    db.exec(`
+      CREATE TABLE ward_staff (
+        id TEXT PRIMARY KEY,
+        hospital_id TEXT NOT NULL,
+        ward TEXT NOT NULL,
+        first_name TEXT NOT NULL,
+        last_name TEXT NOT NULL,
+        gender TEXT NOT NULL,
+        personnel_code TEXT,
+        mobile TEXT,
+        position TEXT,
+        hire_date TEXT,
+        monthly_hour_quota INTEGER NOT NULL DEFAULT 169,
+        years_experience INTEGER,
+        extra_info TEXT DEFAULT '{}',
+        is_active INTEGER NOT NULL DEFAULT 1
+      );
+    `);
+
+    const initialMobile = '09123456761';
+    const updatedMobile = '09351112289';
+    db.prepare(`
+      INSERT INTO ward_staff
+        (id, hospital_id, ward, first_name, last_name, gender, personnel_code, mobile, position, hire_date, monthly_hour_quota, years_experience, extra_info, is_active)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+    `).run(
+      'st_edit_1',
+      'hosp_tmp_1',
+      'اورژانس',
+      'مریم',
+      'آزمایشی',
+      'زن',
+      'P-2061',
+      initialMobile,
+      'پرستار',
+      '1402-01-15',
+      169,
+      4,
+      JSON.stringify({ national_id: '', education: 'کارشناسی', marital_status: '', address: '', note: '' })
+    );
+
+    const readWardStaff = (ward) => db
+      .prepare('SELECT * FROM ward_staff WHERE hospital_id = ? AND ward = ? AND is_active = 1')
+      .all('hosp_tmp_1', ward)
+      .map((r) => ({ ...r, extra_info: JSON.parse(r.extra_info || '{}') }));
+
+    const { win, dom } = createSandbox({
+      shiftStaffList: async (ward) => ({ staff: readWardStaff(ward), can_edit: true }),
+      shiftStaffUpdate: async (id, body) => {
+        db.prepare(`
+          UPDATE ward_staff
+          SET first_name = ?, last_name = ?, gender = ?, personnel_code = ?, mobile = ?,
+              position = ?, hire_date = ?, monthly_hour_quota = ?, years_experience = ?, extra_info = ?
+          WHERE id = ? AND hospital_id = ?
+        `).run(
+          body.first_name,
+          body.last_name,
+          body.gender,
+          body.personnel_code || null,
+          body.mobile || null,
+          body.position || null,
+          body.hire_date || null,
+          Number(body.monthly_hour_quota) || 169,
+          body.years_experience === null || body.years_experience === '' ? null : Number(body.years_experience),
+          JSON.stringify(body.extra_info || {}),
+          id,
+          'hosp_tmp_1'
+        );
+        return { status: 'updated' };
+      },
+    });
+
+    // 1) Initial table view must mask mobile to 0912***61 and not leak full number
+    await win.renderShiftSchedule();
+    const initialRows = parseTableRows(dom.content.innerHTML);
+    assert.equal(initialRows.length, 1);
+    assert.equal(initialRows[0][3], '0912***61');
+    assert.equal(dom.content.innerHTML.includes(initialMobile), false);
+
+    // 2) Opening edit form must show label «شماره موبایل» and full editable value in #ss_mobile
+    win.ssOpenStaffForm('st_edit_1');
+    const formHtml = dom.ssStaffForm.innerHTML;
+    assert.match(
+      formHtml,
+      /<label>شماره موبایل<\/label>\s*<input\b[^>]*id="ss_mobile"[^>]*>/,
+      'Edit form must contain «شماره موبایل» label paired with #ss_mobile input'
+    );
+    const mobileInputMatch = formHtml.match(/<input\b[^>]*id="ss_mobile"[^>]*>/);
+    assert.ok(mobileInputMatch, 'Edit form must render <input id="ss_mobile">');
+    const mobileInputTag = mobileInputMatch[0];
+    assert.match(mobileInputTag, new RegExp(`value="${initialMobile}"`), 'Edit form #ss_mobile must prefill full unmasked mobile number');
+    assert.equal(mobileInputTag.includes('0912***61'), false, 'Edit form #ss_mobile must NOT prefill masked mobile');
+    assert.doesNotMatch(mobileInputTag, /\b(readonly|disabled)\b/i, 'Edit form #ss_mobile must be editable (not readonly/disabled)');
+
+    // 3) Saving edited mobile updates temp SQLite DB and re-renders masked value in table while keeping full value in edit form
+    dom.ss_fn = { value: 'مریم' };
+    dom.ss_ln = { value: 'آزمایشی' };
+    dom.ss_gender = { value: 'زن' };
+    dom.ss_code = { value: 'P-2061' };
+    dom.ss_mobile = { value: updatedMobile };
+    dom.ss_position = { value: 'پرستار' };
+    dom.ss_hire = { value: '1402-01-15' };
+    dom.ss_quota = { value: '169' };
+    dom.ss_exp = { value: '4' };
+    dom.ss_x_nid = { value: '' };
+    dom.ss_x_edu = { value: 'کارشناسی' };
+    dom.ss_x_marital = { value: '' };
+    dom.ss_x_address = { value: '' };
+    dom.ss_x_note = { value: '' };
+
+    await win.ssSaveStaff('st_edit_1');
+
+    const storedRow = db.prepare('SELECT mobile FROM ward_staff WHERE id = ?').get('st_edit_1');
+    assert.equal(storedRow.mobile, updatedMobile, 'Temp SQLite DB must persist full edited mobile number');
+
+    const updatedRows = parseTableRows(dom.content.innerHTML);
+    assert.equal(updatedRows[0][3], '0935***89', 'Table must display newly masked mobile after save');
+    assert.equal(dom.content.innerHTML.includes(updatedMobile), false, 'Full updated mobile must not appear in table HTML');
+
+    win.ssOpenStaffForm('st_edit_1');
+    const reopenedMatch = dom.ssStaffForm.innerHTML.match(/<input\b[^>]*id="ss_mobile"[^>]*>/);
+    assert.ok(reopenedMatch);
+    assert.match(reopenedMatch[0], new RegExp(`value="${updatedMobile}"`), 'Reopened edit form must show updated full mobile');
+  } finally {
+    try { db.close(); } catch { /* ignore */ }
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
