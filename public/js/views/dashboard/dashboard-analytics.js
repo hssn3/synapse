@@ -309,23 +309,16 @@ function renderAccHub(){
       </div>
     </div>` : '';
 
-  const curRoleLabel = (typeof getActiveRoleLabel === 'function' && S.user)
-    ? getActiveRoleLabel(S.user, 'کاربر سامانه')
-    : ((typeof ROLE_FA === 'object' && S.user)
-      ? (ROLE_FA[typeof canonicalRoleCode === 'function' ? canonicalRoleCode(S.user.role_code) : S.user.role_code] || S.user.role_title || 'کاربر سامانه')
-      : ((S.user && S.user.role_title) || 'کاربر سامانه'));
-
   $('content').innerHTML = `
     <div class="acc-hub-container">
-      <!-- نوار خوش‌آمدگویی بالا -->
+      <!-- نوار خوش‌آمدگویی بالا (کوتاه و بدون تکرار نام سمت؛ نام سمت در کارت پروفایل سایدبار نمایش داده می‌شود) -->
       <div class="acc-welcome-bar">
         <div class="acc-welcome-bar-right">
           <span style="color:#f7d070">✦</span>
-          <span>به پنل کاربری سیناپس خوش آمدید</span>
+          <span>به سیناپس خوش آمدید</span>
         </div>
         <div class="acc-welcome-bar-left">
           <span>سال ارزشیابی: <b>${fa(S.year||'1405')}</b></span>
-          <span>سمت فعال: <b>${esc(curRoleLabel)}</b></span>
         </div>
       </div>
 

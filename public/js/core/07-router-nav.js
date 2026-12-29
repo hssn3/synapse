@@ -475,27 +475,7 @@ function extractDistinctPersonName(fullName, roleName, hospitalName){
   return cleaned;
 }
 
-// ساخت عنوان پویای سربرگ: «داشبورد [سمت]» و در صورت وجود نام شخص مستقل «داشبورد [سمت] — [پیشوند] [نام شخص]»
+// عنوان کوتاه و تک‌خطی سربرگ داشبورد برای همه سمت‌ها (نام سمت یک‌جا و واضح در کارت پروفایل سایدبار نمایش داده می‌شود)
 function getUserDashboardTitle(u = S.user){
-  if(!u) return 'داشبورد';
-  const roleName = getActiveRoleLabel(u, '');
-  const rawName = (u.full_name || '').trim();
-  const wardRole = extractWardRoleLabel(rawName, u.hospital_name);
-  if(wardRole){
-    return `داشبورد ${wardRole}`.replace(/\s+/g, ' ').trim();
-  }
-  const personName = extractDistinctPersonName(rawName, roleName, u.hospital_name);
-  let personLabel = personName;
-  if(personLabel){
-    const prefix = getUserTitlePrefix(u);
-    if(prefix && !personLabel.startsWith(prefix)){
-      personLabel = `${prefix} ${personLabel}`;
-    }
-  }
-  let res = 'داشبورد';
-  if(roleName) res += ` ${roleName}`;
-  if(personLabel){
-    res += roleName ? ` — ${personLabel}` : ` ${personLabel}`;
-  }
-  return res.replace(/\s+/g, ' ').trim();
+  return 'داشبورد';
 }

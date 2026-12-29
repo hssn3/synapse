@@ -306,7 +306,7 @@ describe('یکدستی نام و ورود ۳۰ سمت سیناپس (فقط‌خ�
     assert.match(superBlock, /bcrypt\.compare/, 'مسیر super-login باید رمز را با bcrypt.compare بررسی کند');
   });
 
-  it('عنوان داشبورد همه کاربران فعال در ۳۰ سمت بدون تکرار نام سمت ساخته می‌شود و نام شخص مستقل با جداکننده خوانا می‌آید', () => {
+  it('عنوان و نوار خوش‌آمد داشبورد برای همه ۳۰ سمت کوتاه و بدون تکرار نام سمت است و نام سمت یک‌جا در کارت پروفایل سایدبار می‌ماند', () => {
     const { ROLE_FA, canonicalRoleCode } = loadFrontendRoleMap();
     const routerNavSrc = readText('public/js/core/07-router-nav.js');
     const startIdx = routerNavSrc.indexOf('function getUserTitlePrefix');
@@ -326,29 +326,23 @@ describe('یکدستی نام و ورود ۳۰ سمت سیناپس (فقط‌خ�
 
     assert.ok(activeUsers.length >= 30, 'کاربران فعال بیمارستان نمونه نباید کمتر از ۳۰ نفر باشد');
 
-    const duplicated = [];
+    const badTitles = [];
     for (const u of activeUsers) {
       sandbox.S.user = u;
       const roleLabel = getActiveRoleLabel(u, '');
       const title = getUserDashboardTitle(u);
-      assert.ok(title.startsWith('داشبورد '), `عنوان داشبورد باید با «داشبورد » شروع شود: ${title}`);
-      const occurrences = roleLabel ? title.split(roleLabel).length - 1 : 0;
-      if (occurrences !== 1) {
-        duplicated.push({ role_code: u.role_code, full_name: u.full_name, roleLabel, title, occurrences });
-      }
-      if (u.role_code === 'pharmacist') {
-        assert.equal(title, 'داشبورد داروساز');
-      }
-      if (u.role_code === 'social_worker') {
-        assert.equal(title, 'داشبورد مددکار اجتماعی');
+      assert.ok(roleLabel && roleLabel.trim().length > 0, `نام سمت برای کارت پروفایل سایدبار نباید خالی باشد: ${u.role_code}`);
+      if (title !== 'داشبورد' || (roleLabel && title.includes(roleLabel))) {
+        badTitles.push({ role_code: u.role_code, full_name: u.full_name, roleLabel, title });
       }
     }
     assert.deepEqual(
-      duplicated,
+      badTitles,
       [],
-      `تکرار یا فقدان نام سمت در عنوان داشبورد:\n${JSON.stringify(duplicated, null, 2)}`
+      `عنوان داشبورد برای همه سمت‌ها باید کوتاه («داشبورد») و بدون تکرار نام سمت باشد:\n${JSON.stringify(badTitles, null, 2)}`
     );
 
+    // حتی با نام شخص مستقل یا سمت بخشی سرپرستار، عنوان سربرگ داشبورد کوتاه و تک‌خطی می‌ماند
     assert.equal(
       getUserDashboardTitle({
         role_code: 'pharmacist',
@@ -357,17 +351,36 @@ describe('یکدستی نام و ورود ۳۰ سمت سیناپس (فقط‌خ�
         title_prefix: 'دکتر',
         hospital_name: 'بیمارستان نمونه شماره یک',
       }),
-      'داشبورد داروساز — دکتر زهرا احمدی'
+      'داشبورد'
     );
     assert.equal(
       getUserDashboardTitle({
-        role_code: 'pharmacist',
-        role_title: 'داروساز',
-        full_name: 'داروساز — دکتر زهرا احمدی',
+        role_code: 'head_nurse',
+        role_title: 'سرپرستار بخش',
+        full_name: 'سرپرستار بخش اورژانس بیمارستان نمونه شماره یک',
         hospital_name: 'بیمارستان نمونه شماره یک',
       }),
-      'داشبورد داروساز — دکتر زهرا احمدی'
+      'داشبورد'
     );
+
+    // کارت پروفایل سایدبار همچنان نام سمت را واضح نمایش می‌دهد و برچسب «داده نمونه» حفظ شده است
+    const routerRoutesSrc = readText('public/js/core/08-router-routes.js');
+    assert.match(routerRoutesSrc, /class="side-user-role"[^>]*>\$\{esc\(typeof getActiveRoleLabel/, 'نام سمت باید واضح در .side-user-role کارت پروفایل سایدبار بماند');
+    assert.match(routerRoutesSrc, /class="top-sample-badge"[^>]*>داده نمونه<\/span>/, 'برچسب «داده نمونه» در سربرگ باید حفظ شود');
+
+    // نوار خوش‌آمدگویی داشبورد کوتاه و بدون تکرار نام سمت است
+    const dashAnalyticsSrc = readText('public/js/views/dashboard/dashboard-analytics.js');
+    const welcomeMatch = dashAnalyticsSrc.match(/<div class="acc-welcome-bar">[\s\S]*?<\/div>\s*<\/div>/);
+    assert.ok(welcomeMatch, 'نوار خوش‌آمد .acc-welcome-bar در dashboard-analytics.js یافت نشد');
+    assert.doesNotMatch(welcomeMatch[0], /سمت فعال/, 'نوار خوش‌آمد داشبورد نباید «سمت فعال» را تکرار کند');
+    assert.doesNotMatch(welcomeMatch[0], /curRoleLabel|getActiveRoleLabel|role_title/, 'نوار خوش‌آمد داشبورد نباید نام سمت را تکرار کند');
+    assert.match(welcomeMatch[0], /به سیناپس خوش آمدید/, 'پیام خوش‌آمد نوار داشبورد باید کوتاه باشد');
+
+    // کارت شروع سریع داشبورد هم نام سمت را تکرار نمی‌کند
+    const academySrc = readText('public/js/views/accreditation/academy-guide.js');
+    const startCardMatch = academySrc.match(/<div class="acd-start-card">[\s\S]*?<\/h4>/);
+    assert.ok(startCardMatch, 'کارت شروع سریع در academy-guide.js یافت نشد');
+    assert.doesNotMatch(startCardMatch[0], /roleTitle|getActiveRoleLabel/, 'عنوان کارت شروع سریع داشبورد نباید نام سمت را تکرار کند');
   });
 
   it('بستن امن اتصال فقط‌خواندنی دیتابیس', () => {

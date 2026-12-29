@@ -551,9 +551,6 @@
       box.style.display = 'none';
       return;
     }
-    const roleTitle = (typeof getActiveRoleLabel === 'function' && typeof S !== 'undefined' && S && S.user)
-      ? getActiveRoleLabel(S.user, 'همکار گرامی')
-      : ((typeof ROLE_FA === 'object' && S && S.user && ROLE_FA[S.user.role_code]) || (S && S.user && S.user.role_title) || 'همکار گرامی');
     const bDone = (ACD.state.basics_completed || []).length;
     const qBest = ACD.state.quiz_best_score || 0;
 
@@ -563,7 +560,7 @@
         <div class="acd-start-top">
           <div>
             <div class="acd-eyebrow">✨ تازه‌وارد هستید یا اولین بار است با اعتباربخشی کار می‌کنید؟</div>
-            <h4>از اینجا شروع کنید — ۳ گام ساده برای «${escH(roleTitle)}»</h4>
+            <h4>از اینجا شروع کنید — ۳ گام ساده</h4>
           </div>
           <button type="button" class="acd-dismiss-btn" onclick="dismissBeginnerStartCard()" title="فعلاً این کارت را پنهان کن (همیشه از منوی آموزش سنجه‌ها در دسترس است)">بلدم، پنهان کن ✕</button>
         </div>
