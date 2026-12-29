@@ -265,12 +265,22 @@ const HOSP_TYPES=['عمومی','خصوصی','تخصصی','فوق‌تخصصی','
 // ==================== پروفایل من ====================
 // صفحه‌ی کوچک شخصی: نمایش نام/نقش/بیمارستان کاربر واردشده + تغییر رمز عبور خودش.
 // اطلاعات کاربر از S.user (همان‌که در ورود گرفته شده) — درخواست شبکه‌ی جدید لازم نیست.
+let _pfAvatarPicked=null;
+function formatAvatarFileStatus(state){
+  if(!state || !state.name) return 'فایلی انتخاب نشده است';
+  const kb=state.size?Math.max(1,Math.round(state.size/1024)):0;
+  const kbText=kb?` (${typeof fa==='function'?fa(kb):kb} کیلوبایت)`:'';
+  const prefix=state.uploading?'در حال بارگذاری: ':'فایل انتخاب‌شده: ';
+  return `${prefix}<bdi class="pf-file-bdi">${esc(state.name)}</bdi>${kbText}`;
+}
 function renderProfile(){
   $('ptitle').textContent='پروفایل من';
   const u=S.user||{};
   const activeRoleLabel=(typeof getActiveRoleLabel==='function')?getActiveRoleLabel(u,''):(ROLE_FA[u.role_code]||u.role_title||'');
   const initial=(u.full_name||'؟').replace(/^(دکتر|خانم|آقای|مهندس)\s+/,'').charAt(0);
   const avatarHtml=u.avatar_file?`<img src="/synapse/api/profile/avatar/${encodeURIComponent(u.avatar_file)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc(initial);
+  const avatarPicked=(_pfAvatarPicked && _pfAvatarPicked.userId===u.id && (!_pfAvatarPicked.avatarFile || _pfAvatarPicked.avatarFile===u.avatar_file))?_pfAvatarPicked:null;
+  const avatarFileDisplayHtml=formatAvatarFileStatus(avatarPicked);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd"><div class="abadge" style="overflow:hidden;padding:0">${avatarHtml}</div><div><h3>${esc(u.full_name||'')}</h3>
@@ -288,8 +298,12 @@ function renderProfile(){
     <div class="phd"><div class="abadge">◎</div><div><h3>اطلاعات شخصی پروفایل</h3>
       <div class="sub">این اطلاعات اختیاری‌اند و فقط توسط خودتان قابل ویرایش‌اند</div></div></div>
     <div class="pbody">
-      <div class="fg"><label>عکس پروفایل</label>
-        <input id="pf_avatar" type="file" accept="image/png,image/jpeg,image/webp" onchange="submitAvatarUpload(this.files[0])">
+      <div class="fg"><label for="pf_avatar">عکس پروفایل</label>
+        <div class="pf-file-ctrl">
+          <input id="pf_avatar" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="submitAvatarUpload(this.files[0])">
+          <button type="button" class="pf-file-btn" onclick="document.getElementById('pf_avatar').click()">انتخاب فایل</button>
+          <span id="pf_avatar_name" class="pf-file-name${avatarPicked?' has-file':''}" aria-live="polite">${avatarFileDisplayHtml}</span>
+        </div>
       </div>
       <div class="docgrid">
         <div class="fg"><label>پیشوند احترامی</label><select id="pf_prefix" class="sel">
@@ -345,13 +359,32 @@ async function submitProfileInfo(){
   }catch(e){ toast(e.message,true); }
 }
 async function submitAvatarUpload(file){
-  if(!file) return;
+  const nameEl=$('pf_avatar_name');
+  if(!file){
+    _pfAvatarPicked=null;
+    if(nameEl){
+      nameEl.classList.remove('has-file');
+      nameEl.innerHTML=formatAvatarFileStatus(null);
+    }
+    return;
+  }
+  const uid=S.user?S.user.id:null;
+  _pfAvatarPicked={userId:uid,avatarFile:null,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,uploading:true};
+  if(nameEl){
+    nameEl.classList.add('has-file');
+    nameEl.innerHTML=formatAvatarFileStatus(_pfAvatarPicked);
+  }
   try{
     const {avatar_file}=await API.uploadAvatar(file);
     S.user.avatar_file=avatar_file;
+    _pfAvatarPicked={userId:uid,avatarFile:avatar_file,name:file.name||'تصویر انتخاب‌شده',size:file.size||0,uploading:false};
     toast('عکس پروفایل به‌روزرسانی شد');
     renderProfile();
-  }catch(e){ toast(e.message,true); }
+  }catch(e){
+    if(_pfAvatarPicked) _pfAvatarPicked.uploading=false;
+    if(nameEl) nameEl.innerHTML=formatAvatarFileStatus(_pfAvatarPicked);
+    toast(e.message,true);
+  }
 }
 async function submitChangePassword(){
   const cur=$('pf_cur').value, n1=$('pf_new').value, n2=$('pf_new2').value;
