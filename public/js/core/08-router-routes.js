@@ -94,7 +94,7 @@ function renderApp(){
       {k:'duties',     i:ic('badge'),     t:'کارتابل و مسئولیت‌ها'},
       {k:'directives', i:ic('message'), t:'ابلاغیه و دستور'},
       {k:'profile',    i:ic('user'),      t:'تنظیمات کاربری'},
-    ].concat(typeof canManageDocs==='function'&&canManageDocs()?[{k:'knowledge',  i:ic('message'),   t:'گفتگو آنلاین (دانا)'}]:[])},
+    ].concat(typeof canManageDocs==='function'&&canManageDocs()?[{k:'knowledge',  i:ic('message'),   t:'بانک دانش دانا'}]:[])},
     {g:'reports_menu', t:'فرم‌های گزارش‌دهی', i:ic('doc'), items:[
       {k:'errors',      i:ic('flag'),     t:'گزارش خطا و وقایع بخش'},
       ...((typeof canSubmitChecklists==='function'&&canSubmitChecklists())?[{k:'checklists',  i:ic('list'),     t:'چک‌لیست‌های ارزیابی'}]:[]),
