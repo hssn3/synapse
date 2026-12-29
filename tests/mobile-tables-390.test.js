@@ -216,6 +216,42 @@ describe('رگرسیون موبایل ۳۹۰×۸۴۴ (≤520px) سه جدول گ
   });
 });
 
+describe('رگرسیون هدر همه صفحات: مهار انتخاب‌گر سال (.ysel) داخل قاب بدون بریدگی/هم‌پوشانی با سنجاق (★ +) و بدون سرریز ۳۹۰px', () => {
+  const LIGHT_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'clinical-light.css');
+  const ROUTER_JS_PATH = path.join(REPO_ROOT, 'public', 'js', 'core', '08-router-routes.js');
+  const lightCss = fs.readFileSync(LIGHT_CSS_PATH, 'utf8');
+  const routerJs = fs.readFileSync(ROUTER_JS_PATH, 'utf8');
+  const bundleCss = fs.existsSync(BUNDLE_CSS_PATH) ? fs.readFileSync(BUNDLE_CSS_PATH, 'utf8') : '';
+
+  it('مارکاپ هدر شامل .scut (دکمه سنجاق ★ +) و .ysel (انتخاب‌گر سال) به‌عنوان فرزندان هم‌تراز .top.g است', () => {
+    assert.match(routerJs, /<div class="scut" id="scut"><\/div>/);
+    assert.match(routerJs, /<div class="ysel"><label>سال<\/label>\$\{yearSelectHtml\(\)\}<\/div>/);
+    assert.match(routerJs, /scut-add[^>]*>★ \+<\/button>/);
+  });
+
+  it('در دسکتاپ (>=768px) هدر (.top.g)، نوار جستجو (.gsearch)، سنجاق‌ها (.scut) و انتخاب‌گر سال (.ysel) بدون سرریز و هم‌پوشانی مهار شده‌اند', () => {
+    assert.match(lightCss, /\.top,\s*\.top\.g\s*\{[^}]*max-width\s*:\s*100%\s*!important[^}]*min-width\s*:\s*0\s*!important/);
+    assert.match(lightCss, /\.top\s+\.gsearch,\s*\.top\.g\s+\.gsearch\s*\{[^}]*min-width\s*:\s*120px\s*!important/);
+    assert.match(lightCss, /\.top\s+\.scut,\s*\.top\.g\s+\.scut\s*\{[^}]*min-width\s*:\s*0\s*!important[^}]*overflow-x\s*:\s*auto\s*!important/);
+    assert.match(lightCss, /\.top\s+\.ysel,\s*\.top\.g\s+\.ysel\s*\{[^}]*flex\s*:\s*0 0 auto\s*!important[^}]*width\s*:\s*auto\s*!important[^}]*overflow\s*:\s*hidden\s*!important/);
+  });
+
+  it('select داخلی .ysel در حالت روشن از width:100% و border/min-height سراسری آزاد شده تا از قاب بریده نشود و روی ★ + نیفتد', () => {
+    assert.match(
+      lightCss,
+      /html\[data-theme="light"\]\s+\.top\.g\s+\.ysel\s+select\s*\{[^}]*width\s*:\s*auto\s*!important[^}]*min-width\s*:\s*0\s*!important[^}]*min-height\s*:\s*0\s*!important[^}]*border\s*:\s*none\s*!important[^}]*background\s*:\s*transparent\s*!important/
+    );
+    assert.match(lightCss, /@media\s*\(\s*max-width\s*:\s*640px\s*\)\s*\{[\s\S]*?overflow-x\s*:\s*clip/);
+  });
+
+  it('باندل تولیدی public/dist/app.bundle.css نیز شامل قواعد مهار انتخاب‌گر سال و نوار سنجاق است', () => {
+    assert.ok(bundleCss.length > 0, 'فایل public/dist/app.bundle.css وجود ندارد — npm run build:frontend اجرا شود');
+    assert.match(bundleCss, /\.top\.g\s+\.scut\s*\{[^}]*min-width\s*:\s*0\s*!important/);
+    assert.match(bundleCss, /\.top\.g\s+\.ysel\s*\{[^}]*width\s*:\s*auto\s*!important[^}]*overflow\s*:\s*hidden\s*!important/);
+    assert.match(bundleCss, /html\[data-theme="light"\]\s+\.top\.g\s+\.ysel\s+select\s*\{[^}]*width\s*:\s*auto\s*!important[^}]*border\s*:\s*none\s*!important/);
+  });
+});
+
 describe('رگرسیون دسکتاپ صفحه شاخص‌ها (#indicator_slides): قرص‌های دسته‌بندی بدون سرریز و زیرمتن کارت آماری بدون بریدگی', () => {
   const INDICATOR_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'indicator-slides.css');
   const LIGHT_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'clinical-light.css');

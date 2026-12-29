@@ -1761,6 +1761,8 @@ html[data-theme="light"] .side-collapse-toggle:hover {
     align-items: center !important;
     justify-content: flex-start !important;
     gap: 10px !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
     height: auto !important;
     min-height: 52px !important;
     padding: 8px 14px !important;
@@ -1789,7 +1791,7 @@ html[data-theme="light"] .side-collapse-toggle:hover {
   .top.g h2#ptitle {
     flex: 0 1 auto !important;
     min-width: 0 !important;
-    max-width: 36% !important;
+    max-width: 30% !important;
     margin: 0 !important;
     padding: 0 !important;
     font-size: 16.5px !important;
@@ -1800,10 +1802,10 @@ html[data-theme="light"] .side-collapse-toggle:hover {
   }
   .top .gsearch,
   .top.g .gsearch {
-    flex: 1 1 240px !important;
+    flex: 1 1 180px !important;
     order: 0 !important;
-    min-width: 180px !important;
-    max-width: 420px !important;
+    min-width: 120px !important;
+    max-width: 380px !important;
     margin: 0 !important;
     margin-inline-end: auto !important;
   }
@@ -1815,7 +1817,17 @@ html[data-theme="light"] .side-collapse-toggle:hover {
   .top .scut,
   .top.g .scut {
     flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 34% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
     margin: 0 !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  .top .scut .scut-i,
+  .top.g .scut .scut-i {
+    flex: 0 0 auto !important;
   }
   .top .scut:empty,
   .top.g .scut:empty {
@@ -1824,11 +1836,19 @@ html[data-theme="light"] .side-collapse-toggle:hover {
   .top .ysel,
   .top.g .ysel {
     flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: 100% !important;
     height: 36px !important;
-    padding: 0 12px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
     margin: 0 !important;
+    gap: 5px !important;
     display: inline-flex !important;
     align-items: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    position: relative !important;
+    z-index: 1 !important;
     box-sizing: border-box !important;
   }
   #navcrumb:empty {
@@ -1836,6 +1856,45 @@ html[data-theme="light"] .side-collapse-toggle:hover {
     margin: 0 !important;
     padding: 0 !important;
   }
+}
+/* مهار انتخاب‌گر سال (.ysel و select داخلی) در هدر همه صفحات برای جلوگیری از بریدگی لبه چپ و هم‌پوشانی با دکمه سنجاق (★ +) */
+.top .ysel label,
+.top.g .ysel label {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+}
+.top .ysel select,
+.top.g .ysel select,
+html[data-theme="light"] .top .ysel select,
+html[data-theme="light"] .top.g .ysel select {
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 4px !important;
+  margin: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+}
+html[data-theme="light"] .top .ysel select,
+html[data-theme="light"] .top.g .ysel select {
+  color: #0f3b66 !important;
+}
+html[data-theme="light"] .top .ysel select:focus,
+html[data-theme="light"] .top.g .ysel select:focus {
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
 }
 
 /* اصلاح موبایل داشبورد (#dash) زیر ۷۶۸ پیکسل: رفع فضای خالی عمودی کارت هدر پنل (.top.g و .shead)، wrap کامل عنوان داشبورد و جابه‌جایی/کوچک‌سازی دکمه شناور حالت تیره */
