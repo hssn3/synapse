@@ -155,7 +155,7 @@ const ROLE_ACCREDITATION_MAP = {
   },
 
   nursing_director: {
-    title: 'مدیر پرستاری (مترون)',
+    title: 'مدیر پرستاری',
     primaryAxes: ['الف-4', 'ب-1', 'ب-2'],
     dailyDuties: [
       { key: 'nd_daily_handover', title: 'پایش گزارش ۲۴ ساعته و تحویل شیفت پرستاری', desc: 'بررسی ضریب اشغال تخت، بیماران بدحال و گزارش شیفت شب (الف-4-1 و ب-1-1).', page: 'nursing', measureCode: 'الف-4-1-1', priority: 'critical' },

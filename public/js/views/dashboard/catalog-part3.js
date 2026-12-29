@@ -46,7 +46,7 @@ function renderEntry(){
               <span>درخت ۳۹۵ سنجه نسل ۶، شواهد و اقدامات اصلاحی</span>
             </button>
             <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('nursing_director', this)">
-              <b>🩺 مدیر پرستاری (مترون)</b>
+              <b>🩺 مدیر پرستاری</b>
               <span>پایش ایمنی بالینی، جراحی ایمن، شیفت و بخش‌ها</span>
             </button>
             <button type="button" class="quick-demo-btn" onclick="quickDemoEnter('quality_control_manager', this)">

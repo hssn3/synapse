@@ -8,7 +8,7 @@
 // داشته باشد (دقیقاً همان اشکالی که database/migrate-roles.js داشت و اصلاح شد).
 const ROLE_FA = {
   admin:'مدیر داخلی', hospital_president:'ریاست بیمارستان', accreditation_manager:'مدیر اعتباربخشی',
-  quality_control_manager:'مدیر بهبود کیفیت', nursing_director:'مدیر پرستاری (مترون)',
+  quality_control_manager:'مدیر بهبود کیفیت', nursing_director:'مدیر پرستاری',
   education_supervisor:'سوپروایزر آموزشی', clinical_supervisor:'سوپروایزر بالینی',
   infection_control_supervisor:'سوپروایزر کنترل عفونت', breastfeeding_specialist:'کارشناس شیر مادر',
   technical_officer:'مسئول فنی', environmental_health_officer:'مسئول بهداشت محیط',
