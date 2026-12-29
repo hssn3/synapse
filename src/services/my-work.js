@@ -356,12 +356,35 @@ const SIGNALS = [
     why: 'سندِ پیش‌نویسِ بی‌تصمیم، در ممیزی مدرک شمرده نمی‌شود',
     n: (h) => c(`SELECT COUNT(*) c FROM controlled_documents WHERE hospital_id = ? AND status = 'draft'`, [h]) },
 
-  // triage مالکِ خطا، نه ریاست: ریاست مجوزِ خطا ندارد پس سیگنالِ او از آمارِ زنده‌ی
-  // دانا می‌آید؛ این سیگنال حلقه‌ی «reported بی‌بررسی» را برای مسئول فنی می‌بندد.
+  // triage مالکِ خطا، نه ریاست: شمارش واحد با صفحه خطاها و خلاصه داشبورد بر پایه
+  // evaluation_status = 'در انتظار بررسی' در سال جلالی فعال (همراه با شفاف‌سازی کل تاریخچه).
   { key: 'error_triage_pending', bucket: 'today', perms: ['manage_medical_error_reports'], page: 'errors',
-    title: '{n} گزارش خطای باز (تازه/گزارش‌شده، کل تاریخچه) در انتظار بررسی',
-    why: 'شامل گزارش‌های باز کل تاریخچه (متفاوت از جمع کل سال ۱۴۰۵) — گزارشِ بررسی‌نشده نه اقدام می‌گیرد نه تحلیل ریشه‌ای',
-    n: (h) => c(`SELECT COUNT(*) c FROM medical_error_reports WHERE hospital_id = ? AND status IN ('new','reported')`, [h]) },
+    title: '{n} خطای در انتظار بررسی',
+    why: 'دامنه: سال جاری (هم‌تراز با صفحه خطاها) — گزارشِ بررسی‌نشده نه اقدام می‌گیرد نه تحلیل ریشه‌ای',
+    n: (h, u, ctx) => {
+      const st = getMedicalErrorCounts(h, ctx.year, { fallbackToCurrentYear: true });
+      ctx._errStats = st;
+      return st.pending_review_year > 0 ? st.pending_review_year : st.pending_review_all;
+    },
+    titleFor: (n, ctx) => {
+      const st = ctx._errStats || {};
+      const yrFa = toFaDigits(st.year || ctx.year);
+      if ((st.pending_review_year || 0) > 0) {
+        return `{n} خطای در انتظار بررسی — سال ${yrFa}`;
+      }
+      return `{n} خطای در انتظار بررسی — کل تاریخچه (سال‌های قبل از ${yrFa})`;
+    },
+    whyFor: (n, ctx) => {
+      const st = ctx._errStats || {};
+      const yrFa = toFaDigits(st.year || ctx.year);
+      if ((st.pending_review_year || 0) > 0) {
+        const allNote = st.pending_review_all !== st.pending_review_year
+          ? ` · در انتظار بررسی کل تاریخچه: ${toFaDigits(st.pending_review_all)} از ${toFaDigits(st.total_all)} گزارش`
+          : '';
+        return `دامنه: سال ${yrFa} (هم‌تراز با صفحه خطاها${allNote}) — گزارشِ بررسی‌نشده نه اقدام می‌گیرد نه تحلیل ریشه‌ای`;
+      }
+      return `در سال ${yrFa} خطای در انتظار بررسی ثبت نشده؛ این تعداد مربوط به کل تاریخچه (هم‌تراز با «در انتظار بررسی کل» در صفحه خطاها) است`;
+    } },
 
   // ---------- برنامه‌ی شیفت (سرپرستار) ----------
   // نامِ مجوزها قبلاً `manage_nursing`/`view_nursing` بود که در هیچ نقشی وجود
@@ -395,14 +418,64 @@ const SIGNALS = [
                         AND r.shift_code = x.s AND r.status <> 'پیش‌نویس')`, [h, h]) },
 ];
 
+const { jalaliYearRange, safeYear } = require('../config/jalali');
+const MER_PENDING_EVAL_STATUS = 'در انتظار بررسی';
+const MER_PENDING_EVAL_SQL = "COALESCE(NULLIF(TRIM(evaluation_status), ''), 'در انتظار بررسی') = ?";
+
+function toFaDigits(v) {
+  return String(v == null ? '' : v).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+}
+
+/**
+ * شمارش واحد گزارش‌های خطای پزشکی — منبع حقیقت مشترک بین کارتابل «کار من»،
+ * خلاصه داشبورد (/users/medical-errors/summary) و فهرست صفحه خطاها (/users/medical-errors/list).
+ * مبنای «در انتظار بررسی» همیشه ستون evaluation_status (وضعیت عملیاتی صفحه خطاها) است.
+ */
+function getMedicalErrorCounts(hospitalId, yearInput, opts = {}) {
+  const { fallbackToCurrentYear = true } = opts;
+  const parsedYear = safeYear(yearInput);
+  const jy = parsedYear || (fallbackToCurrentYear ? (todayJalali().jy || 1405) : null);
+  const totalAll = c('SELECT COUNT(*) c FROM medical_error_reports WHERE hospital_id = ?', [hospitalId]);
+  const pendingReviewAll = c(
+    `SELECT COUNT(*) c FROM medical_error_reports WHERE hospital_id = ? AND ${MER_PENDING_EVAL_SQL}`,
+    [hospitalId, MER_PENDING_EVAL_STATUS]
+  );
+  if (!jy) {
+    return {
+      year: null,
+      total_year: totalAll,
+      total_all: totalAll,
+      pending_review_year: pendingReviewAll,
+      pending_review_all: pendingReviewAll,
+    };
+  }
+  const range = jalaliYearRange(jy);
+  const totalYear = c(
+    'SELECT COUNT(*) c FROM medical_error_reports WHERE hospital_id = ? AND date(created_at) >= ? AND date(created_at) < ?',
+    [hospitalId, range.start, range.end]
+  );
+  const pendingReviewYear = c(
+    `SELECT COUNT(*) c FROM medical_error_reports WHERE hospital_id = ? AND ${MER_PENDING_EVAL_SQL} AND date(created_at) >= ? AND date(created_at) < ?`,
+    [hospitalId, MER_PENDING_EVAL_STATUS, range.start, range.end]
+  );
+  return {
+    year: String(jy),
+    total_year: totalYear,
+    total_all: totalAll,
+    pending_review_year: pendingReviewYear,
+    pending_review_all: pendingReviewAll,
+  };
+}
+
 /**
  * فهرست کارهای یک کاربر، در سه سطل.
  * perms = آرایه‌ی مجوزهای کاربر؛ roleCode برای سنجه‌های زیر مسئولیت او.
  */
-function myWork({ hospitalId, userId, roleCode, perms }) {
+function myWork({ hospitalId, userId, roleCode, perms, year }) {
   const has = (need) => !need || need.some(p => (perms || []).includes(p));
   const t = todayJalali();
-  const ctx = { roleCode, jy: t.jy, jm: t.jm, monthStart: jalaliMonthRange(t.jy, t.jm).start };
+  const activeYear = safeYear(year) || t.jy;
+  const ctx = { roleCode, jy: t.jy, jm: t.jm, year: activeYear, monthStart: jalaliMonthRange(t.jy, t.jm).start };
 
   const buckets = { today: [], week: [], month: [] };
 
@@ -415,9 +488,11 @@ function myWork({ hospitalId, userId, roleCode, perms }) {
     if (s.zeroMeans === 'todo') { if (n > 0) continue; }
     else if (s.below !== undefined) { if (n >= s.below) continue; }
     else if (n === 0) continue;
+    const title = typeof s.titleFor === 'function' ? s.titleFor(n, ctx) : s.title;
+    const why = typeof s.whyFor === 'function' ? s.whyFor(n, ctx) : s.why;
     buckets[s.bucket].push({
       key: s.key, kind: 'signal', count: s.zeroMeans === 'todo' ? null : n,
-      title: s.title, why: s.why, page: s.page,
+      title, why, page: s.page,
     });
   }
 
@@ -461,4 +536,4 @@ function myWork({ hospitalId, userId, roleCode, perms }) {
   };
 }
 
-module.exports = { myWork, SIGNALS };
+module.exports = { myWork, SIGNALS, getMedicalErrorCounts, MER_PENDING_EVAL_STATUS, MER_PENDING_EVAL_SQL };

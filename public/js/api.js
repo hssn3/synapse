@@ -407,7 +407,7 @@ const API = {
   assistantReview() { return this.get('/assistant/review'); },
   legalDuties() { return this.get('/legal-duties'); },
   dutiesProgress() { return this.get('/duties/progress'); },
-  myWork() { return this.get('/my-work'); },
+  myWork() { return this.get(this.wy('/my-work')); },
   smartDecisions() { return this.get('/duties/smart-decisions'); },
   // دستیار «دانا»
   assistantChat(text, conversation_id) { return this.post('/assistant/chat', { text, conversation_id }); },

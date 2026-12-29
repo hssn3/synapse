@@ -142,6 +142,7 @@ router.get('/my-work', authRequired, hospitalScope, (req, res) => {
     res.json(myWork({
       hospitalId: req.hospitalId, userId: (req.previewAdmin && req.previewAdmin.id) || req.user.id,
       roleCode: req.user.role_code, perms: req.user.permissions || [],
+      year: req.query && req.query.year,
     }));
   } catch (err) {
     console.error('[API] my-work error:', err);
