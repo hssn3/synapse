@@ -166,23 +166,44 @@ let MER={list:[], view:'list', filters:{evaluation_status:''}, needsRca:false, l
 const canManageErrors = () => (S.user?.permissions||[]).includes('manage_medical_error_reports');
 const canSubmitErrors = () => { const p=S.user?.permissions||[]; return p.includes('submit_medical_error_report')||p.includes('manage_medical_error_reports'); };
 
-async function renderErrors(){
+async function renderErrors(isRetry){
   $('ptitle').textContent='گزارش خطا و وقایع';
   if(MER.view==='form') return drawErrForm();
   if(!canManageErrors()) { MER.view='form'; return drawErrForm(); }
+  const retried = isRetry === true;
+  const reqId = (MER._listReqId = (MER._listReqId || 0) + 1);
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   try{
     const qs=MER.filters.evaluation_status?'evaluation_status='+encodeURIComponent(MER.filters.evaluation_status):'';
     const r=await API.medicalErrors(qs);
+    // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
+    // (و شاید داخلش تایپ کرده) یا صفحهٔ جدید را پاک کند.
+    if(reqId!==MER._listReqId || MER.view!=='list' || (typeof S!=='undefined' && S.page!=='errors')) return;
     MER.list=r.reports||[];
     MER.totalAll=typeof r.total_all==='number'?r.total_all:MER.list.length;
     MER.pendingReviewYear=typeof r.pending_review_year==='number'?r.pending_review_year:null;
     MER.pendingReviewAll=typeof r.pending_review_all==='number'?r.pending_review_all:null;
-    // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
-    // (و شاید داخلش تایپ کرده) پاک کند — همان ایرادی که در مدارک دیده شد.
-    if(MER.view!=='list') return;
     drawErrList();
-  }catch(e){ $('content').innerHTML=`<div class="panel g"><div class="empty">${esc(e.message)}</div></div>`; }
+  }catch(e){
+    if(reqId!==MER._listReqId || MER.view!=='list' || (typeof S!=='undefined' && S.page!=='errors')) return;
+    const isAbort = (typeof API!=='undefined' && typeof API.isAbortError==='function')
+      ? API.isAbortError(e)
+      : !!(e && (e.isAbort || e.name==='AbortError' || String(e.message||'').toLowerCase().includes('abort')));
+    if(isAbort){
+      if(!retried){
+        if(typeof API!=='undefined' && API._routeCtrl && API._routeCtrl.signal && API._routeCtrl.signal.aborted && typeof API.resetRouteAbort==='function'){
+          API.resetRouteAbort();
+        }
+        return renderErrors(true);
+      }
+      $('content').innerHTML='<div class="panel g"><div class="empty">بارگذاری فهرست گزارش‌های خطا هنگام جابه‌جایی صفحه لغو شد. لطفاً دوباره تلاش کنید.<div style="margin-top:12px"><button type="button" class="btn btn-g btn-sm" onclick="renderErrors()">تلاش دوباره</button></div></div></div>';
+      return;
+    }
+    const msg = (typeof API!=='undefined' && typeof API.localizeErrorMessage==='function')
+      ? API.localizeErrorMessage(e && e.message, e && e.status, 'خطا در بارگذاری فهرست گزارش‌های خطا. لطفاً دوباره تلاش کنید.')
+      : 'خطا در بارگذاری فهرست گزارش‌های خطا. لطفاً دوباره تلاش کنید.';
+    $('content').innerHTML=`<div class="panel g"><div class="empty">${esc(msg)}<div style="margin-top:12px"><button type="button" class="btn btn-g btn-sm" onclick="renderErrors()">تلاش دوباره</button></div></div></div>`;
+  }
 }
 function setErrFilter(v){ MER.filters.evaluation_status=v; renderErrors(); }
 function newErrorReport(){ MER.view='form'; MER.needsRca=false; MER.lastCode=null; drawErrForm(); }

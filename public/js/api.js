@@ -82,17 +82,66 @@ const API = {
       toast('نشست شما منقضی شده است. لطفاً دوباره وارد شوید.', true);
     }
   },
+  isAbortError(e) {
+    if (!e) return false;
+    if (e.isAbort || e.name === 'AbortError') return true;
+    const msg = String(e.message || '').toLowerCase();
+    return msg.includes('abort') || msg.includes('the user aborted a request');
+  },
+  localizeErrorMessage(rawMsg, status, fallback) {
+    const msg = String(rawMsg || '').trim();
+    const low = msg.toLowerCase();
+    if (low.includes('abort')) return 'در حال بارگذاری…';
+    if (msg && /[\u0600-\u06FF]/.test(msg)) return msg;
+    if (status === 401) return 'نشست شما منقضی شده است. لطفاً دوباره وارد شوید.';
+    if (status === 403) return 'شما مجوز دسترسی به این بخش را ندارید.';
+    if (status === 404) return 'اطلاعات درخواستی یافت نشد.';
+    if (status === 408 || status === 504) return 'پاسخ سرور بیش از حد طول کشید. لطفاً دوباره تلاش کنید.';
+    if (status === 429) return 'تعداد درخواست‌ها زیاد است. لطفاً چند لحظه صبر کنید و دوباره تلاش کنید.';
+    if (status === 502 || status === 503) return 'سرور موقتاً در دسترس نیست. لطفاً چند لحظه صبر کنید.';
+    if (status && status >= 500) return 'خطای موقت در پاسخگویی سرور. لطفاً دوباره تلاش کنید.';
+    if (
+      low.includes('failed to fetch') ||
+      low.includes('load failed') ||
+      low.includes('networkerror') ||
+      low.includes('network request failed') ||
+      low.includes('fetch failed') ||
+      low.includes('connection')
+    ) {
+      return 'خطا در برقراری ارتباط با سرور. لطفاً چند لحظه صبر کنید یا دوباره تلاش کنید.';
+    }
+    if (fallback && /[\u0600-\u06FF]/.test(String(fallback))) return String(fallback);
+    if (status) return `خطا در دریافت اطلاعات از سرور (${status}). لطفاً دوباره تلاش کنید.`;
+    return 'خطا در بارگذاری اطلاعات. لطفاً چند لحظه صبر کنید یا دوباره تلاش کنید.';
+  },
+  _wrapFetchError(e) {
+    if (this.isAbortError(e)) {
+      const err = new Error('در حال بارگذاری…');
+      err.name = 'AbortError';
+      err.isAbort = true;
+      return err;
+    }
+    const err = new Error(this.localizeErrorMessage(e && e.message, e && e.status));
+    err.isNetworkError = true;
+    if (e && e.status) err.status = e.status;
+    return err;
+  },
   async _upload(path, fd, fallbackErr) {
-    const res = await fetch(this._url(path), { method: 'POST', credentials: 'include', body: fd });
+    let res;
+    try {
+      res = await fetch(this._url(path), { method: 'POST', credentials: 'include', body: fd });
+    } catch (e) {
+      throw this._wrapFetchError(e);
+    }
     const d = await res.json().catch(() => ({}));
     if (res.status === 401) {
       this._handleUnauthorized(path);
-      const err = new Error(d.error || 'نشست شما منقضی شده است');
+      const err = new Error(this.localizeErrorMessage(d.error, 401, 'نشست شما منقضی شده است'));
       err.status = 401;
       throw err;
     }
     if (!res.ok) {
-      const err = new Error(d.error || fallbackErr || `خطای سرور (${res.status})`);
+      const err = new Error(this.localizeErrorMessage(d.error, res.status, fallbackErr || `خطای سرور (${res.status})`));
       err.status = res.status;
       throw err;
     }
@@ -113,21 +162,20 @@ const API = {
     try {
       res = await fetch(this._url(path), fetchOpts);
     } catch (e) {
-      if (e && e.name === 'AbortError') e.isAbort = true;
-      throw e;
+      throw this._wrapFetchError(e);
     }
     let data = null;
     try { data = await res.json(); } catch (e) { data = {}; }
     if (res.status === 401 && !this._isAuthEndpoint(path)) {
       this._handleUnauthorized(path);
-      const err = new Error(data.error || 'نشست شما منقضی شده است');
+      const err = new Error(this.localizeErrorMessage(data.error, 401, 'نشست شما منقضی شده است'));
       err.status = 401;
       throw err;
     }
     if (!res.ok) {
       // کد وضعیت را روی خطا نگه می‌داریم: بدون آن، فراخوان‌کننده نمی‌توانست «پیدا نشد»
       // را از «سقف درخواست» یا «خطای سرور» تشخیص دهد و همه را یکسان مدیریت می‌کرد.
-      const err = new Error(data.error || `خطای سرور (${res.status})`);
+      const err = new Error(this.localizeErrorMessage(data.error, res.status, `خطای سرور (${res.status})`));
       err.status = res.status;
       throw err;
     }

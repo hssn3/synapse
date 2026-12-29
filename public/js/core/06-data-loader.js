@@ -113,12 +113,18 @@ async function enterApp(){
     startNumObserver();      // از این‌جا به بعد هر رقمِ رندرشده فارسی می‌شود
     maybeShowOnboarding();   // ویزارد راه‌اندازی اولیه — اگر پروفایل بیمارستان ناقص باشد
   }catch(e){
+    const errMsg = (typeof API!=='undefined' && typeof API.localizeErrorMessage==='function')
+      ? API.localizeErrorMessage(e && e.message, e && e.status, 'خطا در بارگذاری اولیه داده‌ها. لطفاً دوباره تلاش کنید.')
+      : 'خطا در بارگذاری اولیه داده‌ها. لطفاً دوباره تلاش کنید.';
     $('root').innerHTML=`<div style="display:flex;align-items:center;justify-content:center;height:100vh">
       <div class="lcard g" style="max-width:420px;text-align:center">
         <div style="font-size:34px;margin-bottom:12px;color:var(--dn)">!</div>
         <div style="color:var(--th);margin-bottom:8px">خطا در بارگذاری داده‌ها</div>
-        <div style="font-size:12px;color:var(--td);margin-bottom:16px">${esc(e.message)}</div>
-        <button class="btn btn-o" onclick="logout()">بازگشت به ورود</button>
+        <div style="font-size:12px;color:var(--td);margin-bottom:16px">${esc(errMsg)}</div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-g" onclick="enterApp()">تلاش دوباره</button>
+          <button type="button" class="btn btn-o" onclick="logout()">بازگشت به ورود</button>
+        </div>
       </div></div>`;
   }
 }
