@@ -215,3 +215,38 @@ describe('رگرسیون موبایل ۳۹۰×۸۴۴ (≤520px) سه جدول گ
     }
   });
 });
+
+describe('رگرسیون دسکتاپ صفحه شاخص‌ها (#indicator_slides): قرص‌های دسته‌بندی بدون سرریز و زیرمتن کارت آماری بدون بریدگی', () => {
+  const INDICATOR_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'indicator-slides.css');
+  const LIGHT_CSS_PATH = path.join(REPO_ROOT, 'public', 'css', 'clinical-light.css');
+  const indicatorCss = fs.readFileSync(INDICATOR_CSS_PATH, 'utf8');
+  const lightCss = fs.readFileSync(LIGHT_CSS_PATH, 'utf8');
+  const bundleCss = fs.existsSync(BUNDLE_CSS_PATH) ? fs.readFileSync(BUNDLE_CSS_PATH, 'utf8') : '';
+
+  it('نوار قرص‌های دسته‌بندی (.islide-sections-bar) با flex-wrap:wrap و مهار عرض داخل قاب می‌ماند و سرریز نمی‌کند', () => {
+    assert.match(indicatorCss, /\.islide-container\s*\{[^}]*max-width\s*:\s*100%[^}]*min-width\s*:\s*0/);
+    assert.match(indicatorCss, /\.islide-sections-bar\s*\{[^}]*display\s*:\s*flex[^}]*flex-wrap\s*:\s*wrap[^}]*max-width\s*:\s*100%[^}]*min-width\s*:\s*0/);
+    assert.match(indicatorCss, /\.islide-sec-tab\s*\{[^}]*max-width\s*:\s*100%/);
+  });
+
+  it('زیرمتن و عنوان کارت‌های آماری شاخص‌ها (.islide-kpi-card .kpi-sub) بدون nowrap/ellipsis و با شکست خط کامل نمایش داده می‌شود', () => {
+    const kpiSubMatch = indicatorCss.match(/\.islide-kpi-card\s+\.kpi-sub\s*\{[^}]*\}/);
+    assert.ok(kpiSubMatch, 'قواعد .islide-kpi-card .kpi-sub در indicator-slides.css یافت نشد');
+    const kpiSubRule = kpiSubMatch[0];
+    assert.match(kpiSubRule, /white-space\s*:\s*normal/);
+    assert.match(kpiSubRule, /overflow\s*:\s*visible/);
+    assert.match(kpiSubRule, /flex-wrap\s*:\s*wrap/);
+    assert.equal(/white-space\s*:\s*nowrap/.test(kpiSubRule), false, '.kpi-sub نباید white-space:nowrap داشته باشد');
+    assert.equal(/text-overflow\s*:\s*ellipsis/.test(kpiSubRule), false, '.kpi-sub نباید text-overflow:ellipsis داشته باشد');
+    assert.match(indicatorCss, /\.islide-kpi-card\s+\.kpi-sub\s*>\s*\*\s*\{[^}]*min-width\s*:\s*0/);
+    assert.match(indicatorCss, /\.islide-kpi-summary-row\s*\{[^}]*minmax\(280px,\s*1fr\)/);
+  });
+
+  it('اصلاح کنتراست تیتر و نشان بالای پنل شاخص‌ها در حالت روشن دست‌نخورده و در باندل تولیدی همراه با اصلاح جدید حضور دارد', () => {
+    assert.match(lightCss, /html\[data-theme="light"\]\s+\.islide-topbar\s+\.islide-badge-chip\s*\{[^}]*color\s*:\s*#0f3b66/);
+    assert.match(lightCss, /html\[data-theme="light"\]\s+\.islide-topbar\s+\.islide-page-title\s*\{[^}]*color\s*:\s*#0f172a/);
+    assert.ok(bundleCss.length > 0, 'فایل public/dist/app.bundle.css وجود ندارد');
+    assert.match(bundleCss, /\.islide-sections-bar\s*\{[^}]*flex-wrap\s*:\s*wrap/);
+    assert.match(bundleCss, /\.islide-kpi-card\s+\.kpi-sub\s*\{[^}]*white-space\s*:\s*normal[^}]*flex-wrap\s*:\s*wrap/);
+  });
+});
