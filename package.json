@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node src/app.js",
     "build:frontend": "node scripts/build-bundles.js --force",
+    "fetch:tinyasr-model": "node scripts/fetch-tinyasr-model.js",
     "serve:live": "node scripts/boot.js",
     "dev": "nodemon src/app.js",
     "migrate": "node database/migrate.js",
