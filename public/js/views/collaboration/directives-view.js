@@ -24,20 +24,25 @@ function renderDirectives(){
     const formTag = (d) => d.form_title
       ? `<div class="sub">📎 فرم: ${esc(d.form_title)} <span style="color:var(--td)">(ابلاغ‌کننده: ${esc(d.sender_name || '—')})</span></div>` : '';
 
-    const rowsRec = received.map(d => `
+    const rowsRec = received.map(d => {
+      const overdue = isDirectiveOverdue(d);
+      const statusBadge = d.acknowledged_at
+        ? '<span class="badge bg">جوابیه ثبت شد</span>'
+        : d.is_read ? '<span class="badge bw">خوانده شد</span>' : '<span class="badge bd">جدید</span>';
+      const overdueBadge = overdue ? ' <span class="bdg dn dir-overdue-badge">سررسید گذشته</span>' : '';
+      return `
       <tr class="${d.is_read ? '' : 'unread-row'}">
         <td>${esc(cat[d.category] || d.category)}
             ${d.priority !== 'normal' ? ` <span class="badge ${d.priority==='urgent'?'bd':'bw'}">${esc(prt[d.priority])}</span>` : ''}</td>
         <td><b>${esc(d.title)}</b>${formTag(d)}${d.deadline ? `<div class="sub">مهلت: ${esc(faDateISO(d.deadline))}</div>` : ''}</td>
         <td>${esc(d.sender_name || '—')}</td>
         <td class="num">${esc(faDateISO(d.created_at))}</td>
-        <td>${d.acknowledged_at
-              ? '<span class="badge bg">جوابیه ثبت شد</span>'
-              : d.is_read ? '<span class="badge bw">خوانده شد</span>' : '<span class="badge bd">جدید</span>'}</td>
+        <td>${statusBadge}${overdueBadge}</td>
         <td>${d.acknowledged_at
               ? `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}" aria-label="${esc(d.ack_note || 'مشاهده ابلاغیه')} — ${esc(d.title)}">${esc(d.ack_note || 'مشاهده ابلاغیه')}</button>`
               : `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}">مشاهده و جوابیه</button>`}</td>
-      </tr>`).join('');
+      </tr>`;
+    }).join('');
 
     const rowsSent = sent.map(d => {
       const size = Number(d.audience_size || 0);
@@ -149,6 +154,36 @@ function renderDirectives(){
   }).catch(e => {
     c.innerHTML = `<div class="panel g"><div class="empty">خطا در دریافت ابلاغیه‌ها: ${esc(e.message)}</div></div>`;
   });
+}
+
+function parseDirectiveDeadlineJalali(deadline) {
+  if (!deadline) return null;
+  const normalized = String(deadline).trim()
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+  const jMatch = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(normalized);
+  if (jMatch) {
+    const jy = +jMatch[1], jm = +jMatch[2], jd = +jMatch[3];
+    if (jy >= 1300 && jy <= 1500 && jm >= 1 && jm <= 12 && jd >= 1 && jd <= 31) {
+      return { jy, jm, jd };
+    }
+  }
+  if (typeof parseStamp === 'function') {
+    const parsed = parseStamp(normalized);
+    if (parsed && parsed.jy) return { jy: parsed.jy, jm: parsed.jm, jd: parsed.jd };
+  }
+  return null;
+}
+
+function isDirectiveOverdue(d) {
+  if (!d || d.acknowledged_at || !d.deadline) return false;
+  const dl = parseDirectiveDeadlineJalali(d.deadline);
+  if (!dl || typeof todayJalali !== 'function') return false;
+  const today = todayJalali();
+  if (!today || !today.jy) return false;
+  const dlKey = dl.jy * 10000 + dl.jm * 100 + dl.jd;
+  const todayKey = today.jy * 10000 + today.jm * 100 + today.jd;
+  return dlKey < todayKey;
 }
 
 function syncAllRoles(){
