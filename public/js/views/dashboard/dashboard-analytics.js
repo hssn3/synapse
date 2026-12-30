@@ -559,6 +559,42 @@ const MYWORK_SECS=[
   {k:'week',  t:'این هفته', hint:'تا هفت روز آینده سررسید می‌شوند'},
   {k:'month', t:'این ماه', hint:'کارِ دوره‌ای این ماه'},
 ];
+function summarizeMyWorkSection(items, serverSummary){
+  const list=Array.isArray(items)?items:[];
+  const groupCount=(serverSummary&&typeof serverSummary.group_count==='number'&&Number.isFinite(serverSummary.group_count))
+    ? serverSummary.group_count
+    : list.length;
+  const itemCount=(serverSummary&&typeof serverSummary.item_count==='number'&&Number.isFinite(serverSummary.item_count))
+    ? serverSummary.item_count
+    : list.reduce((sum,it)=>{
+        if(it&&typeof it.pending_count==='number'&&Number.isFinite(it.pending_count)&&it.pending_count>=0){
+          return sum+it.pending_count;
+        }
+        if(it&&typeof it.count==='number'&&Number.isFinite(it.count)&&it.count>0){
+          return sum+it.count;
+        }
+        return sum+1;
+      },0);
+  return { groupCount, itemCount };
+}
+function renderMyWorkSectionHtml(sec, items, serverSummary){
+  if(!items||!items.length) return '';
+  const { groupCount, itemCount }=summarizeMyWorkSection(items, serverSummary);
+  const badgeText=`${fa(itemCount)} مورد`;
+  const groupText=`${fa(groupCount)} گروه کاری`;
+  const badgeTitle=`${fa(itemCount)} مورد در انتظار ${sec.t} در ${fa(groupCount)} گروه کاری`;
+  return `<div class="mw-sec mw-${sec.k}">
+        <div class="mw-h"><b>${esc(sec.t)}</b><span class="mw-n" title="${esc(badgeTitle)}" aria-label="${esc(badgeTitle)}">${badgeText}</span><span class="mw-g" title="${esc(badgeTitle)}">${groupText}</span>
+          <i>${esc(sec.hint)}</i></div>
+        <div class="mw-list">${items.map(it=>`
+          <button type="button" class="mw-item" onclick="go('${esc(it.page)}')">
+            <span class="mw-t">${esc(String(it.title).replace('{n}', fa(it.count==null?'':it.count)))}</span>
+            <span class="mw-w">${esc(it.why||'')}</span>
+            ${it.cadence?`<span class="mw-cad">${esc(it.cadence)}</span>`:''}
+            <span class="mw-go">برو ◂</span>
+          </button>`).join('')}</div>
+      </div>`;
+}
 async function loadMyWork(){
   const box=$('myWork'); if(!box) return;
   try{
@@ -568,12 +604,13 @@ async function loadMyWork(){
       // همان کارهای انجام‌شده‌ی این دوره فهرست می‌شوند — هم تأیید است، هم
       // یادآوریِ اینکه شغلِ این سمت در سامانه چیست.
       const dn=r.done||[];
+      const dnTitle=`${fa(dn.length)} مورد انجام‌شده در این دوره`;
       box.innerHTML=`<div class="mw-clear g">
         <div class="mw-clear-i">✓</div>
         <div><b>کارِ سررسیدشده‌ای ندارید</b>
         <span>هر کاری که سررسید شود یا اتفاقی در ماژول‌های شما بیفتد، همین‌جا می‌آید.</span></div>
       </div>`+(dn.length?`<div class="mw-sec mw-done">
-        <div class="mw-h"><b>انجام‌شده‌های این دوره</b><span class="mw-n">${fa(dn.length)}</span>
+        <div class="mw-h"><b>انجام‌شده‌های این دوره</b><span class="mw-n" title="${esc(dnTitle)}" aria-label="${esc(dnTitle)}">${fa(dn.length)} مورد</span>
           <i>مسئولیت‌های شما که در دوره‌ی جاری ثبت شده‌اند</i></div>
         <div class="mw-list">${dn.map(it=>`
           <button type="button" class="mw-item" onclick="go('${esc(it.page)}')">
@@ -584,21 +621,8 @@ async function loadMyWork(){
       </div>`:'');
       return;
     }
-    box.innerHTML=MYWORK_SECS.map(sec=>{
-      const items=r[sec.k]||[];
-      if(!items.length) return '';
-      return `<div class="mw-sec mw-${sec.k}">
-        <div class="mw-h"><b>${esc(sec.t)}</b><span class="mw-n">${fa(items.length)}</span>
-          <i>${esc(sec.hint)}</i></div>
-        <div class="mw-list">${items.map(it=>`
-          <button type="button" class="mw-item" onclick="go('${esc(it.page)}')">
-            <span class="mw-t">${esc(String(it.title).replace('{n}', fa(it.count==null?'':it.count)))}</span>
-            <span class="mw-w">${esc(it.why||'')}</span>
-            ${it.cadence?`<span class="mw-cad">${esc(it.cadence)}</span>`:''}
-            <span class="mw-go">برو ◂</span>
-          </button>`).join('')}</div>
-      </div>`;
-    }).join('');
+    const sm=(r&&r.summary)||{};
+    box.innerHTML=MYWORK_SECS.map(sec=>renderMyWorkSectionHtml(sec, r[sec.k]||[], sm[sec.k])).join('');
     GAnim.staggerIn('.mw-item', box);
   }catch(e){
     box.innerHTML=`<div class="dempty">${esc(e.message||'خطا در بارگذاری کارها')}</div>`;

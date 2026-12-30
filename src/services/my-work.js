@@ -467,6 +467,24 @@ function getMedicalErrorCounts(hospitalId, yearInput, opts = {}) {
   };
 }
 
+function itemPendingCount(it) {
+  if (!it) return 0;
+  if (typeof it.pending_count === 'number' && Number.isFinite(it.pending_count) && it.pending_count >= 0) {
+    return it.pending_count;
+  }
+  if (typeof it.count === 'number' && Number.isFinite(it.count) && it.count > 0) {
+    return it.count;
+  }
+  return 1;
+}
+
+function summarizeBucket(items) {
+  const list = Array.isArray(items) ? items : [];
+  let item_count = 0;
+  for (const it of list) item_count += itemPendingCount(it);
+  return { group_count: list.length, item_count };
+}
+
 /**
  * فهرست کارهای یک کاربر، در سه سطل.
  * perms = آرایه‌ی مجوزهای کاربر؛ roleCode برای سنجه‌های زیر مسئولیت او.
@@ -490,8 +508,12 @@ function myWork({ hospitalId, userId, roleCode, perms, year }) {
     else if (n === 0) continue;
     const title = typeof s.titleFor === 'function' ? s.titleFor(n, ctx) : s.title;
     const why = typeof s.whyFor === 'function' ? s.whyFor(n, ctx) : s.why;
+    const pending_count = s.zeroMeans === 'todo'
+      ? 1
+      : (s.below !== undefined ? Math.max(1, s.below - n) : n);
     buckets[s.bucket].push({
       key: s.key, kind: 'signal', count: s.zeroMeans === 'todo' ? null : n,
+      pending_count,
       title, why, page: s.page,
     });
   }
@@ -513,7 +535,7 @@ function myWork({ hospitalId, userId, roleCode, perms, year }) {
     const b = CAD_BUCKET[d.cadence];
     if (!b || d.done) continue;
     buckets[b].push({
-      key: d.key, kind: 'duty', count: null,
+      key: d.key, kind: 'duty', count: null, pending_count: 1,
       title: d.title, why: d.desc, page: d.page, cadence: CADENCE_FA[d.cadence] || '',
     });
   }
@@ -529,11 +551,20 @@ function myWork({ hospitalId, userId, roleCode, perms, year }) {
     key: d.key, title: d.title, page: d.page, cadence: CADENCE_FA[d.cadence] || '',
   }));
 
+  const summary = {
+    today: summarizeBucket(buckets.today),
+    week: summarizeBucket(buckets.week),
+    month: summarizeBucket(buckets.month),
+  };
+  const total_items = summary.today.item_count + summary.week.item_count + summary.month.item_count;
+
   return {
     today: buckets.today, week: buckets.week, month: buckets.month,
     done,
     total: buckets.today.length + buckets.week.length + buckets.month.length,
+    total_items,
+    summary,
   };
 }
 
-module.exports = { myWork, SIGNALS, getMedicalErrorCounts, MER_PENDING_EVAL_STATUS, MER_PENDING_EVAL_SQL };
+module.exports = { myWork, SIGNALS, getMedicalErrorCounts, MER_PENDING_EVAL_STATUS, MER_PENDING_EVAL_SQL, itemPendingCount, summarizeBucket };
