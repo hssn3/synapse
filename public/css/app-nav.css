@@ -585,6 +585,75 @@ body.app-shell .side .floatdock.in-side { flex: 0 0 auto; z-index: 6; }
   }
 }
 
+/* دکمه «گفتگو با دانا» در نوار بالا: فقط در دسکتاپ (>1024px) نمایش داده می‌شود تا رفتار موبایل دست نخورد */
+.top-dana-btn {
+  display: none;
+}
+
+@media (min-width: 1025px) {
+  body.app-shell .top .top-dana-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid #0e5a6d;
+    background: #0e5a6d;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .14s ease;
+  }
+
+  body.app-shell .top .top-dana-btn .ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+  }
+
+  body.app-shell .top .top-dana-btn .ic svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  body.app-shell .top .top-dana-btn:hover {
+    background: #0a4656;
+    border-color: #0a4656;
+    box-shadow: 0 4px 12px rgba(14, 90, 109, 0.28);
+  }
+
+  body.app-shell .top .top-dana-btn:active {
+    transform: scale(0.98);
+  }
+
+  body.app-shell .top .top-dana-btn:focus-visible {
+    outline: 2px solid #0e5a6d;
+    outline-offset: 2px;
+  }
+
+  html[data-theme="dark"] body.app-shell .top .top-dana-btn {
+    background: rgba(212, 175, 90, 0.16);
+    border-color: rgba(212, 175, 90, 0.48);
+    color: #f5e6bf;
+  }
+
+  html[data-theme="dark"] body.app-shell .top .top-dana-btn:hover {
+    background: rgba(212, 175, 90, 0.26);
+    border-color: rgba(236, 213, 153, 0.72);
+    box-shadow: 0 4px 14px rgba(212, 175, 90, 0.22);
+  }
+}
+
 /* برچسب «داده نمونه» در نوار بالا: در دسکتاپ پنهان (در سایدبار #side نمایش داده می‌شود) */
 .top-sample-badge {
   display: none;
@@ -594,6 +663,10 @@ body.app-shell .side .floatdock.in-side { flex: 0 0 auto; z-index: 6; }
 @media (max-width: 1024px) {
   .floatdock,
   #floatDock {
+    display: none !important;
+  }
+
+  body.app-shell .top .top-dana-btn {
     display: none !important;
   }
 

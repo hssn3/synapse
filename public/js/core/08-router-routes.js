@@ -182,6 +182,7 @@ function renderApp(){
           <div id="gsres" class="gsres hide"></div>
         </div>
         <div class="scut" id="scut"></div>
+        <button type="button" id="topDanaBtn" class="top-dana-btn" data-open-dana="1" title="گفتگو با دانا" aria-label="گفتگو با دانا" aria-controls="ent-assistant-drawer" onmousedown="event.stopPropagation()" onclick="if(window.appNavOpenDana)window.appNavOpenDana();else if(window.openEnterpriseAssistant)window.openEnterpriseAssistant();"><span class="ic" aria-hidden="true">${ic('message')}</span><span class="top-dana-txt">گفتگو با دانا</span></button>
         <div class="ysel"><label>سال</label>${yearSelectHtml()}</div>
       </div>
       <div id="navcrumb"></div>
