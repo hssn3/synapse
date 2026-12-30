@@ -304,9 +304,39 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
           wards, position_title: position.title, position_kind: position.kind,
         },
         scope: { kind: 'none', axes: [], note: 'برای سمت شما محور آموزشی تعریف نشده است.' },
-        stats: { chapters: 0, axes: 0, standards: 0, measures: 0, steps: 0, safety_measures: 0, unit_measures: 0, team_measures: 0 },
+        stats: {
+          chapters: 0, axes: 0, standards: 0, measures: 0, steps: 0,
+          safety_measures: 0, safety_applicable: 0, safety_not_applicable: 0, safety_na_reasons: [],
+          unit_measures: 0, team_measures: 0,
+        },
         chapters: [],
       });
+    }
+
+    const hospitalId = (user && user.hospital_id) || (req.user && req.user.hospital_id) || null;
+    let activeYear = String((req.query && req.query.year) || '').trim();
+    if (!activeYear && hospitalId) {
+      try {
+        const pRow = query(
+          `SELECT start_year FROM accreditation_periods WHERE hospital_id = ? AND is_active = 1 LIMIT 1`,
+          [hospitalId]
+        ).rows[0];
+        if (pRow && pRow.start_year) activeYear = String(pRow.start_year);
+      } catch (_) {}
+    }
+    if (!activeYear) activeYear = '1405';
+
+    const naMap = new Map();
+    if (hospitalId) {
+      try {
+        const naRows = query(
+          `SELECT measure_id, na_reason
+             FROM measure_status
+            WHERE hospital_id = ? AND CAST(year AS TEXT) = ? AND status = 'not_applicable'`,
+          [hospitalId, activeYear]
+        ).rows;
+        for (const r of naRows) naMap.set(r.measure_id, r.na_reason || '');
+      } catch (_) {}
     }
 
     const rows = query(
@@ -325,6 +355,9 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
     let measureCount = 0;
     let stepTotal = 0;
     let safetyCount = 0;
+    let safetyApplicableCount = 0;
+    let safetyNaCount = 0;
+    const safetyNaReasons = new Set();
     let unitCount = 0;
     let teamCount = 0;
 
@@ -343,6 +376,8 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
       const unitSteps = steps.filter(s => matcher(s.owner).unit).length;
       const roleSteps = steps.filter(s => matcher(s.owner).role).length;
       const teamSteps = steps.filter(s => matcher(s.owner).team).length;
+      const isNa = naMap.has(m.id);
+      const naReason = isNa ? (naMap.get(m.id) || '') : null;
 
       if (!chapters.has(chapter.code)) {
         chapters.set(chapter.code, {
@@ -366,6 +401,8 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
         statement: m.statement || '',
         level: m.measure_level || 1,
         safety: !!m.patient_safety_flag,
+        not_applicable: isNa,
+        na_reason: naReason,
         weight: m.weight_multiplier == null ? 1 : m.weight_multiplier,
         page: m.page || null,
         step_count: steps.length,
@@ -378,7 +415,15 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
 
       measureCount += 1;
       stepTotal += steps.length;
-      if (m.patient_safety_flag) safetyCount += 1;
+      if (m.patient_safety_flag) {
+        safetyCount += 1;
+        if (isNa) {
+          safetyNaCount += 1;
+          if (naReason) safetyNaReasons.add(naReason);
+        } else {
+          safetyApplicableCount += 1;
+        }
+      }
       if (unitSteps > 0) unitCount += 1;
       if (teamSteps > 0) teamCount += 1;
     }
@@ -437,6 +482,9 @@ router.get('/accreditation/learning/path', authRequired, (req, res) => {
         measures: measureCount,
         steps: stepTotal,
         safety_measures: safetyCount,
+        safety_applicable: safetyApplicableCount,
+        safety_not_applicable: safetyNaCount,
+        safety_na_reasons: [...safetyNaReasons],
         unit_measures: unitCount,
         team_measures: teamCount,
       },

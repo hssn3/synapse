@@ -403,6 +403,21 @@ function lrnCatalogHtml() {
   const wardChips = (u.wards || []).map(w => `<span class="lrn-chip src-ward">${esc(w.title)}</span>`).join('');
   const unitCount = (p.stats && p.stats.unit_measures) || 0;
   const teamCount = (p.stats && p.stats.team_measures) || 0;
+  const safetyMeasuresAll = lrnAllMeasures().filter(m => m.safety);
+  const hasMeasureNaFlags = safetyMeasuresAll.some(m => typeof m.not_applicable === 'boolean');
+  const safetyNa = hasMeasureNaFlags
+    ? safetyMeasuresAll.filter(m => m.not_applicable).length
+    : Number((p.stats && p.stats.safety_not_applicable) || 0);
+  const safetyApplicable = Math.max(0, st.safety - safetyNa);
+  const safetyNaReasons = (p.stats && Array.isArray(p.stats.safety_na_reasons) && p.stats.safety_na_reasons.length)
+    ? p.stats.safety_na_reasons
+    : [...new Set(safetyMeasuresAll.filter(m => m.not_applicable && m.na_reason).map(m => m.na_reason))];
+  const safetyReasonText = safetyNaReasons.length
+    ? safetyNaReasons.join('؛ ')
+    : 'تخصصی مراکز روان‌پزشکی — غیرمرتبط با بیمارستان عمومی';
+  const safetyCardLabel = safetyNa > 0
+    ? `سنجه ایمنی بیمار (${fa(safetyApplicable)} قابل ارزیابی + ${fa(safetyNa)} غیرقابل‌ارزیابی/NA)`
+    : `سنجه ایمنی بیمار (${fa(safetyApplicable)} قابل ارزیابی)`;
 
   return `<div class="lrn-page">
     <section class="panel g lrn-hero" aria-labelledby="lrnPositionTitle">
@@ -432,7 +447,7 @@ function lrnCatalogHtml() {
     <div class="lrn-stats">
       <div class="lrn-stat"><span class="lrn-stat-ic">${ic('book')}</span><div class="lrn-stat-tx"><b class="lrn-stat-v">${fa(st.total)}</b><span class="lrn-stat-l">سنجه در این مسیر</span></div></div>
       <div class="lrn-stat"><span class="lrn-stat-ic">${ic('list')}</span><div class="lrn-stat-tx"><b class="lrn-stat-v">${fa(st.steps)}</b><span class="lrn-stat-l">گام اجرایی کتاب</span></div></div>
-      <div class="lrn-stat accent"><span class="lrn-stat-ic">${ic('shield')}</span><div class="lrn-stat-tx"><b class="lrn-stat-v">${fa(st.safety)}</b><span class="lrn-stat-l">سنجه ایمنی بیمار</span></div></div>
+      <div class="lrn-stat accent" title="${esc(safetyCardLabel)}${safetyNa > 0 ? ' — ' + esc(safetyReasonText) : ''}"><span class="lrn-stat-ic">${ic('shield')}</span><div class="lrn-stat-tx"><b class="lrn-stat-v">${fa(st.safety)}</b><span class="lrn-stat-l">${esc(safetyCardLabel)}</span></div></div>
       <div class="lrn-stat"><span class="lrn-stat-ic">${ic('target')}</span><div class="lrn-stat-tx"><b class="lrn-stat-v">${fa(st.related)}</b><span class="lrn-stat-l">سنجه مرتبط با سمت یا بخش</span></div></div>
     </div>
 
@@ -440,6 +455,7 @@ function lrnCatalogHtml() {
       <div>${esc(sc.note || 'این مسیر از محورهای سمت شما ساخته شده است.')}
       ${unitCount ? ` در ${fa(unitCount)} سنجه، گام‌هایی هست که کتاب صریحاً به واحد شما داده است.` : ''}
       ${teamCount ? ` در ${fa(teamCount)} سنجه، گام‌هایی به تیم پرستاری نسبت داده شده است.` : ''}
+      ${safetyNa > 0 ? `<br>تفکیک ایمنی بیمار: ${fa(st.safety)} سنجه ایمنی (${fa(safetyApplicable)} قابل ارزیابی + ${fa(safetyNa)} غیرقابل‌ارزیابی/NA — ${esc(safetyReasonText)})؛ سنجه‌های غیرقابل‌ارزیابی از مخرج امتیاز داشبورد و اعتباربخشی کنار گذاشته می‌شوند.` : ''}
       <br>پیشرفت مطالعه به‌صورت خودکار در حساب کاربری شما (دیتابیس سرور) همگام‌سازی می‌شود و وضعیت رسمی سنجه را تغییر نمی‌دهد.</div>
     </div>
 
@@ -485,6 +501,7 @@ function lrnMeasureRow(m, axis, std) {
   const stateClass = status === 'done' ? 'done' : (status === 'doing' ? 'doing' : '');
   const tags = [];
   if (m.safety) tags.push('<span class="lrn-mtag sf">ایمنی بیمار</span>');
+  if (m.not_applicable) tags.push(`<span class="lrn-mtag" title="${esc(m.na_reason || 'غیرقابل‌ارزیابی در این مرکز')}">غیرقابل‌ارزیابی (NA)</span>`);
   if (m.step_count) tags.push(`<span class="lrn-mtag">${fa(m.step_count)} گام</span>`);
   if (m.extra_count) tags.push(`<span class="lrn-mtag">${fa(m.extra_count)} بخش تکمیلی</span>`);
   if (m.page) tags.push(`<span class="lrn-mtag">صفحه ${fa(m.page)} کتاب</span>`);

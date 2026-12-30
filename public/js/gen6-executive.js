@@ -758,14 +758,22 @@
         '</div>';
       }).join('');
 
+      var psLastS = (_lastReport && _lastReport.patient_safety) || {};
+      var ssAppS = Number(ss.total_safety_applicable != null ? ss.total_safety_applicable : (psLastS.total != null ? psLastS.total : 117));
+      var ssNaS = Number(ss.total_safety_na != null ? ss.total_safety_na : (psLastS.not_applicable != null ? psLastS.not_applicable : Math.max(0, 121 - ssAppS)));
+      var ssBookS = Number(ss.total_safety_book != null ? ss.total_safety_book : (ssAppS + ssNaS));
+      var ssSplitS = ssNaS > 0
+        ? (faNum(ssBookS) + ' سنجه ایمنی بیمار (' + faNum(ssAppS) + ' قابل ارزیابی + ' + faNum(ssNaS) + ' غیرقابل‌ارزیابی/NA)')
+        : (faNum(ssAppS) + ' سنجه ایمنی بیمار قابل ارزیابی');
+
       bodyHtml =
         '<div class="gen6-summary-bar">' +
-          'سنجه‌های ایمنی قابل ارزیابی: <b>' + faNum(ss.total_safety_applicable || 0) + '</b> · ' +
+          'کل سنجه‌های ایمنی: <b>' + faNum(ssBookS) + '</b> (' + faNum(ssAppS) + ' قابل ارزیابی' + (ssNaS > 0 ? (' + ' + faNum(ssNaS) + ' غیرقابل‌ارزیابی/NA') : '') + ') · ' +
           'دارای شواهد عملیاتی زنده: <b style="color:#059669">' + faNum(ss.with_live_signals || 0) + ' (' + faNum(ss.live_coverage_pct || 0) + '٪)</b> · ' +
           'فقط شاهد عملیاتی (نیاز به پیوست فایل): <b style="color:#d97706">' + faNum(ss.operational_only || 0) + '</b> · ' +
           'نقاط کور: <b style="color:#dc2626">' + faNum(ss.blind_spots || 0) + '</b>' +
         '</div>' +
-        '<div class="gen6-sim-h">📡 نبض زنده ۱۶ ماژول عملیاتی متصل به ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی (کلیک برای ورود به ماژول):</div>' +
+        '<div class="gen6-sim-h">📡 نبض زنده ۱۶ ماژول عملیاتی متصل به ' + ssSplitS + ' (کلیک برای ورود به ماژول):</div>' +
         '<div class="gen6-mods-grid">' + modCards + '</div>' +
         '<div class="gen6-sim-h">🛡️ فهرست سنجه‌های ایمنی بیمار با اتصال مستقیم به رکوردهای زنده بخش‌ها:</div>' +
         '<div class="gen6-items-list" style="max-height:240px;overflow-y:auto">' + mRows + '</div>';
@@ -826,14 +834,22 @@
         '<div class="gen6-items-list" style="max-height:340px;overflow-y:auto">' + sopRows + '</div>';
     }
 
+    var psLastH = (_lastReport && _lastReport.patient_safety) || {};
+    var ssAppH = Number(ss.total_safety_applicable != null ? ss.total_safety_applicable : (psLastH.total != null ? psLastH.total : 117));
+    var ssNaH = Number(ss.total_safety_na != null ? ss.total_safety_na : (psLastH.not_applicable != null ? psLastH.not_applicable : Math.max(0, 121 - ssAppH)));
+    var ssBookH = Number(ss.total_safety_book != null ? ss.total_safety_book : (ssAppH + ssNaH));
+    var ssHeaderSplit = ssNaH > 0
+      ? (faNum(ssBookH) + ' سنجه ایمنی بیمار (' + faNum(ssAppH) + ' قابل ارزیابی + ' + faNum(ssNaH) + ' غیرقابل‌ارزیابی/NA)')
+      : (faNum(ssAppH) + ' سنجه ایمنی بیمار قابل ارزیابی');
+
     modal.innerHTML =
       '<div class="gen6-modal gen6-modal-lg">' +
         '<div class="gen6-modal-h">' +
-          '<b>🛡️ پایش زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی بیمار قابل ارزیابی و چرخه بازنگری خط‌مشی‌ها و SOP (روش اجرایی استاندارد)</b>' +
+          '<b>🛡️ پایش زنده ' + ssHeaderSplit + ' و چرخه بازنگری خط‌مشی‌ها و SOP (روش اجرایی استاندارد)</b>' +
           '<button class="gen6-modal-x" onclick="this.closest(\'.gen6-modal-backdrop\').remove()">✕</button>' +
         '</div>' +
         '<div class="gen6-tabs">' +
-          '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ' + faNum(ss.total_safety_applicable || 117) + ' سنجه ایمنی (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
+          '<button type="button" class="' + (tab === 'safety' ? 'active' : '') + '" onclick="switchSafetySopTab(\'safety\')">🛡️ سیگنال زنده ' + faNum(ssAppH) + ' سنجه ایمنی قابل ارزیابی' + (ssNaH > 0 ? (' از ' + faNum(ssBookH) + ' (' + faNum(ssNaH) + ' NA)') : '') + ' (' + faNum(ss.live_coverage_pct || 0) + '٪)</button>' +
           '<button type="button" class="' + (tab === 'sop' ? 'active' : '') + '" title="هشدار انقضا فقط شامل اسناد منقضی و سررسید ۳۰ روز است؛ اسناد بدون تاریخ بازنگری جزو این هشدار نیستند" onclick="switchSafetySopTab(\'sop\')">📜 اعتبار و انقضای SOPها — هشدار انقضا (منقضی + سررسید ۳۰ روز): ' + faNum(sopS.attention_needed || 0) + ((sopS.unscheduled_count || 0) > 0 ? (' · بدون تاریخ (جزو هشدار نیست): ' + faNum(sopS.unscheduled_count)) : '') + '</button>' +
         '</div>' +
         '<div class="gen6-modal-b">' + bodyHtml + '</div>' +

@@ -95,6 +95,14 @@ function renderDash(){
   const safetyIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
   const safetyScopeTag = safetyIsFullScope ? 'دامنه کل بیمارستان' : 'دامنه سمت شما';
   const safetyScopePath = safetyIsFullScope ? 'کل بیمارستان' : 'مسیر سمت شما';
+  const sfNaCount = ms.filter(m => m.patient_safety_flag && statusOf(m.id) === 'not_applicable').length;
+  const sfAllCount = st.sfT + sfNaCount;
+  const sfCardBasisHtml = sfNaCount > 0
+    ? `<span class="kpi-na-basis">از کل ${fa(sfAllCount)} سنجه ایمنی (${fa(st.sfT)} قابل ارزیابی + ${fa(sfNaCount)} غیرقابل‌ارزیابی/NA)</span>`
+    : '';
+  const sfDonutBasisText = sfNaCount > 0
+    ? ` · کل ${fa(sfAllCount)} سنجه ایمنی (${fa(st.sfT)} قابل ارزیابی + ${fa(sfNaCount)} غیرقابل‌ارزیابی/NA)`
+    : '';
   const cachedResKey = _dashResCacheKey();
   const cachedResFmt = (_dashResCache && _dashResCache.key === cachedResKey && _dashResCache.data)
     ? _formatDashResolutions(_dashResCache.data)
@@ -131,6 +139,7 @@ function renderDash(){
       <div class="kpi-footer">
         <span class="trend-badge trend-up">${fa(st.sfF)} از ${fa(st.sfT)}</span>
         <span>سنجه‌های ایمنی قابل ارزیابی ${safetyScopePath} · فقط انطباق کامل (بدون وزن)</span>
+        ${sfCardBasisHtml}
       </div>
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
     </div>
@@ -177,7 +186,7 @@ function renderDash(){
         ${fa(st.na)} سنجه «غیرقابل ارزیابی» اعلام شده و از مخرج درصد آمادگی کنار گذاشته شده است —
         مخرج فعلی ${fa(st.total)} سنجه از ${fa(st.all)}.</div>`:''}
       <div style="margin-top:14px;padding-top:13px;border-top:1px dashed var(--bd);font-size:11.5px;color:var(--td)">
-        سنجه‌های ایمنی بیمار (${safetyScopeTag}): <b style="color:var(--gdl)">${fa(st.sfF)} از ${fa(st.sfT)}</b> انطباق کامل (بدون وزن) ${help('safety')}</div>
+        سنجه‌های ایمنی بیمار (${safetyScopeTag}): <b style="color:var(--gdl)">${fa(st.sfF)} از ${fa(st.sfT)}</b> انطباق کامل (بدون وزن)${sfDonutBasisText} ${help('safety')}</div>
     </div>
   </div>
   <div class="panel g">
