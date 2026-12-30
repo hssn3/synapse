@@ -36,7 +36,7 @@
     trigger.setAttribute('role', 'button');
     trigger.setAttribute('tabindex', '0');
     trigger.innerHTML = `
-      <span class="bubble-icon"><img class="bubble-img" src="/synapse/img/synapse-flower.png" alt="دستیار سیناپس" draggable="false"></span>
+      <span class="bubble-icon"><img class="bubble-img" src="/synapse/img/synapse-flower.png" alt="دستیار دانا" draggable="false"></span>
     `;
 
     // Insert at the top of the dock, above the main menu button
@@ -55,7 +55,7 @@
           <div class="drawer-title-box">
             <span class="drawer-badge"><img src="/synapse/img/synapse-dana.png" alt="" draggable="false"></span>
             <div>
-              <h4 id="drawer-persona-title" class="drawer-title">دستیار سیناپس</h4>
+              <h4 id="drawer-persona-title" class="drawer-title">دستیار دانا</h4>
               <span id="drawer-persona-role" class="drawer-subtitle">نقش: در حال بارگذاری...</span>
             </div>
           </div>
@@ -206,10 +206,17 @@
       return String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
     }
 
+    function normalizeAssistantTitle(title) {
+      const clean = String(title || '').trim();
+      if (!clean) return 'دستیار دانا';
+      return clean.replace(/دستیار\s+سیناپس/g, 'دستیار دانا');
+    }
+
     function setWelcomeMessage(p) {
+      const displayTitle = normalizeAssistantTitle(p && p.title);
       messagesBox.innerHTML = `
         <div class="msg-bot">
-          سلام! به عنوان <b>${escHtml(p.title || 'کاربر سامانه')}</b> در خدمت شما هستم. کلیه راهنمایی‌ها و ابزارهای من بر اساس حدود اختیارات و وظایف این نقش تنظیم شده‌اند. می‌توانید از پرسش‌های آمادهٔ بالا استفاده کنید یا سوال خود را بنویسید.
+          سلام! به عنوان <b>${escHtml(displayTitle)}</b> در خدمت شما هستم. کلیه راهنمایی‌ها و ابزارهای من بر اساس حدود اختیارات و وظایف این نقش تنظیم شده‌اند. می‌توانید از پرسش‌های آمادهٔ بالا استفاده کنید یا سوال خود را بنویسید.
         </div>
       `;
     }
@@ -220,10 +227,11 @@
         const res = await fetch('/api/assistant-enterprise/persona', { credentials: 'same-origin' });
         if (res.ok) {
           const p = await res.json();
-          currentPersona = p;
+          const normalizedTitle = normalizeAssistantTitle(p && p.title);
+          currentPersona = Object.assign({}, p, { title: normalizedTitle });
           const titleEl = document.getElementById('drawer-persona-title');
           const roleEl = document.getElementById('drawer-persona-role');
-          if (titleEl) titleEl.innerText = p.title || 'دستیار سیناپس';
+          if (titleEl) titleEl.innerText = normalizedTitle;
           if (roleEl) {
             var _fallbackRoleFa = (typeof ROLE_FA !== 'undefined' && ROLE_FA[p.role_code]) || (typeof S !== 'undefined' && S.user && S.user.role_title) || p.role_code || '';
             var _roleFa = (typeof getActiveRoleLabel === 'function' && typeof S !== 'undefined' && S.user)
@@ -231,7 +239,7 @@
               : _fallbackRoleFa;
             roleEl.innerText = 'نقش: ' + _roleFa;
           }
-          setWelcomeMessage(p);
+          setWelcomeMessage(currentPersona);
         }
       } catch (e) {
         console.warn('[AssistantPanel] Persona load error:', e.message);

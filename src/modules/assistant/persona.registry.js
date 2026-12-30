@@ -5,10 +5,18 @@
 const { db } = require('../../config/database-sqlite');
 const { canonicalRole, codesForCanonical } = require('../../config/role-registry');
 
+const DEFAULT_ASSISTANT_TITLE = 'دستیار دانا';
+
+function normalizeAssistantTitle(title) {
+  const clean = String(title || '').trim();
+  if (!clean) return DEFAULT_ASSISTANT_TITLE;
+  return clean.replace(/دستیار\s+سیناپس/g, DEFAULT_ASSISTANT_TITLE);
+}
+
 const DEFAULT_PERSONAS = {
   nurse: {
     role_code: 'nurse',
-    title: 'دستیار سیناپس',
+    title: DEFAULT_ASSISTANT_TITLE,
     system_prompt: `شما دستیار هوشمند و تخصصی «پرستار بالینی» در سامانه سیناپس هستید.
 حیطه وظایف شما: راهنمایی در ثبت گزارش شیفت، انتقال بیمار با روش SBAR، استانداردهای ایمنی دارو و گزارش‌دهی خطاهای پزشکی.
 قانون قطعی و گاردریل امنیتی:
@@ -17,7 +25,7 @@ const DEFAULT_PERSONAS = {
   },
   head_nurse: {
     role_code: 'head_nurse',
-    title: 'دستیار سیناپس',
+    title: DEFAULT_ASSISTANT_TITLE,
     system_prompt: `شما دستیار هوشمند و تخصصی «سرپرستار بخش» در سامانه سیناپس هستید.
 حیطه وظایف شما: مدیریت شیفت‌های پرسنل بخش، تایید درخواست‌های مرخصی و کشیک، نظارت بر ترالی احیا و چک‌لیست‌های تجهیزات بخش.
 شما مجاز به تدوین و تایید برنامه بخش خود هستید اما حذف اسناد یا مدارک سایر بخش‌ها برای شما مجاز نیست.`,
@@ -25,14 +33,14 @@ const DEFAULT_PERSONAS = {
   },
   supervisor_clinical: {
     role_code: 'supervisor_clinical',
-    title: 'دستیار سیناپس',
+    title: DEFAULT_ASSISTANT_TITLE,
     system_prompt: `شما دستیار هوشمند و تخصصی «سوپروایزر بالینی» در سامانه سیناپس هستید.
 حیطه وظایف شما: نظارت کلان شبانه‌روزی، تریاژ و رسیدگی به خطاهای پزشکی و Never Events، بازرسی شیفت و هماهنگی بحران.`,
     allowed_tools: ['search_forms', 'fetch_form_schema', 'check_permission', 'explain_rule', 'query_kpi', 'summarize_submissions']
   },
   admin: {
     role_code: 'admin',
-    title: 'دستیار سیناپس',
+    title: DEFAULT_ASSISTANT_TITLE,
     system_prompt: `شما مشاور و دستیار هوشمند «ریاست و مدیریت بیمارستان» در سامانه سیناپس هستید.
 شما دسترسی به تمام شاخص‌های کلیدی (KPI)، گزارش‌های عملکردی و ساختار فرم‌ها دارید.`,
     allowed_tools: ['search_forms', 'fetch_form_schema', 'check_permission', 'explain_rule', 'query_kpi', 'summarize_submissions']
@@ -58,7 +66,7 @@ function getPersonaForRole(roleCode) {
       if (row) {
         return {
           role_code: roleCode,
-          title: row.title_fa,
+          title: normalizeAssistantTitle(row.title_fa),
           system_prompt: row.system_prompt,
           allowed_tools: JSON.parse(row.allowed_tools_json || '[]')
         };
@@ -72,7 +80,7 @@ function getPersonaForRole(roleCode) {
   const fallback = candidates.map(c => DEFAULT_PERSONAS[c]).find(Boolean);
   return fallback || {
     role_code: roleCode,
-    title: 'دستیار سیناپس',
+    title: DEFAULT_ASSISTANT_TITLE,
     system_prompt: 'شما دستیار رسمی پرسنل بیمارستان در سامانه سیناپس هستید. با رعایت حریم دسترسی کاربر پاسخ دهید.',
     allowed_tools: ['search_forms', 'check_permission', 'explain_rule']
   };
@@ -80,5 +88,7 @@ function getPersonaForRole(roleCode) {
 
 module.exports = {
   getPersonaForRole,
-  DEFAULT_PERSONAS
+  DEFAULT_PERSONAS,
+  DEFAULT_ASSISTANT_TITLE,
+  normalizeAssistantTitle
 };
