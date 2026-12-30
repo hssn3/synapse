@@ -231,6 +231,21 @@ const saveChecklistTree = db.transaction((checklistId, hospitalId, domains, flat
   }
 });
 
+// چک‌لیست بدون سؤال، پیش‌نویس ناقص است و نباید سررسید/شمارش معکوس قابل‌تکمیل داشته باشد
+function checklistDueForRow(cadence, lastSubmittedAt, itemCount) {
+  if (!(Number(itemCount) > 0)) {
+    return {
+      cadence: cadence || 'ondemand',
+      periodic: false,
+      state: 'draft_empty',
+      days_left: null,
+      previous_period_missed: false,
+      last_submitted_at: lastSubmittedAt ? String(lastSubmittedAt).slice(0, 10) : null,
+    };
+  }
+  return checklistStatus(cadence || 'ondemand', lastSubmittedAt);
+}
+
 router.get('/checklists', authRequired, requireAnyPermission('submit_checklists', 'manage_checklists'), hospitalScope, (req, res) => {
   try {
     const where = ['c.hospital_id = ?'];
@@ -264,7 +279,7 @@ router.get('/checklists', authRequired, requireAnyPermission('submit_checklists'
     // وضعیتِ پایش در لحظه‌ی خواندن حساب می‌شود، نه ذخیره — همان تصمیم معماریِ reminders.js:
     // هیچ ستونِ «معوق/انجام‌شده»ای وجود ندارد که با گذشتِ زمان بی‌اعتبار شود.
     const checklists = result.rows.map(c => ({
-      ...c, due: checklistStatus(c.cadence || 'ondemand', c.last_submitted_at),
+      ...c, due: checklistDueForRow(c.cadence || 'ondemand', c.last_submitted_at, c.item_count),
     }));
     res.json({ checklists, cadence_fa: CL_CADENCE_FA });
   } catch (err) { console.error('[Checklists]', err); res.status(500).json({ error: 'خطای سرور' }); }
@@ -284,7 +299,8 @@ router.get('/checklists/:id', authRequired, requireAnyPermission('submit_checkli
     const domains = query('SELECT * FROM checklist_domains WHERE checklist_id = ? ORDER BY sort_order', [checklist.id]).rows
       .map(d => ({ ...d, items: items.filter(i => i.domain_id === d.id) }));
     const lastSub = query('SELECT MAX(submitted_at) as t FROM checklist_submissions WHERE checklist_id = ?', [checklist.id]).rows[0];
-    checklist.due = checklistStatus(checklist.cadence || 'ondemand', lastSub && lastSub.t);
+    checklist.item_count = items.length;
+    checklist.due = checklistDueForRow(checklist.cadence || 'ondemand', lastSub && lastSub.t, items.length);
     if (checklist.parent_document_id) {
       const pd = query('SELECT id, title, doc_code, doc_type, status, version_no FROM controlled_documents WHERE id = ? AND hospital_id = ?',
         [checklist.parent_document_id, req.hospitalId]).rows[0];

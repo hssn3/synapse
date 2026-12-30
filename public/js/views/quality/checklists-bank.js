@@ -65,9 +65,14 @@ function chkStatusLabel(c, hasQOverride){
   const base = CL_STATUS_FA[c && c.status] || (c && c.status) || '';
   const hasQ = typeof hasQOverride === 'boolean' ? hasQOverride : chkHasQuestions(c);
   if(!hasQ){
-    return (c && c.status === 'draft') ? 'پیش‌نویس — بدون سؤال' : (base ? `${base} — بدون سؤال` : 'بدون سؤال');
+    return (c && c.status === 'archived') ? 'بایگانی — بدون سؤال' : 'پیش‌نویس — بدون سؤال';
   }
   return base;
+}
+function chkStatusBadgeClass(c, hasQOverride){
+  const hasQ = typeof hasQOverride === 'boolean' ? hasQOverride : chkHasQuestions(c);
+  if(!hasQ && (!c || c.status !== 'archived')) return 'b2';
+  return CL_STATUS_BDG[c && c.status] || 'b2';
 }
 
 function drawChkList(){
@@ -110,8 +115,8 @@ function drawChkList(){
           <td style="color:var(--th);cursor:pointer" onclick="openChecklist('${c.id}')"><span style="font-weight:700;color:var(--gdl)">${esc(c.title)}</span>${exBdg(c)}
             <span class="tsub">${fa(c.item_count||0)} سؤال${c.domain_count?` در ${fa(c.domain_count)} حیطه`:''} — ${fa(c.submission_count||0)} پاسخ‌نامه ثبت‌شده</span></td>
           <td style="white-space:nowrap">${CL_CADENCE_SHORT[c.cadence]||'موردی'}
-            ${c.due&&c.due.periodic?`<span class="tsub">${chkDueBadge(c.due)}</span>`:''}</td>
-          <td><span class="bdg ${CL_STATUS_BDG[c.status]||'b2'}">${chkStatusLabel(c, hasQ)}</span></td>
+            ${hasQ&&c.due&&c.due.periodic?`<span class="tsub">${chkDueBadge(c.due)}</span>`:''}</td>
+          <td><span class="bdg ${chkStatusBadgeClass(c, hasQ)}">${chkStatusLabel(c, hasQ)}</span></td>
           <td style="white-space:nowrap">
             <button class="tgl prim" onclick="openChecklist('${c.id}')">مشاهده و پایش</button>
             ${canSubmitChecklists()?(hasQ?`<button class="tgl" onclick="fillChecklist('${c.id}')">✎ ثبت ارزیابی</button>`:`<button type="button" class="tgl" disabled aria-disabled="true" title="این چک‌لیست هنوز سؤالی ندارد — امکان ثبت ارزیابی وجود ندارد" style="opacity:.55;cursor:not-allowed">✎ ثبت ارزیابی</button>`):''}
@@ -120,8 +125,8 @@ function drawChkList(){
           ${drowRow(did, 5, [
             dp('نحوه تکمیل', CL_COMPLETION_FA[c.completion_type]||esc(c.completion_type||'')),
             dp('تناوب پایش', CL_CADENCE_FA[c.cadence]||'موردی — بدون دوره‌ی ثابت'),
-            dp('دوره‌ی جاری', c.due&&c.due.periodic?`${faDateISO(c.due.period_start)} تا ${faDateISO(c.due.period_end)}`:''),
-            dp('آخرین تکمیل', c.due&&c.due.last_submitted_at?faDateISO(c.due.last_submitted_at):(c.submission_count?'':'هنوز هیچ‌بار پر نشده')),
+            dp('دوره‌ی جاری', hasQ&&c.due&&c.due.periodic?`${faDateISO(c.due.period_start)} تا ${faDateISO(c.due.period_end)}`:''),
+            dp('آخرین تکمیل', hasQ?(c.due&&c.due.last_submitted_at?faDateISO(c.due.last_submitted_at):(c.submission_count?'':'هنوز هیچ‌بار پر نشده')):''),
             dp('تعداد حیطه', fa(c.domain_count||0)),
             dp('تعداد سؤال', fa(c.item_count||0)),
             dp('پاسخ‌نامه‌های ثبت‌شده', fa(c.submission_count||0)),
@@ -407,6 +412,12 @@ function chkAllGroups(){
 // این چک‌لیست دوره ندارد — چون سکوت در این‌باره همان چیزی بود که کارفرما «انگار یک‌دفعه
 // است و پایش نمی‌شود» می‌خواند.
 function chkDuePanel(c){
+  const hasQ=chkHasQuestions(c);
+  if(!hasQ){
+    return `<div class="docsec"><div class="docsl">وضعیت پایش</div>
+      <div class="docsv"><span class="bdg ${chkStatusBadgeClass(c, false)}">${chkStatusLabel(c, false)}</span>
+      <div style="margin-top:7px;font-size:11.5px;color:var(--td);line-height:1.95">این چک‌لیست هنوز سؤالی ندارد و در وضعیت پیش‌نویس است؛ تا پیش از افزودن سؤال، سررسید و شمارش معکوس پایش برای آن فعال نمی‌شود.</div></div></div>`;
+  }
   const d=c&&c.due;
   if(!d) return '';
   if(!d.periodic){
@@ -504,7 +515,7 @@ function drawChkDetail(){
         <div class="sub">
           کد: <b style="color:var(--gdl)">${esc(c.checklist_code || 'بدون کد')}</b> ·
           تناوب پایش: <b style="color:var(--gdl)">${CL_CADENCE_FA[c.cadence] || 'موردی'}</b> ·
-          وضعیت: <span class="bdg ${CL_STATUS_BDG[c.status] || 'b2'}">${chkStatusLabel(c, hasQ)}</span>
+          وضعیت: <span class="bdg ${chkStatusBadgeClass(c, hasQ)}">${chkStatusLabel(c, hasQ)}</span>
         </div>
       </div>
       <button class="btn btn-o btn-sm" onclick="backToChkList()">◂ فهرست چک‌لیست‌ها</button>
@@ -520,7 +531,18 @@ function drawChkDetail(){
       ${chkDocControlPanel(c)}
 
       <!-- ۲. تقویم سنجه و موتور سررسید پایش بعدی -->
-      <div class="docsec ${d && d.previous_period_missed ? 'ncsec' : ''}" style="margin-top:12px;background:rgba(212,175,90,0.04);border:1px solid var(--gd)">
+      ${!hasQ ? `<div class="docsec" style="margin-top:12px;background:rgba(212,175,90,0.04);border:1px solid var(--gd)">
+        <div class="docsl" style="color:var(--gdl);font-weight:700">تقویم سنجه اعتباربخشی و سررسید پایش</div>
+        <div class="docsv">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span class="bdg ${chkStatusBadgeClass(c, false)}">${chkStatusLabel(c, false)}</span>
+            <span style="font-size:12px;color:var(--td)">تناوب تعریف‌شده: <b style="color:var(--th)">${CL_CADENCE_FA[c.cadence] || 'موردی'}</b></span>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--td);line-height:1.9">
+            این چک‌لیست هنوز سؤالی ندارد و قابل تکمیل نیست؛ تا زمان افزودن سؤالات و فعال‌سازی، سررسید دوره‌ای و شمارش معکوس مهلت نمایش داده نمی‌شود.
+          </div>
+        </div>
+      </div>` : `<div class="docsec ${d && d.previous_period_missed ? 'ncsec' : ''}" style="margin-top:12px;background:rgba(212,175,90,0.04);border:1px solid var(--gd)">
         <div class="docsl" style="color:var(--gdl);font-weight:700">تقویم سنجه اعتباربخشی و سررسید پایش</div>
         <div class="docsv">
           <div class="doc-dates">
@@ -535,7 +557,7 @@ function drawChkDetail(){
           </div>
           ${d && d.previous_period_missed ? `<div class="rg-warn" style="margin-top:8px">دوره‌ی قبل بدون تکمیل گذشت — طبق سنجه‌های اعتباربخشی، وقفه در پایش ادواری یک عدم انطباق مدیریتی محسوب می‌شود.</div>` : ''}
         </div>
-      </div>
+      </div>`}
 
       <!-- ۳. کارت‌های آماری افقی عملکرد (قاعده ۱۱ - Horizontal Flow) -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;margin-top:14px">
@@ -579,7 +601,7 @@ function drawChkDetail(){
                 <div>
                   <div style="font-size:12px;font-weight:600;color:${sub ? 'var(--th)' : 'var(--td)'}">${esc(w)}</div>
                   <div style="font-size:10.5px;color:${sub ? 'var(--ok)' : 'var(--td)'}">
-                    ${sub ? `✓ انجام‌شده (نمره ${fa(pct)}٪)` : '⏳ در انتظار ارزیابی'}
+                    ${sub ? `✓ انجام‌شده (نمره ${fa(pct)}٪)` : (hasQ ? '⏳ در انتظار ارزیابی' : 'پیش‌نویس — بدون سؤال')}
                   </div>
                 </div>
                 <div>

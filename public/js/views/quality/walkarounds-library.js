@@ -570,7 +570,7 @@ const CL_CADENCE_SHORT={daily:'روزانه', weekly:'هفتگی', monthly:'ما
 // نشانِ وضعیتِ پایش. سرور در c.due وضعیت را در لحظه حساب می‌کند (نگاه کنید به
 // checklistStatus)؛ این‌جا فقط به نشانِ رنگی ترجمه می‌شود.
 function chkDueBadge(due){
-  if(!due||!due.periodic) return '';
+  if(!due||!due.periodic||due.state==='draft_empty') return '';
   const d={
     done:     ['b1','✓ این دوره انجام شده'],
     due:      ['b2','در انتظار تکمیل'],

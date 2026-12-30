@@ -142,7 +142,8 @@ function checklistDueItems(hospitalId, today) {
     FROM checklists c
     WHERE c.hospital_id = ? AND c.status = 'active'
       AND IFNULL(c.cadence, 'ondemand') <> 'ondemand'
-      AND IFNULL(c.is_example, 0) = 0`, [hospitalId]).rows;
+      AND IFNULL(c.is_example, 0) = 0
+      AND EXISTS (SELECT 1 FROM checklist_items i WHERE i.checklist_id = c.id AND i.is_active = 1)`, [hospitalId]).rows;
   if (!rows.length) return items;
 
   for (const c of rows) {
