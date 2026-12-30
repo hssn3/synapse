@@ -32,13 +32,13 @@ function renderDirectives(){
       const overdueBadge = overdue ? ' <span class="bdg dn dir-overdue-badge">سررسید گذشته</span>' : '';
       return `
       <tr class="${d.is_read ? '' : 'unread-row'}">
-        <td>${esc(cat[d.category] || d.category)}
+        <td data-label="نوع">${esc(cat[d.category] || d.category)}
             ${d.priority !== 'normal' ? ` <span class="badge ${d.priority==='urgent'?'bd':'bw'}">${esc(prt[d.priority])}</span>` : ''}</td>
-        <td><b>${esc(d.title)}</b>${formTag(d)}${d.deadline ? `<div class="sub">مهلت: ${esc(faDateISO(d.deadline))}</div>` : ''}</td>
-        <td>${esc(d.sender_name || '—')}</td>
-        <td class="num">${esc(faDateISO(d.created_at))}</td>
-        <td>${statusBadge}${overdueBadge}</td>
-        <td>${d.acknowledged_at
+        <td data-label="عنوان"><b>${esc(d.title)}</b>${formTag(d)}${d.deadline ? `<div class="sub">مهلت: ${esc(faDateISO(d.deadline))}</div>` : ''}</td>
+        <td data-label="فرستنده">${esc(d.sender_name || '—')}</td>
+        <td class="num" data-label="تاریخ">${esc(faDateISO(d.created_at))}</td>
+        <td data-label="وضعیت">${statusBadge}${overdueBadge}</td>
+        <td data-label="اقدام">${d.acknowledged_at
               ? `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}" aria-label="${esc(d.ack_note || 'مشاهده ابلاغیه')} — ${esc(d.title)}">${esc(d.ack_note || 'مشاهده ابلاغیه')}</button>`
               : `<button type="button" class="btn btn-o btn-sm" data-open="${esc(d.id)}">مشاهده و جوابیه</button>`}</td>
       </tr>`;
@@ -50,12 +50,12 @@ function renderDirectives(){
       const read = Number(d.read_count || 0);
       const pct = size ? Math.round(acked / size * 100) : 0;
       return `<tr class="dir-sent-row" data-sent="${esc(d.id)}" style="cursor:pointer" title="مشاهده‌ی وضعیت گیرندگان">
-        <td>${esc(cat[d.category] || d.category)}</td>
-        <td><b>${esc(d.title)}</b>${formTag(d)}${d.deadline ? `<div class="sub">مهلت: ${esc(faDateISO(d.deadline))}</div>` : ''}</td>
-        <td class="num">👁 ${fa(read)} / ${fa(size)}</td>
-        <td class="num">✓ ${fa(acked)} / ${fa(size)}</td>
-        <td><div class="ackbar"><span style="width:${pct}%"></span></div><div class="sub num">${fa(pct)}٪</div></td>
-        <td class="num">${esc(faDateISO(d.created_at))}</td>
+        <td data-label="نوع">${esc(cat[d.category] || d.category)}</td>
+        <td data-label="عنوان"><b>${esc(d.title)}</b>${formTag(d)}${d.deadline ? `<div class="sub">مهلت: ${esc(faDateISO(d.deadline))}</div>` : ''}</td>
+        <td class="num" data-label="سین (خوانده)">👁 ${fa(read)} / ${fa(size)}</td>
+        <td class="num" data-label="جوابیه">✓ ${fa(acked)} / ${fa(size)}</td>
+        <td data-label="پیشرفت"><div class="ackbar"><span style="width:${pct}%"></span></div><div class="sub num">${fa(pct)}٪</div></td>
+        <td class="num" data-label="تاریخ">${esc(faDateISO(d.created_at))}</td>
       </tr>`;
     }).join('');
 
@@ -116,13 +116,13 @@ function renderDirectives(){
       </div>` : ''}
 
       <h4 style="margin:4px 0">دریافتی (${fa(received.length)})${unread ? ` — <span style="color:var(--gd)">${fa(unread)} خوانده‌نشده</span>` : ''}</h4>
-      ${received.length ? `<div class="tblwrap"><table class="tbl">
+      ${received.length ? `<div class="tblwrap dir-tblwrap dir-rec-wrap"><table class="tbl dir-tbl dir-rec-tbl">
         <thead><tr><th>نوع</th><th>عنوان</th><th>فرستنده</th><th>تاریخ</th><th>وضعیت</th><th>اقدام</th></tr></thead>
         <tbody>${rowsRec}</tbody></table></div>` : '<div class="dempty">ابلاغیه‌ای دریافت نکرده‌اید.</div>'}
 
       ${canManage ? `
       <h4 style="margin:16px 0 4px">صادرشده توسط من (${fa(sent.length)}) — برای دیدن وضعیت گیرندگان روی هر سطر کلیک کنید</h4>
-      ${sent.length ? `<div class="tblwrap"><table class="tbl">
+      ${sent.length ? `<div class="tblwrap dir-tblwrap dir-sent-wrap"><table class="tbl dir-tbl dir-sent-tbl">
         <thead><tr><th>نوع</th><th>عنوان</th><th>سین (خوانده)</th><th>جوابیه</th><th>پیشرفت</th><th>تاریخ</th></tr></thead>
         <tbody>${rowsSent}</tbody></table></div>` : '<div class="dempty">هنوز ابلاغیه‌ای صادر نکرده‌اید.</div>'}` : ''}
     </div>`;

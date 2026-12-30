@@ -2212,5 +2212,229 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
   border: 1px solid #475569 !important;
 }
 
+/* چیدمان کارتی واکنش‌گرا فقط برای جدول ابلاغیه و دستور (#directives) در موبایل (≤480px)؛ دسکتاپ بدون تغییر */
+@media (max-width: 480px) {
+  #content .tblwrap.dir-tblwrap {
+    overflow-x: visible !important;
+    overflow: visible !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    border: none !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    margin: 6px 0 12px !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #content .tblwrap.dir-tblwrap::before,
+  #content .tblwrap.dir-tblwrap::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    background: transparent !important;
+    box-sizing: border-box !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > thead {
+    display: none !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 12px !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr.unread-row {
+    border-inline-start: 3px solid var(--gd, #d4af5a) !important;
+  }
+
+  html[data-theme="light"] #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+  }
+
+  html[data-theme="light"] #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr.unread-row {
+    background: #f8fbff !important;
+    border-inline-start: 3px solid #0f3b66 !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    gap: 4px 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0 !important;
+    border: none !important;
+    position: static !important;
+    right: auto !important;
+    left: auto !important;
+    z-index: auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    text-align: right !important;
+    line-height: 1.65 !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:first-child,
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr:hover > td:first-child {
+    position: static !important;
+    right: auto !important;
+    z-index: auto !important;
+    background: transparent !important;
+    border-left: none !important;
+    box-shadow: none !important;
+    padding: 0 0 6px 0 !important;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.14) !important;
+  }
+
+  html[data-theme="light"] #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:first-child,
+  html[data-theme="light"] #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr:hover > td:first-child {
+    position: static !important;
+    right: auto !important;
+    z-index: auto !important;
+    background: transparent !important;
+    border-left: none !important;
+    border-bottom: 1px dashed #cbd5e1 !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td::before {
+    content: attr(data-label) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: var(--td, #94a3b8) !important;
+    flex-shrink: 0 !important;
+  }
+
+  html[data-theme="light"] #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td::before {
+    color: #475569 !important;
+  }
+
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(1)::before { content: "نوع" !important; }
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(2)::before { content: "عنوان" !important; }
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(3)::before { content: "فرستنده" !important; }
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(4)::before { content: "تاریخ" !important; }
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(5)::before { content: "وضعیت" !important; }
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(6)::before { content: "اقدام" !important; }
+
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(1)::before { content: "نوع" !important; }
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(2)::before { content: "عنوان" !important; }
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(3)::before { content: "سین (خوانده)" !important; }
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(4)::before { content: "جوابیه" !important; }
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(5)::before { content: "پیشرفت" !important; }
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(6)::before { content: "تاریخ" !important; }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:nth-child(2) {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-height: none !important;
+    -webkit-line-clamp: unset !important;
+    line-height: 1.75 !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:nth-child(2) b,
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:nth-child(2) .sub,
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td:nth-child(2) span {
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    max-width: 100% !important;
+  }
+
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td .badge,
+  #content .tblwrap.dir-tblwrap > table.tbl.dir-tbl > tbody > tr > td .bdg {
+    max-width: 100% !important;
+    white-space: normal !important;
+    line-height: 1.45 !important;
+  }
+
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(6) {
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+
+  html[data-theme="light"] #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(6) {
+    border-top-color: #e2e8f0 !important;
+  }
+
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(6)::before {
+    flex: 0 0 100% !important;
+    margin-bottom: 2px !important;
+  }
+
+  #content .tblwrap.dir-rec-wrap > table.tbl.dir-rec-tbl > tbody > tr > td:nth-child(6) .btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+
+  #content .tblwrap.dir-sent-wrap > table.tbl.dir-sent-tbl > tbody > tr > td:nth-child(5) .ackbar {
+    flex: 1 1 120px !important;
+    min-width: 80px !important;
+    max-width: 100% !important;
+  }
+}
+
+
 
 
