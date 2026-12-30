@@ -189,16 +189,13 @@ function renderDash(){
         سنجه‌های ایمنی بیمار (${safetyScopeTag}): <b style="color:var(--gdl)">${fa(st.sfF)} از ${fa(st.sfT)}</b> انطباق کامل (بدون وزن)${sfDonutBasisText} ${help('safety')}</div>
     </div>
   </div>
-  <div class="panel g">
-    <div class="phd"><div class="abadge">!</div><div><h3>سنجه‌های ایمنی بیمار تکمیل‌نشده</h3>
+  <div class="panel g" id="dashSafetyPendingPanel">
+    <div class="phd"><div class="abadge">!</div><div style="flex:1"><h3>سنجه‌های ایمنی بیمار تکمیل‌نشده</h3>
       <div class="sub">ضریب ۲ برابر — اولویت اول رسیدگی</div></div></div>
-    <div class="pbody">${(()=>{ const pend=ms.filter(m=>m.patient_safety_flag&&!['full_compliant','not_applicable'].includes(statusOf(m.id))).slice(0,10);
-      if(!pend.length) return '<div class="empty"><div class="ei">✓</div>همه سنجه‌های ایمنی بیمار تکمیل شده‌اند</div>';
-      return `<div class="tbl-wrap"><table><thead><tr><th>کد</th><th>عنوان</th><th>مسئول</th><th>وضعیت</th></tr></thead><tbody>
-      ${pend.map(m=>`<tr><td style="color:var(--gdl);white-space:nowrap">${esc(m.code)}</td>
-      <td>${esc(fixText(m.statement)).slice(0,85)}…</td><td style="white-space:nowrap">${ROLE_FA[m.responsible_role]||'—'}</td>
-      <td><span class="bdg ${statusOf(m.id)==='partial'?'b2':'b3'}">${({not_reviewed:'بررسی‌نشده',partial:'نسبی',non_compliant:'عدم انطباق'})[statusOf(m.id)]}</span></td></tr>`).join('')}
-      </tbody></table></div>`; })()}</div>
+    <div class="pbody" id="dashSafetyPendingBody">${(()=>{
+      const allPend = ms.filter(m=>m.patient_safety_flag&&!['full_compliant','not_applicable'].includes(statusOf(m.id)));
+      return renderDashSafetyPendingSection(allPend, false);
+    })()}</div>
   </div>
   <div class="panel g gold" style="margin-bottom:18px;cursor:pointer" onclick="go('orgchart')">
     <div class="phd"><div class="abadge">${ic('tree')}</div><div style="flex:1"><h3>نمودار سازمانی بیمارستان</h3>
@@ -232,6 +229,50 @@ function renderDash(){
   if (typeof loadGen6ExecutivePanel === 'function') loadGen6ExecutivePanel();
   loadRoleSectionPanel();
   loadDashResolutions();
+}
+
+const DASH_SAFETY_DEFAULT_LIMIT = 10;
+let _dashSafetyShowAll = false;
+let _dashSafetyPendingCache = [];
+
+function buildDashSafetyRowsHtml(items) {
+  const statusLabels = { not_reviewed: 'بررسی‌نشده', partial: 'نسبی', non_compliant: 'عدم انطباق' };
+  return items.map(m => {
+    const stCode = statusOf(m.id);
+    const fullText = fixText(m.statement || m.title || '');
+    return `<tr><td style="color:var(--gdl);white-space:nowrap">${esc(m.code)}</td>
+      <td class="dash-safety-title" title="${esc(fullText)}" style="white-space:normal;overflow-wrap:anywhere;word-break:break-word;line-height:1.65">${esc(fullText)}</td>
+      <td style="white-space:nowrap">${ROLE_FA[m.responsible_role]||'—'}</td>
+      <td><span class="bdg ${stCode==='partial'?'b2':'b3'}">${statusLabels[stCode]||'بررسی‌نشده'}</span></td></tr>`;
+  }).join('');
+}
+
+function renderDashSafetyPendingSection(allPend, showAll) {
+  const list = Array.isArray(allPend) ? allPend : [];
+  _dashSafetyPendingCache = list;
+  _dashSafetyShowAll = !!showAll;
+  if (!list.length) {
+    return '<div class="empty"><div class="ei">✓</div>همه سنجه‌های ایمنی بیمار تکمیل شده‌اند</div>';
+  }
+  const shown = _dashSafetyShowAll ? list : list.slice(0, DASH_SAFETY_DEFAULT_LIMIT);
+  const countLabel = `نمایش ${fa(shown.length)} از ${fa(list.length)}`;
+  const hasMore = list.length > DASH_SAFETY_DEFAULT_LIMIT;
+  const toggleBtn = hasMore
+    ? `<button type="button" class="btn btn-o btn-sm" id="dashSafetyToggleAll" onclick="toggleDashSafetyAll()">${_dashSafetyShowAll ? `نمایش ${fa(DASH_SAFETY_DEFAULT_LIMIT)} مورد اول` : `مشاهده همه (${fa(list.length)})`}</button>`
+    : '';
+  return `<div class="dash-safety-bar" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <span class="bdg b2 dash-safety-count" id="dashSafetyCount">${countLabel}</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${toggleBtn}<button type="button" class="btn btn-o btn-sm" onclick="go('measures')">رفتن به سنجه‌ها ›</button></div>
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>کد</th><th>عنوان</th><th>مسئول</th><th>وضعیت</th></tr></thead><tbody>
+      ${buildDashSafetyRowsHtml(shown)}
+    </tbody></table></div>`;
+}
+
+function toggleDashSafetyAll() {
+  _dashSafetyShowAll = !_dashSafetyShowAll;
+  const host = $('dashSafetyPendingBody');
+  if (host) host.innerHTML = renderDashSafetyPendingSection(_dashSafetyPendingCache, _dashSafetyShowAll);
 }
 
 const DASH_RES_CACHE_TTL_MS = 60000;

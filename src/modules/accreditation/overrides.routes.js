@@ -151,6 +151,13 @@ const SEARCH_SOURCES = [
     select: `SELECT id, doc_code AS code, title, COALESCE(doc_type,'') AS sub FROM controlled_documents`,
     baseWhere: 'hospital_id = ?', hasHosp: true,
     orderLimit: 'ORDER BY doc_type, title LIMIT 10' },
+  { key: 'directive', fa: 'بخشنامه و ابلاغیه', page: 'directives', icon: '📣',
+    perms: null,
+    cols: ["norm_fa(title)", "norm_fa(COALESCE(body,''))", "norm_fa(COALESCE(form_title,''))"],
+    select: `SELECT id, '' AS code, title, CASE COALESCE(category, kind, 'directive') WHEN 'announcement' THEN 'ابلاغیه' WHEN 'memo' THEN 'یادداشت' ELSE 'دستور' END AS sub FROM directives`,
+    baseWhere: 'hospital_id = ? AND (sender_id = ? OR EXISTS (SELECT 1 FROM directive_recipients dr WHERE dr.directive_id = directives.id AND dr.user_id = ?))',
+    baseParams: (req) => [req.hospitalId, req.user && req.user.id ? req.user.id : '', req.user && req.user.id ? req.user.id : ''],
+    orderLimit: 'ORDER BY created_at DESC LIMIT 8' },
   { key: 'process', fa: 'فرآیند', page: 'processes', icon: '⟳',
     perms: ['view_processes', 'manage_processes'],
     cols: ["norm_fa(title)", "norm_fa(COALESCE(process_code,''))", "norm_fa(COALESCE(description,''))"],
@@ -230,7 +237,9 @@ router.get('/search', authRequired, hospitalScope, (req, res) => {
   for (const src of SEARCH_SOURCES) {
     if (src.perms && !src.perms.some(p => perms.includes(p))) continue;
     try {
-      const params = src.hasHosp ? [req.hospitalId] : [];
+      const params = typeof src.baseParams === 'function'
+        ? src.baseParams(req)
+        : (src.hasHosp ? [req.hospitalId] : []);
       const tokenClauses = searchTerms.map((tk) => {
         const lk = '%' + tk + '%';
         const parts = [];

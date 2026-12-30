@@ -1984,76 +1984,12 @@ html[data-theme="light"] .top.g .ysel select:focus {
   .acd-st-go {
     flex-shrink: 0 !important;
   }
-  body.app-shell .syn-theme-fab {
-    left: 10px !important;
-    right: auto !important;
-    bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important;
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-    min-height: 32px !important;
-    padding: 0 !important;
-    border-radius: 999px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 0 !important;
-    line-height: 0 !important;
-    color: transparent !important;
-    gap: 0 !important;
-    overflow: hidden !important;
-    white-space: nowrap !important;
-    opacity: 0.92 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
-  }
-  body.app-shell .syn-theme-fab::before {
-    content: "🌙";
-    font-size: 15px !important;
-    line-height: 1 !important;
-    color: var(--th, #0f172a) !important;
-  }
-  html[data-theme="dark"] body.app-shell .syn-theme-fab::before {
-    content: "☀️";
-    color: #f8fafc !important;
-  }
   body.app-shell .main {
     height: calc(100vh - 160px - env(safe-area-inset-bottom, 0px)) !important;
     height: calc(100dvh - 160px - env(safe-area-inset-bottom, 0px)) !important;
     min-height: 220px !important;
     padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
     scroll-padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)) !important;
-  }
-  body:not(.app-shell) .syn-theme-fab {
-    right: 10px !important;
-    left: auto !important;
-    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-    width: 32px !important;
-    height: 32px !important;
-    min-width: 32px !important;
-    min-height: 32px !important;
-    padding: 0 !important;
-    border-radius: 999px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 0 !important;
-    line-height: 0 !important;
-    color: transparent !important;
-    gap: 0 !important;
-    overflow: hidden !important;
-    white-space: nowrap !important;
-    opacity: 0.92 !important;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
-  }
-  body:not(.app-shell) .syn-theme-fab::before {
-    content: "🌙";
-    font-size: 15px !important;
-    line-height: 1 !important;
-    color: var(--th, #0f172a) !important;
-  }
-  html[data-theme="dark"] body:not(.app-shell) .syn-theme-fab::before {
-    content: "☀️";
-    color: #f8fafc !important;
   }
   body:not(.app-shell) {
     scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
@@ -2063,6 +1999,106 @@ html[data-theme="light"] .top.g .ysel select:focus {
   }
   body:not(.app-shell) #gftr {
     padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* اصلاح بریدگی دکمه شناور «حالت تیره» در دسکتاپ و موبایل — نمایش کامل بدون برش */
+.syn-theme-fab {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  min-width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 38px;
+  padding: 7px 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: visible;
+  box-sizing: border-box;
+  z-index: 910;
+}
+body.app-shell .syn-theme-fab {
+  display: inline-flex;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  right: auto;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 910;
+  width: auto;
+  height: auto;
+  min-width: max-content;
+  max-width: calc(100vw - 32px);
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: visible;
+  box-sizing: border-box;
+  opacity: 0.96;
+}
+@media (max-width: 1024px) {
+  body.app-shell .syn-theme-fab {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: auto;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 767.98px) {
+  body.app-shell .syn-theme-fab {
+    display: inline-flex !important;
+    left: calc(12px + env(safe-area-inset-left, 0px)) !important;
+    right: auto !important;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+    color: var(--th, #0f172a) !important;
+    overflow: visible !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    z-index: 910 !important;
+    opacity: 0.96 !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="dark"] body.app-shell .syn-theme-fab {
+    color: #f8fafc !important;
+  }
+  body:not(.app-shell) .syn-theme-fab {
+    display: inline-flex !important;
+    right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+    left: auto !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+    border-radius: 999px !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 5px !important;
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
+    color: var(--th, #0f172a) !important;
+    overflow: visible !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+    z-index: 910 !important;
+    opacity: 0.96 !important;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.18) !important;
+  }
+  html[data-theme="dark"] body:not(.app-shell) .syn-theme-fab {
+    color: #f8fafc !important;
   }
 }
 
