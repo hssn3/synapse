@@ -244,6 +244,13 @@ let NUM_STYLE = (()=>{ try{
 }catch(e){ return 'fa'; } })();
 const faDigits = n => String(n).replace(/[0-9]/g, d => FA[+d]);
 const fa = n => NUM_STYLE==='fa' ? faDigits(n) : String(n);
+// قالب‌بندی یکدست درصد وزنی با دقت ثابت ۱ رقم اعشار (همگام با gen6-scoring.js؛ هرگز «۸۲٫۰» به «۸۲» خلاصه نمی‌شود)
+function fmtWeightedPct(n){
+  const num = Number(n);
+  const rounded = Number.isFinite(num) ? (Math.round(num * 10) / 10) : 0;
+  const fixed = rounded.toFixed(1);
+  return NUM_STYLE==='fa' ? faDigits(fixed).replace('.', '٫') : fixed;
+}
 const esc = s => String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // jsArg: برای داده‌ای که داخل یک رشتهٔ JS در ویژگی onclick می‌نشیند.
 // esc به‌تنهایی کافی نیست: مرورگر موجودیت‌های HTML را پیش از اجرای JS برمی‌گرداند،
@@ -333,6 +340,10 @@ function applyTheme(mode,save){
   }
   const fab=document.getElementById('synThemeFab');
   if(fab) fab.textContent = m==='light' ? '🌙 حالت تیره' : '☀️ تم روشن کلینیکی';
+  const sideIc=document.getElementById('sideThemeIc');
+  if(sideIc) sideIc.textContent = m==='light' ? '🌙' : '☀';
+  const sideTxt=document.getElementById('sideThemeTxt');
+  if(sideTxt) sideTxt.textContent = m==='light' ? 'حالت تیره' : 'تم روشن کلینیکی';
 }
 function applyAnim(on,save){
   document.documentElement.setAttribute('data-anim', on?'on':'off');

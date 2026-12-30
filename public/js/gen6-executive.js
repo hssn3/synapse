@@ -5,6 +5,44 @@
     if (typeof fa === 'function') return fa(n);
     return String(n == null ? '' : n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
   }
+  function fmtPct1(n) {
+    if (typeof window.fmtWeightedPct === 'function') return window.fmtWeightedPct(n);
+    var num = Number(n);
+    var rounded = Number.isFinite(num) ? (Math.round(num * 10) / 10) : 0;
+    return faNum(rounded.toFixed(1)).replace('.', '٫');
+  }
+  function syncOverallWeightedDisplays(d, curMode) {
+    if (!d || !d.scoring || d.scoring.weighted_pct == null || curMode !== 'self') return;
+    var pct = Number(d.scoring.weighted_pct);
+    if (!Number.isFinite(pct)) return;
+    var pctStr = fmtPct1(pct);
+    var ringPctEl = document.getElementById('accHubOverallPct');
+    if (ringPctEl) {
+      ringPctEl.setAttribute('data-pct', String(pct));
+      ringPctEl.innerHTML = '<bdi dir="ltr">' + pctStr + '٪</bdi>';
+    }
+    var ringCircle = document.getElementById('accHubOverallRingVal');
+    if (ringCircle) {
+      var circ = 2 * Math.PI * 45;
+      var offset = circ * (1 - Math.min(100, Math.max(0, pct)) / 100);
+      ringCircle.setAttribute('data-pct', String(pct));
+      ringCircle.setAttribute('stroke-dashoffset', String(offset));
+    }
+    var ringLbl = document.getElementById('accHubOverallLabel');
+    if (ringLbl) ringLbl.textContent = 'امتیاز وزنی کل (نسل ۶)';
+
+    var isFull = (typeof roleScope === 'function') && roleScope() === '*';
+    if (isFull) {
+      var dashVal = document.getElementById('dashWeightedKpiVal');
+      if (dashVal) dashVal.innerHTML = '<span class="pct-num"><span>٪</span><span>' + pctStr + '</span></span>';
+      var dashBar = document.getElementById('dashWeightedKpiBar');
+      if (dashBar) dashBar.style.width = Math.min(100, Math.max(0, pct)) + '%';
+      var gaugeVal = document.getElementById('dashWeightedGaugeVal');
+      if (gaugeVal) gaugeVal.innerHTML = '<span class="pct-num"><span>٪</span><span>' + pctStr + '</span></span>';
+      var gaugeEl = document.getElementById('dashWeightedGauge');
+      if (gaugeEl) gaugeEl.style.setProperty('--deg', (-90 + Math.max(0, Math.min(100, pct)) * 1.8) + 'deg');
+    }
+  }
   function escHtml(s) {
     if (typeof esc === 'function') return esc(s);
     return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
@@ -142,7 +180,7 @@
         '<span class="gen6-axis-code">' + escHtml(ax.code) + '</span>' +
         '<span class="gen6-axis-name">' + escHtml(ax.title) + '</span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(pct) + '" style="width:' + Math.min(100, Math.max(0, pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین محور (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + faNum(pct) + '٪</bdi></span>' +
+        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین محور (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + fmtPct1(pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
@@ -151,7 +189,7 @@
       return '<div class="gen6-axis-row" style="cursor:default">' +
         '<span class="gen6-axis-name" style="font-weight:700">' + escHtml(lv.label) + ' <small style="color:var(--td);font-weight:500">(انطباق کامل: ' + faNum(lv.full_compliant) + ' از ' + faNum(lv.total) + partNote + ')</small></span>' +
         '<span class="gen6-bar-track"><span class="gen6-bar-fill ' + barClass(lv.weighted_pct) + '" style="width:' + Math.min(100, Math.max(0, lv.weighted_pct)) + '%"></span></span>' +
-        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین سطح (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + faNum(lv.weighted_pct) + '٪</bdi></span>' +
+        '<span class="gen6-axis-pct" title="درصد وزنی بر اساس وزن سنجه‌های همین سطح (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">درصد وزنی </small><bdi dir="ltr">' + fmtPct1(lv.weighted_pct) + '٪</bdi></span>' +
       '</div>';
     }).join('');
 
@@ -197,7 +235,7 @@
         '</div>' +
         '<div class="gen6-kpi-grid">' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">رتبه رسمی واجدشرایط ' + rawDiffHint + '</span><span class="gen6-rank-badge">🏅 ' + escHtml(pr.title_fa) + '</span><span class="gen6-kpi-hint">' + escHtml(nextHint) + '</span>' + rankExplainHtml + '</div>' +
-          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66"><bdi dir="ltr">' + faNum(sc.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: <bdi dir="ltr">' + faNum(sc.min_axis_pct) + '٪</bdi></span></div>' +
+          '<div class="gen6-kpi"><span class="gen6-kpi-lbl">امتیاز وزنی کل (نسل ۶)</span><span class="gen6-kpi-val" style="color:#0f3b66"><bdi dir="ltr">' + fmtPct1(sc.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(sc.earned_weight) + ' از ' + faNum(sc.total_weight) + ' امتیاز · کف محور: <bdi dir="ltr">' + fmtPct1(sc.min_axis_pct) + '٪</bdi></span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">' + safetyLabel + '</span><span class="gen6-kpi-val" style="color:' + (ps.weighted_pct >= 80 ? '#059669' : '#d97706') + '"><bdi dir="ltr">' + faNum(ps.weighted_pct) + '٪</bdi></span><span class="gen6-kpi-hint">' + faNum(ps.critical_count || 0) + ' سنجه ایمنی در وضعیت عدم‌انطباق · دامنه: کل بیمارستان (وزنی: کامل=۱، نسبی=۰٫۵)</span></div>' +
           '<div class="gen6-kpi"><span class="gen6-kpi-lbl">پرونده شواهد و اقدامات اصلاحی</span><span class="gen6-kpi-val" style="color:#0d9488">' + faNum(sumC.evidence_files || 0) + ' <small style="font-size:13px;font-weight:700">شاهد</small></span><span class="gen6-kpi-hint">' + faNum(sumC.open_corrective_actions || 0) + ' اقدام اصلاحی فعال در حال پیگیری</span></div>' +
         '</div>' +
@@ -231,6 +269,16 @@
           '<div class="gen6-panel"><h4 class="gen6-panel-h"><span>📊 عملکرد به تفکیک سطوح سه‌گانه نسل ششم</span><small style="color:var(--td);font-weight:600">مبنای وزنی: کامل=۱ · نسبی=۰٫۵ × ضریب</small></h4>' + levelsHtml + '</div>' +
         '</div>' +
       '</div>';
+
+    if (curMode === 'self') {
+      window.__gen6ReadinessCache = {
+        year: String(d.year || (window.S && S.year) || '1405'),
+        mode: 'self',
+        hospital_id: (window.S && S.user && S.user.hospital_id) || '',
+        data: d,
+      };
+    }
+    syncOverallWeightedDisplays(d, curMode);
   }
 
   function ensureModal(id) {
@@ -1150,7 +1198,7 @@
       '<div class="sub">مرکز درمانی: <b>' + escHtml(hName) + '</b> · سال ارزشیابی: <b>' + faNum(d.year || 1405) + '</b> · نوع مرکز: <b>' + (d.hospital_scope === 'psychiatric' ? 'روان‌پزشکی (۳۹۵ سنجه)' : 'عمومی (۳۷۸ سنجه)') + '</b></div>' +
       '<div class="grid">' +
         '<div class="box"><small>درجه رسمی پیش‌بینی‌شده</small><b>' + escHtml((d.predicted_rank && d.predicted_rank.title_fa) || '—') + '</b></div>' +
-        '<div class="box"><small>امتیاز وزنی کل مرکز (درصد وزنی)</small><b>' + faNum(d.scoring.weighted_pct) + '٪</b></div>' +
+        '<div class="box"><small>امتیاز وزنی کل مرکز (درصد وزنی)</small><b>' + fmtPct1(d.scoring.weighted_pct) + '٪</b></div>' +
         '<div class="box"><small>ایمنی بیمار (درصد وزنی سنجه‌های ایمنی مرکز)</small><b>' + faNum(d.patient_safety.weighted_pct) + '٪</b></div>' +
         '<div class="box"><small>کمترین نمره محور (درصد وزنی محور)</small><b>' + faNum(d.scoring.min_axis_pct) + '٪</b></div>' +
         '<div class="box"><small>۵ مزیت منحصر‌به‌فرد</small><b>' + faNum(gov.advantages_approved || 0) + ' از ۵ تأییدشده</b></div>' +

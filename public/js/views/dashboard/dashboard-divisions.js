@@ -95,6 +95,16 @@ function renderDash(){
   const safetyIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
   const safetyScopeTag = safetyIsFullScope ? 'دامنه کل بیمارستان' : 'دامنه سمت شما';
   const safetyScopePath = safetyIsFullScope ? 'کل بیمارستان' : 'مسیر سمت شما';
+  const fmtW = (v) => (typeof fmtWeightedPct === 'function')
+    ? fmtWeightedPct(v)
+    : fa((Math.round((Number(v) || 0) * 10) / 10).toFixed(1)).replace('.', '٫');
+  const cachedGen6 = (safetyIsFullScope && window.__gen6ReadinessCache && window.__gen6ReadinessCache.mode === 'self'
+    && String(window.__gen6ReadinessCache.year || '') === String(S.year || '1405')
+    && (!window.__gen6ReadinessCache.hospital_id || !S.user || !S.user.hospital_id || window.__gen6ReadinessCache.hospital_id === S.user.hospital_id)
+    && window.__gen6ReadinessCache.data && window.__gen6ReadinessCache.data.scoring)
+    ? window.__gen6ReadinessCache.data.scoring : null;
+  const displayWpct = (cachedGen6 && cachedGen6.weighted_pct != null) ? Number(cachedGen6.weighted_pct) : st.wpct;
+  const displayWpctFmt = fmtW(displayWpct);
   const sfNaCount = ms.filter(m => m.patient_safety_flag && statusOf(m.id) === 'not_applicable').length;
   const sfAllCount = st.sfT + sfNaCount;
   const sfCardBasisHtml = sfNaCount > 0
@@ -144,17 +154,17 @@ function renderDash(){
       <div class="kpi-progress"><div class="kpi-progress-bar bar-pri" style="width:${sfPct}%"></div></div>
     </div>
 
-    <div class="kpi-card ${st.wpct>=75?'kpi-success':(st.wpct>=45?'kpi-warning':'kpi-danger')}">
+    <div class="kpi-card ${displayWpct>=75?'kpi-success':(displayWpct>=45?'kpi-warning':'kpi-danger')}" id="dashWeightedKpiCard">
       <div class="kpi-header">
-        <span class="kpi-title">امتیاز وزنی و رتبه</span>
+        <span class="kpi-title">امتیاز وزنی و رتبه (${safetyScopeTag})</span>
         <span class="kpi-icon">◈</span>
       </div>
-      <div class="kpi-value"><span class="pct-num"><span>٪</span><span>${fa(st.wpct)}</span></span></div>
+      <div class="kpi-value" id="dashWeightedKpiVal"><span class="pct-num"><span>٪</span><span>${displayWpctFmt}</span></span></div>
       <div class="kpi-footer">
-        <span class="trend-badge ${st.wpct>=60?'trend-up':'trend-down'}">${rank}</span>
-        <span style="color:${rc};font-weight:700">ارزش‌گذاری وزنی</span>
+        <span class="trend-badge ${displayWpct>=60?'trend-up':'trend-down'}">${rank}</span>
+        <span style="color:${rc};font-weight:700">ارزش‌گذاری وزنی ${safetyScopePath}</span>
       </div>
-      <div class="kpi-progress"><div class="kpi-progress-bar ${st.wpct>=75?'bar-ok':(st.wpct>=45?'bar-wr':'bar-dn')}" style="width:${st.wpct}%"></div></div>
+      <div class="kpi-progress"><div class="kpi-progress-bar ${displayWpct>=75?'bar-ok':(displayWpct>=45?'bar-wr':'bar-dn')}" id="dashWeightedKpiBar" style="width:${displayWpct}%"></div></div>
     </div>
 
     <div class="kpi-card kpi-warning" role="button" tabindex="0" onclick="go('committees')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();go('committees')}" title="مشاهده مصوبات و پیگیری‌ها">
@@ -214,11 +224,11 @@ function renderDash(){
         <div class="hl"><span>${esc(a.name)}</span><span>${fa(a.f)}/${fa(a.total)}${!Number(a.total)?' · خارج از دامنه این سمت':''}</span></div>
         <div class="hbt"><i style="width:${a.pct}%;background:${a.pct>=70?'linear-gradient(90deg,#1c7e8f,var(--ok))':a.pct>=40?'linear-gradient(90deg,#b8912f,var(--wr))':'linear-gradient(90deg,#a5503f,var(--dn))'}"></i></div></div>`).join('')}
       </div></div>
-    <div class="chart g"><h4>❖ گیج رتبه تخمینی ${help('safety')}</h4>
-      <div class="gauge" style="--deg:${gdeg}deg">
+    <div class="chart g"><h4>❖ گیج رتبه تخمینی (${safetyScopeTag}) ${help('safety')}</h4>
+      <div class="gauge" id="dashWeightedGauge" style="--deg:${-90 + Math.max(0,Math.min(100,displayWpct))*1.8}deg">
         <div class="gtrack"></div><div class="gmask"></div>
         <div class="gneedle"></div><div class="gpin"></div>
-        <div class="gtext"><div class="gval" style="color:${rc}"><span class="pct-num"><span>٪</span><span>${fa(st.wpct)}</span></span></div><div class="glabel">${rank}</div></div>
+        <div class="gtext"><div class="gval" id="dashWeightedGaugeVal" style="color:${rc}"><span class="pct-num"><span>٪</span><span>${displayWpctFmt}</span></span></div><div class="glabel">${rank}</div></div>
       </div>
     </div>
   </div>`;

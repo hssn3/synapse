@@ -10,6 +10,11 @@ function renderReports(){
   ms.forEach(m=>{ const r=ROLE_FA[m.responsible_role]||'—'; byRole[r]=byRole[r]||{t:0,f:0}; byRole[r].t++;
     if(statusOf(m.id)==='full_compliant') byRole[r].f++; });
 
+  const repIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
+  const repScopeLabel = repIsFullScope ? 'دامنه کل بیمارستان' : 'دامنه سمت شما';
+  const fmtW = (v) => (typeof fmtWeightedPct === 'function')
+    ? fmtWeightedPct(v)
+    : fa((Math.round((Number(v) || 0) * 10) / 10).toFixed(1)).replace('.', '٫');
   // گزارش هم روی کاغذ رسمی چاپ می‌شود؛ سربرگ در thead می‌نشیند تا روی
   // هر صفحه تکرار شود (فهرست اقدامات باقی‌مانده معمولاً چندصفحه‌ای است).
   $('content').innerHTML=`
@@ -19,7 +24,7 @@ function renderReports(){
     <span>گزارش آمادگی اعتباربخشی</span></div></td></tr></tfoot>
   <tbody><tr><td>
   <div class="stats">
-    <div class="st g gold"><div class="l">آمادگی کلی برای بازرسی (درصد وزنی دامنه)</div><div class="v" title="درصد وزنی بر اساس وزن سنجه‌های همین دامنه">${fa(st.wpct)}٪</div>
+    <div class="st g gold"><div class="l">آمادگی کلی برای بازرسی (درصد وزنی — ${repScopeLabel})</div><div class="v" title="درصد وزنی بر اساس وزن سنجه‌های ${repScopeLabel}"><bdi dir="ltr">${fmtW(st.wpct)}٪</bdi></div>
       <div class="bar"><i class="bf-gd" style="width:${st.wpct}%"></i></div></div>
     <div class="st g"><div class="l">تکمیل‌شده بدون مدرک ثبتی</div>
       <div class="v">${fa(ms.filter(m=>statusOf(m.id)==='full_compliant'&&!S.notesMap[m.id]).length)}</div></div>

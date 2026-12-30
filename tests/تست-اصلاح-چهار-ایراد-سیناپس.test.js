@@ -412,10 +412,10 @@ describe('تست ۳: دکمه شناور «حالت تیره» (.syn-theme-fab) 
     assert.match(fabBody, /overflow:\s*visible;/);
     assert.match(fabBody, /white-space:\s*nowrap;/);
 
-    // در موبایل/تبلت (<=1024px) داک مخفی است و دکمه حالت تیره بالای نوار تب پایین قرار دارد
+    // در موبایل/تبلت (<=1024px) داک مخفی است؛ در تبلت دکمه تم بالای نوار تب است و در موبایل (<=767.98px) پنهان می‌شود تا روی نوار پایین و کارت‌ها نیفتد
     assert.match(appNavCss, /@media\s*\(max-width:\s*1024px\)\s*\{[\s\S]*#floatDock\s*\{[^}]*display:\s*none\s*!important;/s);
     assert.match(tailCss, /@media\s*\(max-width:\s*1024px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*left:\s*calc\(14px\s*\+\s*env\(safe-area-inset-left[^}]*bottom:\s*calc\(76px\s*\+\s*env\(safe-area-inset-bottom/s);
-    assert.match(tailCss, /@media\s*\(max-width:\s*767\.98px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*display:\s*inline-flex\s*!important;[^}]*left:\s*calc\(12px\s*\+\s*env\(safe-area-inset-left[^}]*bottom:\s*calc\(76px\s*\+\s*env\(safe-area-inset-bottom[^}]*width:\s*auto\s*!important;[^}]*font-size:\s*11\.5px\s*!important;[^}]*overflow:\s*visible\s*!important;/s);
+    assert.match(tailCss, /@media\s*\(max-width:\s*767\.98px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab[\s\S]*display:\s*none\s*!important;[\s\S]*visibility:\s*hidden\s*!important;/s);
 
     // اطمینان از حضور اصلاح در باندل تولیدی CSS
     const bundleCssPath = path.join(ROOT, 'public/dist/app.bundle.css');

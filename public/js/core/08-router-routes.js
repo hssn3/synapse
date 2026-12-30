@@ -164,6 +164,7 @@ function renderApp(){
             <div class="navgroup-bd ${open?'on':''}">${items}</div></div>`;
         }).join('')}
         <div class="navfoot">
+          <div class="nitem" id="sideThemeToggle" role="button" tabindex="0" data-title="تغییر تم نمایش" title="تغییر حالت روشن / تیره" onclick="if(window.toggleSynapseTheme)toggleSynapseTheme();else if(typeof toggleTheme==='function')toggleTheme();closeSidebar()"><span class="ic" id="sideThemeIc">${(document.documentElement?.getAttribute?.('data-theme')==='dark')?'☀':'🌙'}</span><span class="ntxt" id="sideThemeTxt">${(document.documentElement?.getAttribute?.('data-theme')==='dark')?'تم روشن کلینیکی':'حالت تیره'}</span></div>
           <div class="nitem" data-p="guide" data-title="راهنمای نقش من" title="راهنمای نقش من" onclick="go('guide');closeSidebar()"><span class="ic">${ic('help')}</span><span class="ntxt">راهنمای نقش من</span></div>
           <div class="nitem" data-title="راهنمای گام‌به‌گام" title="راهنمای گام‌به‌گام" onclick="openTour();closeSidebar()"><span class="ic">${ic('sparkle')}</span><span class="ntxt">راهنمای گام‌به‌گام</span></div>
         </div>

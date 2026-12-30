@@ -213,6 +213,10 @@ function renderAccHub(){
     { code: 'ب', title: 'مراقبت و درمان' },
     { code: 'ج', title: 'حمایت از گیرنده خدمت' },
   ];
+  const fmtW = (v) => (typeof fmtWeightedPct === 'function')
+    ? fmtWeightedPct(v)
+    : fa((Math.round((Number(v) || 0) * 10) / 10).toFixed(1)).replace('.', '٫');
+  const accIsFullScope = (typeof roleScope === 'function') && roleScope() === '*';
   const secTitleMap = {};
   (S.sections || []).forEach(s => { secTitleMap[s.code] = s.title; });
   const allScopeMeasures = [];
@@ -223,9 +227,10 @@ function renderAccHub(){
     const title = secTitleMap[csec.code] || csec.title;
     const isOut = p.total === 0;
     const partTxt = p.partial > 0 ? ` · نسبی: ${fa(p.partial)}` : '';
+    const scopeHint = accIsFullScope ? '' : ' (دامنه سمت شما)';
     const detailHtml = isOut
       ? `<span class="secard-n">۰ از ۰ سنجه · <b>خارج از دامنه مستقیم این سمت</b></span>`
-      : `<span class="secard-n">انطباق کامل: ${fa(p.done)} از ${fa(p.total)}${partTxt} · ساده: <bdi dir="ltr">${fa(p.pct)}٪</bdi> · <b title="درصد امتیاز وزنی با احتساب ضریب سنجه (۱/۱.۵/۲) و ۰.۵ برای نسبی">وزنی: <bdi dir="ltr">${fa(p.wpct)}٪</bdi></b></span>`;
+      : `<span class="secard-n">انطباق کامل: ${fa(p.done)} از ${fa(p.total)}${partTxt} · ساده: <bdi dir="ltr">${fa(p.pct)}٪</bdi> · <b title="درصد امتیاز وزنی همین بخش${scopeHint} با احتساب ضریب سنجه (۱/۱.۵/۲) و ۰.۵ برای نسبی">وزنی بخش${scopeHint}: <bdi dir="ltr">${fmtW(p.wpct)}٪</bdi></b></span>`;
     return `<button type="button" class="secard${(!isOut && p.wpct < 100) ? ' needs-fill' : ''}${isOut ? ' secard-empty' : ''}" ${isOut ? 'onclick="toast(\'این بخش در دامنه مستقیم سمت شما سنجه‌ای ندارد\')"' : `onclick="openSection('${esc(csec.code)}')"`}>
       ${(!isOut && p.wpct < 100) ? '<span class="fillring" aria-hidden="true"></span>' : ''}
       <span class="secard-top">
@@ -237,18 +242,29 @@ function renderAccHub(){
       ${detailHtml}
     </button>`;
   }).join('');
-  const overallPct = overallCalc.total ? overallCalc.wpct : 0;
+  const cachedGen6 = (window.__gen6ReadinessCache && window.__gen6ReadinessCache.mode === 'self'
+    && String(window.__gen6ReadinessCache.year || '') === String(S.year || '1405')
+    && (!window.__gen6ReadinessCache.hospital_id || !S.user || !S.user.hospital_id || window.__gen6ReadinessCache.hospital_id === S.user.hospital_id)
+    && window.__gen6ReadinessCache.data && window.__gen6ReadinessCache.data.scoring)
+    ? window.__gen6ReadinessCache.data.scoring : null;
+  const hasCanonicalOverall = !!(cachedGen6 && cachedGen6.weighted_pct != null);
+  const overallPct = hasCanonicalOverall
+    ? Number(cachedGen6.weighted_pct)
+    : (overallCalc.total ? overallCalc.wpct : 0);
+  const overallRingLabel = (hasCanonicalOverall || accIsFullScope)
+    ? 'امتیاز وزنی کل (نسل ۶)'
+    : 'امتیاز وزنی (دامنه سمت شما)';
   const CIRC = 2 * Math.PI * 45;
   const ringOffset = CIRC * (1 - Math.min(100, Math.max(0, overallPct)) / 100);
   const ring = `<div class="hub-ring-wrap">
       <svg class="hub-ring" viewBox="0 0 100 100">
         <circle class="hub-ring-track" cx="50" cy="50" r="45"></circle>
-        <circle class="hub-ring-val" cx="50" cy="50" r="45" data-pct="${overallPct}"
+        <circle class="hub-ring-val" id="accHubOverallRingVal" cx="50" cy="50" r="45" data-pct="${overallPct}"
           stroke-dasharray="${CIRC}" stroke-dashoffset="${ringOffset}"></circle>
       </svg>
       <div class="hub-ring-mid">
-        <b class="hub-ring-pctnum" data-pct="${overallPct}"><bdi dir="ltr">${fa(overallPct)}٪</bdi></b>
-        <span>امتیاز وزنی کل</span>
+        <b class="hub-ring-pctnum" id="accHubOverallPct" data-pct="${overallPct}"><bdi dir="ltr">${fmtW(overallPct)}٪</bdi></b>
+        <span id="accHubOverallLabel">${overallRingLabel}</span>
       </div>
     </div>`;
 
@@ -299,7 +315,7 @@ function renderAccHub(){
           return `<button type="button" class="hub-axcard" onclick="selAxis('${esc(ax.code)}')" title="ورود به محور ${esc(ax.title)}">
             <span class="hub-axcard-top">
               <span class="hub-axcard-code">${esc(ax.code)}</span>
-              <span class="hub-axcard-pct" title="درصد امتیاز وزنی (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">وزنی </small><bdi dir="ltr">${fa(stAx.wpct)}٪</bdi></span>
+              <span class="hub-axcard-pct" title="درصد امتیاز وزنی همین محور (کامل=۱، نسبی=۰٫۵ × ضریب سنجه)"><small class="gen6-pct-lbl">وزنی محور </small><bdi dir="ltr">${fmtW(stAx.wpct)}٪</bdi></span>
             </span>
             <span class="hub-axcard-t">${esc(ax.title)}</span>
             <span class="hub-axcard-meta">${fa(stdCount)} استاندارد · کامل: ${fa(stAx.f)} از ${fa(stAx.total)}${stAx.p > 0 ? ` · نسبی: ${fa(stAx.p)}` : ''}${stAx.na > 0 ? ` · ${fa(stAx.na)} NA (کاربرد ندارد)` : ''}</span>
