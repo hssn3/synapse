@@ -2002,7 +2002,7 @@ html[data-theme="light"] .top.g .ysel select:focus {
   }
 }
 
-/* اصلاح بریدگی دکمه شناور «حالت تیره» در دسکتاپ و موبایل — نمایش کامل بدون برش */
+/* اصلاح بریدگی و هم‌پوشانی دکمه شناور «حالت تیره» در دسکتاپ و موبایل — نمایش کامل و بدون تداخل با داک منو و دستیار */
 .syn-theme-fab {
   display: inline-flex;
   width: auto;
@@ -2017,16 +2017,18 @@ html[data-theme="light"] .top.g .ysel select:focus {
   box-sizing: border-box;
   z-index: 910;
 }
+/* در دسکتاپ (>=1025px) داک شناور منو + دستیار در پایین-چپ (left:18px تا ~146px، bottom:18px تا 86px) قرار دارد؛
+   دکمه حالت تیره با فاصله امن افقی کنار داک (left:164px) و هم‌تراز عمودی (bottom:34px) می‌نشیند تا هیچ هم‌پوشانی نداشته باشد. */
 body.app-shell .syn-theme-fab {
   display: inline-flex;
-  left: calc(16px + env(safe-area-inset-left, 0px));
+  left: calc(164px + env(safe-area-inset-left, 0px));
   right: auto;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(34px + env(safe-area-inset-bottom, 0px));
   z-index: 910;
   width: auto;
   height: auto;
   min-width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 188px);
   min-height: 36px;
   padding: 6px 14px;
   font-size: 12px;
@@ -2041,6 +2043,7 @@ body.app-shell .syn-theme-fab {
     left: calc(14px + env(safe-area-inset-left, 0px));
     right: auto;
     bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 28px);
   }
 }
 @media (max-width: 767.98px) {

@@ -352,12 +352,16 @@ describe('تست ۲: بنر راهنمای فرم روی فهرست بخشنام
 });
 
 /* =========================================================================
- * تست ۳: اصلاح بریدگی دکمه شناور «حالت تیره» در دسکتاپ و موبایل
+ * تست ۳: اصلاح بریدگی و عدم هم‌پوشانی دکمه شناور «حالت تیره» با داک منو و دستیار
  * ========================================================================= */
-describe('تست ۳: دکمه شناور «حالت تیره» (.syn-theme-fab) در موبایل و دسکتاپ بدون بریدگی است', () => {
-  it('قواعد CSS دکمه شناور حالت تیره بریدگی (width:32px / font-size:0 / overflow:hidden) ندارد و کامل نمایش داده می‌شود', () => {
+describe('تست ۳: دکمه شناور «حالت تیره» (.syn-theme-fab) در موبایل و دسکتاپ کامل و بدون هم‌پوشانی است', () => {
+  it('قواعد CSS دکمه شناور حالت تیره بریدگی ندارد و در دسکتاپ و موبایل با فاصله امن از داک منو و دستیار قرار می‌گیرد', () => {
     const css = fs.readFileSync(CSS_PATH, 'utf8');
-    const fixIdx = css.indexOf('/* اصلاح بریدگی دکمه شناور «حالت تیره»');
+    const synapseThemeCss = fs.readFileSync(path.join(ROOT, 'public/css/synapse-theme.css'), 'utf8');
+    const appNavCss = fs.readFileSync(path.join(ROOT, 'public/css/app-nav.css'), 'utf8');
+    const appCss = fs.readFileSync(path.join(ROOT, 'public/css/app.css'), 'utf8');
+
+    const fixIdx = css.indexOf('/* اصلاح بریدگی و هم‌پوشانی دکمه شناور «حالت تیره»');
     assert.ok(fixIdx !== -1, 'بخش اصلاح دکمه شناور حالت تیره باید در clinical-light.css وجود داشته باشد');
     const tailCss = css.slice(fixIdx);
 
@@ -366,12 +370,63 @@ describe('تست ۳: دکمه شناور «حالت تیره» (.syn-theme-fab) 
     assert.equal(/\.syn-theme-fab\s*\{[^}]*width\s*:\s*32px\b/i.test(css), false, 'نباید هیچ قاعده‌ای عرض ثابت 32px روی .syn-theme-fab اعمال کند');
     assert.equal(/\.syn-theme-fab\s*\{[^}]*overflow\s*:\s*hidden\b/i.test(css), false, 'نباید overflow:hidden متن دکمه .syn-theme-fab را ببرد');
 
-    // بررسی قوانین نهایی دسکتاپ و موبایل
-    assert.match(tailCss, /body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*width:\s*auto;/s);
-    assert.match(tailCss, /body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*overflow:\s*visible;/s);
-    assert.match(tailCss, /body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*white-space:\s*nowrap;/s);
-    assert.match(tailCss, /body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*left:\s*calc\(16px\s*\+\s*env\(safe-area-inset-left/s);
-    assert.match(tailCss, /@media\s*\(max-width:\s*767\.98px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*display:\s*inline-flex\s*!important;[^}]*width:\s*auto\s*!important;[^}]*font-size:\s*11\.5px\s*!important;[^}]*overflow:\s*visible\s*!important;/s);
+    // محاسبه واقعی محدوده داک شناور منو + دستیار در دسکتاپ (>=1025px)
+    const dockLeftMatch = synapseThemeCss.match(/body\.app-shell\s+\.floatdock\.in-side\s*\{[^}]*left:\s*(\d+)px/s);
+    assert.ok(dockLeftMatch, 'موقعیت left داک شناور در synapse-theme.css باید مشخص باشد');
+    const dockLeft = Number(dockLeftMatch[1]); // 18px
+
+    const dockPadMatch = appNavCss.match(/body\.app-shell\s+\.floatdock\.in-side\s*\{[^}]*padding:\s*(\d+)px\s+(\d+)px/s);
+    const dockGapMatch = appNavCss.match(/body\.app-shell\s+\.floatdock\.in-side\s*\{[^}]*gap:\s*(\d+)px/s);
+    const dockBtnWMatch = appCss.match(/\.dock-btn\s*\{[^}]*width:\s*(\d+)px/s);
+    const bubbleWMatch = synapseThemeCss.match(/\.ent-assistant-bubble\s*\{[^}]*width:\s*(\d+)px/s);
+    assert.ok(dockPadMatch && dockGapMatch && dockBtnWMatch && bubbleWMatch, 'ابعاد دکمه‌های داک شناور باید قابل استخراج باشند');
+
+    const dockPadX = Number(dockPadMatch[2]);
+    const dockGap = Number(dockGapMatch[1]);
+    const dockBtnW = Number(dockBtnWMatch[1]);
+    const bubbleW = Number(bubbleWMatch[1]);
+    const dockRightEdge = dockLeft + (2 * dockPadX) + bubbleW + dockGap + dockBtnW + 2; // 18 + 20 + 50 + 10 + 46 + 2 = 146px
+
+    // استخراج موقعیت دسکتاپ دکمه حالت تیره و اثبات عدم هم‌پوشانی افقی و عمودی
+    const fabDesktopBlock = tailCss.match(/body\.app-shell\s+\.syn-theme-fab\s*\{([^}]*)\}/s);
+    assert.ok(fabDesktopBlock, 'بلوک دسکتاپ body.app-shell .syn-theme-fab باید وجود داشته باشد');
+    const fabBody = fabDesktopBlock[1];
+
+    const fabLeftMatch = fabBody.match(/left:\s*calc\((\d+)px\s*\+\s*env\(safe-area-inset-left/);
+    const fabBottomMatch = fabBody.match(/bottom:\s*calc\((\d+)px\s*\+\s*env\(safe-area-inset-bottom/);
+    assert.ok(fabLeftMatch && fabBottomMatch, 'دکمه حالت تیره در دسکتاپ باید left و bottom با safe-area داشته باشد');
+
+    const fabLeft = Number(fabLeftMatch[1]);
+    const fabBottom = Number(fabBottomMatch[1]);
+    assert.ok(
+      fabLeft >= dockRightEdge + 12,
+      `دکمه حالت تیره (left=${fabLeft}px) باید حداقل ۱۲px فاصله امن از لبه راست داک منو و دستیار (${dockRightEdge}px) داشته باشد`
+    );
+    assert.ok(
+      fabBottom >= 18 && (fabBottom + 36) < 96,
+      `دکمه حالت تیره (bottom=${fabBottom}px) باید در نوار امن پایین و زیر پاپ‌آور منو/دستیار (96px) بماند`
+    );
+
+    assert.match(fabBody, /display:\s*inline-flex;/);
+    assert.match(fabBody, /width:\s*auto;/);
+    assert.match(fabBody, /overflow:\s*visible;/);
+    assert.match(fabBody, /white-space:\s*nowrap;/);
+
+    // در موبایل/تبلت (<=1024px) داک مخفی است و دکمه حالت تیره بالای نوار تب پایین قرار دارد
+    assert.match(appNavCss, /@media\s*\(max-width:\s*1024px\)\s*\{[\s\S]*#floatDock\s*\{[^}]*display:\s*none\s*!important;/s);
+    assert.match(tailCss, /@media\s*\(max-width:\s*1024px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*left:\s*calc\(14px\s*\+\s*env\(safe-area-inset-left[^}]*bottom:\s*calc\(76px\s*\+\s*env\(safe-area-inset-bottom/s);
+    assert.match(tailCss, /@media\s*\(max-width:\s*767\.98px\)\s*\{[\s\S]*body\.app-shell\s+\.syn-theme-fab\s*\{[^}]*display:\s*inline-flex\s*!important;[^}]*left:\s*calc\(12px\s*\+\s*env\(safe-area-inset-left[^}]*bottom:\s*calc\(76px\s*\+\s*env\(safe-area-inset-bottom[^}]*width:\s*auto\s*!important;[^}]*font-size:\s*11\.5px\s*!important;[^}]*overflow:\s*visible\s*!important;/s);
+
+    // اطمینان از حضور اصلاح در باندل تولیدی CSS
+    const bundleCssPath = path.join(ROOT, 'public/dist/app.bundle.css');
+    if (fs.existsSync(bundleCssPath)) {
+      const bundleCss = fs.readFileSync(bundleCssPath, 'utf8');
+      assert.ok(
+        bundleCss.includes('left:calc(164px + env(safe-area-inset-left,0px))') ||
+        bundleCss.includes('left: calc(164px + env(safe-area-inset-left, 0px))'),
+        'باندل تولیدی public/dist/app.bundle.css باید شامل فاصله امن دسکتاپ دکمه حالت تیره باشد'
+      );
+    }
   });
 });
 
