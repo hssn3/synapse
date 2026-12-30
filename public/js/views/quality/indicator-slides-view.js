@@ -270,6 +270,285 @@ function getFilteredSlides() {
   });
 }
 
+function getAccredLevelExplain(level) {
+  if (level === 'حیاتی') return 'الزامی برای ایمنی بیمار و اعتباربخشی';
+  if (level === 'پایه‌ای') return 'الزام استاندارد عملکرد واحد';
+  if (level === 'توسعه‌ای') return 'اولویت ارتقای مستمر کیفیت';
+  return '';
+}
+
+function parseSlideNum(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const n = parseFloat(String(val).replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+function calcSlideDeltaPct(baseVal, targetVal) {
+  const b = parseSlideNum(baseVal);
+  const t = parseSlideNum(targetVal);
+  if (b === null || t === null || b === 0) return null;
+  return Math.round(((t - b) / b) * 1000) / 10;
+}
+
+function fmtSlideCount(val) {
+  const n = parseSlideNum(val);
+  if (n === null) return '—';
+  const str = Number.isInteger(n) ? n.toLocaleString('en-US') : String(Math.round(n * 100) / 100);
+  return fa(str).replace(/,/g, '٬').replace(/\./g, '٫');
+}
+
+function fmtSlidePct(val) {
+  const n = parseSlideNum(val);
+  if (n === null) return '—';
+  return `${fa(String(Math.round(n * 100) / 100).replace('.', '٫'))}٪`;
+}
+
+function fmtSignedSlidePct(val) {
+  const n = parseSlideNum(val);
+  if (n === null) return '—';
+  const sign = n > 0 ? '+' : '';
+  return `${sign}${fa(String(Math.round(n * 10) / 10).replace('.', '٫'))}٪`;
+}
+
+function findSlideRowByPattern(slide, regex) {
+  const rows = (slide && Array.isArray(slide.data)) ? slide.data : [];
+  return rows.find(r => regex.test(String(r && r[0] || ''))) || null;
+}
+
+function isIndicatorsDataSample(slides, hospitalName) {
+  const list = Array.isArray(slides) ? slides : [];
+  const s1 = list.find(s => Number(s.slide_number) === 1) || list[0] || null;
+  if (s1 && s1.is_example) return true;
+  if (/نمونه/.test(String(hospitalName || '')) || /نمونه/.test(String((s1 && s1.title) || ''))) {
+    return true;
+  }
+  // تطبیق دقیق با مقادیر بذر نمونه اولیه در صورت نبود تغییر توسط مرکز
+  if (s1 && Array.isArray(s1.data)) {
+    const adm = findSlideRowByPattern(s1, /پذیرش/);
+    const occ = findSlideRowByPattern(s1, /اشغال\s*تخت/);
+    if (adm && occ && parseSlideNum(adm[1]) === 4475 && parseSlideNum(adm[2]) === 4850 &&
+        parseSlideNum(occ[1]) === 76.5 && parseSlideNum(occ[2]) === 82) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function buildExecutiveKpiSummary(slides, errorStats, hospitalName) {
+  const list = Array.isArray(slides) ? slides : [];
+  const slide1 = list.find(s => Number(s.slide_number) === 1) || null;
+  const slide3 = list.find(s => Number(s.slide_number) === 3) || null;
+  const slide19 = list.find(s => Number(s.slide_number) === 19) || null;
+  const slide61 = list.find(s => Number(s.slide_number) === 61) || null;
+
+  const yearFrom = (slide1 && slide1.year_from) || 1404;
+  const yearTo = (slide1 && slide1.year_to) || 1405;
+  const yFromFa = fa(yearFrom);
+  const yToFa = fa(yearTo);
+  const deltaBasis = `هدف ${yToFa} نسبت به پایه ${yFromFa}`;
+  const isSample = isIndicatorsDataSample(list, hospitalName);
+
+  const admRow = findSlideRowByPattern(slide1, /پذیرش\s*سالانه|کل\s*پذیرش/);
+  const erRow = findSlideRowByPattern(slide1, /مراجعین\s*اورژانس|اورژانس/);
+  const surgRow = findSlideRowByPattern(slide1, /اعمال\s*جراحی|جراحی/);
+  const delivRow = findSlideRowByPattern(slide1, /زایمان/);
+
+  const h1Row = findSlideRowByPattern(slide3, /شش\s*ماهه\s*اول/);
+  const h2Row = findSlideRowByPattern(slide3, /شش\s*ماهه\s*دوم/);
+  const electiveRow = findSlideRowByPattern(slide19, /الکتیو/);
+  const emergSurgRow = findSlideRowByPattern(slide19, /اورژانسی/);
+  const nvdRow = findSlideRowByPattern(slide19, /زایمان\s*طبیعی/);
+  const csRow = findSlideRowByPattern(slide19, /سزارین/);
+
+  const handRow = findSlideRowByPattern(slide61, /بهداشت\s*دست/);
+  const haiRow = findSlideRowByPattern(slide61, /عفونت.*بیمارستانی|HAI/i);
+
+  const admBase = admRow ? parseSlideNum(admRow[1]) : null;
+  const admTarget = admRow ? parseSlideNum(admRow[2]) : null;
+  const admDelta = calcSlideDeltaPct(admBase, admTarget);
+  const h1Base = h1Row ? parseSlideNum(h1Row[1]) : null;
+  const h2Base = h2Row ? parseSlideNum(h2Row[1]) : null;
+  const hParts = (h1Base !== null && h2Base !== null && admBase !== null && Math.abs((h1Base + h2Base) - admBase) < 1)
+    ? ` · نیمه اول ${yFromFa}: ${fmtSlideCount(h1Base)} | دوم: ${fmtSlideCount(h2Base)}`
+    : '';
+
+  const erBase = erRow ? parseSlideNum(erRow[1]) : null;
+  const erTarget = erRow ? parseSlideNum(erRow[2]) : null;
+  const erDelta = calcSlideDeltaPct(erBase, erTarget);
+  const erShare = (erBase !== null && admBase && admBase > 0)
+    ? Math.round((erBase / admBase) * 1000) / 10
+    : null;
+
+  const surgBase = surgRow ? parseSlideNum(surgRow[1]) : null;
+  const surgTarget = surgRow ? parseSlideNum(surgRow[2]) : null;
+  const surgDelta = calcSlideDeltaPct(surgBase, surgTarget);
+  const elecBase = electiveRow ? parseSlideNum(electiveRow[1]) : null;
+  const emSurgBase = emergSurgRow ? parseSlideNum(emergSurgRow[1]) : null;
+  const surgBreakdown = (elecBase !== null && emSurgBase !== null)
+    ? ` · الکتیو: ${fmtSlideCount(elecBase)} | اورژانسی: ${fmtSlideCount(emSurgBase)} (${yFromFa})`
+    : '';
+
+  const delivBase = delivRow ? parseSlideNum(delivRow[1]) : null;
+  const delivTarget = delivRow ? parseSlideNum(delivRow[2]) : null;
+  const delivDelta = calcSlideDeltaPct(delivBase, delivTarget);
+  const nvdBase = nvdRow ? parseSlideNum(nvdRow[1]) : null;
+  const csBase = csRow ? parseSlideNum(csRow[1]) : null;
+  const nvdShare = (nvdBase !== null && delivBase && delivBase > 0)
+    ? Math.round((nvdBase / delivBase) * 1000) / 10
+    : null;
+
+  const handBase = handRow ? parseSlideNum(handRow[1]) : null;
+  const handTarget = handRow ? parseSlideNum(handRow[2]) : null;
+  const handDelta = calcSlideDeltaPct(handBase, handTarget);
+  const haiBase = haiRow ? parseSlideNum(haiRow[1]) : null;
+  const haiTarget = haiRow ? parseSlideNum(haiRow[2]) : null;
+
+  const hasLiveErrors = !!(errorStats && typeof errorStats === 'object');
+
+  return {
+    isSample,
+    yearFrom,
+    yearTo,
+    deltaBasis,
+    cards: [
+      {
+        key: 'admissions',
+        icon: '🏥',
+        color: '#38bdf8',
+        glow: 'rgba(56,189,248,0.25)',
+        title: 'کل پذیرش و مراجعین سالانه',
+        valueHtml: admBase !== null ? `${fmtSlideCount(admBase)} <span class="kpi-unit">بیمار (پایه ${yFromFa})</span>` : '— <span class="kpi-unit">ثبت‌نشده</span>',
+        subText: admTarget !== null ? `هدف ${yToFa}: ${fmtSlideCount(admTarget)} بیمار${hParts}` : 'مبنای مقایسه‌ای در ماتریس ثبت نشده است',
+        deltaPill: admDelta !== null ? `${fmtSignedSlidePct(admDelta)} ${admDelta >= 0 ? '↗' : '↘'} · ${deltaBasis}` : null,
+        isSampleCard: isSample,
+        badge: null
+      },
+      {
+        key: 'emergency',
+        icon: '🚨',
+        color: '#f59e0b',
+        glow: 'rgba(245,158,11,0.25)',
+        title: 'مراجعین بخش اورژانس',
+        valueHtml: erBase !== null ? `${fmtSlideCount(erBase)} <span class="kpi-unit">مراجعه (پایه ${yFromFa})</span>` : '— <span class="kpi-unit">ثبت‌نشده</span>',
+        subText: erTarget !== null
+          ? `هدف ${yToFa}: ${fmtSlideCount(erTarget)} مراجعه${erShare !== null ? ` · سهم از کل پذیرش ${yFromFa}: ${fmtSlidePct(erShare)}` : ''}`
+          : 'مبنای مقایسه‌ای در ماتریس ثبت نشده است',
+        deltaPill: erDelta !== null ? `${fmtSignedSlidePct(erDelta)} ${erDelta >= 0 ? '↗' : '↘'} · ${deltaBasis}` : null,
+        pillTone: 'amber',
+        isSampleCard: isSample,
+        badge: null
+      },
+      {
+        key: 'surgeries',
+        icon: '🩺',
+        color: '#a855f7',
+        glow: 'rgba(168,85,247,0.25)',
+        title: 'اعمال جراحی اتاق عمل',
+        valueHtml: surgBase !== null ? `${fmtSlideCount(surgBase)} <span class="kpi-unit">عمل جراحی (پایه ${yFromFa})</span>` : '— <span class="kpi-unit">ثبت‌نشده</span>',
+        subText: surgTarget !== null ? `هدف ${yToFa}: ${fmtSlideCount(surgTarget)} مورد${surgBreakdown}` : 'مبنای مقایسه‌ای در ماتریس ثبت نشده است',
+        deltaPill: surgDelta !== null ? `${fmtSignedSlidePct(surgDelta)} ${surgDelta >= 0 ? '↗' : '↘'} · ${deltaBasis}` : null,
+        isSampleCard: isSample,
+        badge: null
+      },
+      {
+        key: 'deliveries',
+        icon: '👶',
+        color: '#10a0b9',
+        glow: 'rgba(16,160,185,0.25)',
+        title: 'ترویج زایمان طبیعی و ایمن',
+        valueHtml: delivBase !== null ? `${fmtSlideCount(delivBase)} <span class="kpi-unit">زایمان (پایه ${yFromFa})</span>` : '— <span class="kpi-unit">ثبت‌نشده</span>',
+        subText: delivBase !== null
+          ? `${nvdBase !== null && csBase !== null ? `طبیعی: ${fmtSlideCount(nvdBase)} (${fmtSlidePct(nvdShare)} کل ${yFromFa}) | سزارین: ${fmtSlideCount(csBase)}` : `عملکرد پایه ${yFromFa}`}${delivTarget !== null ? ` · هدف ${yToFa}: ${fmtSlideCount(delivTarget)}` : ''}`
+          : 'مبنای مقایسه‌ای در ماتریس ثبت نشده است',
+        deltaPill: delivDelta !== null ? `${fmtSignedSlidePct(delivDelta)} ${delivDelta >= 0 ? '↗' : '↘'} · ${deltaBasis}` : null,
+        isSampleCard: isSample,
+        badge: (nvdShare !== null && nvdShare >= 50)
+          ? { label: 'شاخص ممتاز', tone: 'excellent', explain: `سهم زایمان طبیعی بالاتر از ۵۰٪ از کل زایمان‌های ${yFromFa}` }
+          : null
+      },
+      {
+        key: 'safety',
+        icon: '🛡️',
+        color: '#ef4444',
+        glow: 'rgba(239,68,68,0.25)',
+        title: 'شاخص ایمنی بیمار و وقایع',
+        valueHtml: hasLiveErrors
+          ? `${fa(errorStats.year_count)} <span class="kpi-unit">گزارش (سال ${fa(errorStats.current_year)})</span>`
+          : '— <span class="kpi-unit">داده زنده خطا در دسترس نیست</span>',
+        subText: hasLiveErrors
+          ? `کل تاریخچه سامانه خطا: ${fa(errorStats.total_all)} مورد | واقعه نگهبان (Sentinel): ${fa(errorStats.sentinel_count)}`
+          : 'آمار زنده از سامانه گزارش خطا دریافت نشد',
+        deltaPill: null,
+        isSampleCard: false,
+        isLiveCard: hasLiveErrors,
+        badge: {
+          label: 'حیاتی',
+          tone: 'critical',
+          explain: 'اولویت الزامی ایمنی بیمار و پیگیری فوری وقایع نگهبان (Sentinel)'
+        }
+      },
+      {
+        key: 'infection',
+        icon: '🧼',
+        color: '#149fb8',
+        glow: 'rgba(20,159,184,0.25)',
+        title: 'کنترل عفونت و بهداشت دست',
+        valueHtml: handBase !== null ? `${fmtSlidePct(handBase)} <span class="kpi-unit">بهداشت دست (پایه ${yFromFa})</span>` : '— <span class="kpi-unit">ثبت‌نشده</span>',
+        subText: handTarget !== null
+          ? `هدف ${yToFa}: ${fmtSlidePct(handTarget)}${haiBase !== null && haiTarget !== null ? ` · عفونت بیمارستانی (HAI): پایه ${yFromFa}: ${fmtSlidePct(haiBase)} ← هدف ${yToFa}: ${fmtSlidePct(haiTarget)}` : ''}`
+          : 'مبنای مقایسه‌ای در ماتریس کنترل عفونت ثبت نشده است',
+        deltaPill: handDelta !== null ? `${fmtSignedSlidePct(handDelta)} ${handDelta >= 0 ? '↗' : '↘'} · ${deltaBasis}` : null,
+        isSampleCard: isSample,
+        badge: null
+      }
+    ]
+  };
+}
+
+function renderExecutiveKpiDeckHtml() {
+  const summary = buildExecutiveKpiSummary(ISLIDE_STATE.slides, ISLIDE_STATE.errorStats, getHospitalName());
+  const sampleBanner = summary.isSample ? `
+    <div class="islide-sample-banner" role="note">
+      <span class="kpi-sample-tag">داده نمونه</span>
+      <span>مقادیر ماتریس شاخص‌های ${fa(summary.yearFrom)}–${fa(summary.yearTo)} در کارت‌ها و اسلایدها نمونه — داده واقعی این مرکز نیست؛ آمار گزارش خطا به‌صورت زنده از سامانه خوانده می‌شود.</span>
+    </div>
+  ` : '';
+
+  const cardsHtml = summary.cards.map(card => {
+    const sourcePill = card.isSampleCard
+      ? '<span class="kpi-sample-tag" title="نمونه — داده واقعی این مرکز نیست">داده نمونه</span>'
+      : (card.isLiveCard ? '<span class="kpi-live-tag">داده زنده</span>' : '');
+    const pillCls = card.pillTone === 'amber' ? 'kpi-trend-pill kpi-pill-amber' : 'kpi-trend-pill';
+    const badgeCls = card.badge && card.badge.tone === 'critical'
+      ? 'kpi-trend-pill kpi-pill-critical'
+      : 'kpi-trend-pill kpi-pill-excellent';
+    return `
+      <div class="islide-kpi-card" data-kpi-key="${card.key}" style="--kpi-col:${card.color};--kpi-glow:${card.glow}">
+        <div class="kpi-icon">${card.icon}</div>
+        <div class="kpi-body">
+          <div class="kpi-title-row">
+            <div class="kpi-title">${esc(card.title)}</div>
+            ${sourcePill}
+          </div>
+          <div class="kpi-val">${card.valueHtml}</div>
+          <div class="kpi-sub">
+            <span>${esc(card.subText)}</span>
+            ${card.deltaPill ? `<span class="${pillCls}">${esc(card.deltaPill)}</span>` : ''}
+          </div>
+          ${card.badge ? `
+            <div class="kpi-badge-explain-row">
+              <span class="${badgeCls}">${esc(card.badge.label)}</span>
+              <span class="kpi-badge-note">${esc(card.badge.explain)}</span>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `${sampleBanner}<div class="islide-kpi-summary-row">${cardsHtml}</div>`;
+}
+
 function drawIndicatorSlidesView() {
   const c = $('content');
   if (!c) return;
@@ -285,80 +564,8 @@ function drawIndicatorSlidesView() {
   c.innerHTML = `
     <div class="islide-container" id="islideContainer">
       
-      <!-- ۱. کارت‌های کلان ۶‌گانه مدیریتی بیمارستان (Executive KPI Cards Deck) -->
-      <div class="islide-kpi-summary-row">
-        <div class="islide-kpi-card" style="--kpi-col:#38bdf8;--kpi-glow:rgba(56,189,248,0.25)">
-          <div class="kpi-icon">🏥</div>
-          <div class="kpi-body">
-            <div class="kpi-title">کل پذیرش و مراجعین سالانه</div>
-            <div class="kpi-val">۴,۴۷۵ <span class="kpi-unit">بیمار</span></div>
-            <div class="kpi-sub">
-              <span>شش‌ماهه اول: ۲,۱۷۳ | دوم: ۲,۳۰۲</span>
-              <span class="kpi-trend-pill">+۵.۹٪ ↗</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="islide-kpi-card" style="--kpi-col:#f59e0b;--kpi-glow:rgba(245,158,11,0.25)">
-          <div class="kpi-icon">🚨</div>
-          <div class="kpi-body">
-            <div class="kpi-title">مراجعین بخش اورژانس</div>
-            <div class="kpi-val">۳,۹۶۴ <span class="kpi-unit">مراجعه</span></div>
-            <div class="kpi-sub">
-              <span>۸۸.۵٪ مراجعین | تعیین تکلیف زیر ۶ساعت</span>
-              <span class="kpi-trend-pill" style="background:rgba(245,158,11,0.18);color:#fbbf24;border-color:rgba(245,158,11,0.35)">۹۴.۲٪</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="islide-kpi-card" style="--kpi-col:#a855f7;--kpi-glow:rgba(168,85,247,0.25)">
-          <div class="kpi-icon">🩺</div>
-          <div class="kpi-body">
-            <div class="kpi-title">اعمال جراحی اتاق عمل</div>
-            <div class="kpi-val">۱,۲۹۱ <span class="kpi-unit">عمل جراحی</span></div>
-            <div class="kpi-sub">
-              <span>عمومی، ارتوپدی، زنان، مغز و زیبایی</span>
-              <span class="kpi-trend-pill">+۴.۸٪ ↗</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="islide-kpi-card" style="--kpi-col:#10a0b9;--kpi-glow:rgba(16,160,185,0.25)">
-          <div class="kpi-icon">👶</div>
-          <div class="kpi-body">
-            <div class="kpi-title">ترویج زایمان طبیعی و ایمن</div>
-            <div class="kpi-val">۵۹۹ <span class="kpi-unit">تولد نوزاد</span></div>
-            <div class="kpi-sub">
-              <span>طبیعی: ۳۳۸ (۵۶.۴٪) | سزارین: ۲۶۱</span>
-              <span class="kpi-trend-pill">شاخص ممتاز</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="islide-kpi-card" style="--kpi-col:#ef4444;--kpi-glow:rgba(239,68,68,0.25)">
-          <div class="kpi-icon">🛡️</div>
-          <div class="kpi-body">
-            <div class="kpi-title">شاخص ایمنی بیمار و وقایع</div>
-            <div class="kpi-val">${ISLIDE_STATE.errorStats ? `${fa(ISLIDE_STATE.errorStats.year_count)} <span class="kpi-unit">گزارش (${fa(ISLIDE_STATE.errorStats.current_year)})</span>` : '۹۶.۴٪ <span class="kpi-unit">انطباق استاندارد</span>'}</div>
-            <div class="kpi-sub">
-              <span>${ISLIDE_STATE.errorStats ? `کل تاریخچه: ${fa(ISLIDE_STATE.errorStats.total_all)} مورد | ${fa(ISLIDE_STATE.errorStats.sentinel_count)} Sentinel` : 'گزارش‌های زنده سامانه خطا'}</span>
-              <span class="kpi-trend-pill" style="background:rgba(239,68,68,0.18);color:#fca5a5;border-color:rgba(239,68,68,0.35)">حیاتی</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="islide-kpi-card" style="--kpi-col:#149fb8;--kpi-glow:rgba(20,159,184,0.25)">
-          <div class="kpi-icon">🧼</div>
-          <div class="kpi-body">
-            <div class="kpi-title">کنترل عفونت و بهداشت دست</div>
-            <div class="kpi-val">۷۸.۵٪ <span class="kpi-unit">بهداشت دست</span></div>
-            <div class="kpi-sub">
-              <span>عفونت بیمارستانی: ۰.۸۲٪ (مطلوب کشوری)</span>
-              <span class="kpi-trend-pill">+۵.۱٪ ↗</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- ۱. کارت‌های کلان ۶‌گانه مدیریتی بیمارستان (محاسبه‌شده مستقیم از ماتریس همین صفحه و آمار زنده) -->
+      ${renderExecutiveKpiDeckHtml()}
 
       <!-- ۲. نوار کنترل و تب‌های ابزاری اصلی سامانه -->
       <div class="islide-topbar panel g">
@@ -468,7 +675,7 @@ function renderSlidePlayer(slide, list) {
           ${slide.unit ? `<span class="islide-unit-tag">واحد سنجش: ${esc(slide.unit)}</span>` : ''}
           ${accred ? `
             <span class="islide-accred-badge" title="${esc(accred.title)}">
-              🏅 سنجه ملی: <strong>${esc(accred.code)}</strong> (${esc(accred.level)})
+              🏅 سنجه ملی: <strong>${esc(accred.code)}</strong> (${esc(accred.level)}${getAccredLevelExplain(accred.level) ? ` — ${esc(getAccredLevelExplain(accred.level))}` : ''})
             </span>
           ` : ''}
         </div>
@@ -822,7 +1029,248 @@ function renderCategoryLabel(plan, i, groupX, labelTop, labelCol, labelWeight) {
   return `<text x="${groupX}" y="${labelTop}" ${base}>${tspans}</text>`;
 }
 
-// رندر نمودار SVG برداری پیشرفته با فیلتر دوره‌ها و خط مبنای هدف
+function isPercentRowLabel(label) {
+  const s = String(label || '').trim();
+  return /\(\s*[%٪]\s*\)/.test(s) || /^درصد\b/.test(s) || /\bدرصد\b/.test(s) || /نرخ\s/.test(s);
+}
+
+function inferNonPercentUnitLabel(rows, fallbackUnit) {
+  const labels = (rows || []).map(r => String((r && r[0]) || ''));
+  if (labels.length && labels.every(l => /\(\s*ساعت\s*\)/.test(l))) return 'ساعت';
+  if (labels.some(l => /\(\s*نفر\s*\)/.test(l)) && labels.some(l => /\(\s*مورد\s*\)/.test(l))) {
+    return 'تعداد (نفر / مورد)';
+  }
+  if (labels.length && labels.every(l => /\(\s*تعداد\s*\)/.test(l))) return 'تعداد';
+  return fallbackUnit && !/[%٪]|درصد/.test(fallbackUnit) ? fallbackUnit : 'تعداد / شمارش';
+}
+
+function renderSingleSvgPlot(rows, opts) {
+  const {
+    axisMode = 'count', // 'count' | 'percent'
+    unitLabel = 'تعداد',
+    filter = 'all',
+    idSuffix = 'main',
+    showTargetAvg = true
+  } = opts || {};
+
+  const isPct = axisMode === 'percent';
+  const categories = [];
+  const vals1404 = [];
+  const vals1405 = [];
+
+  rows.forEach(r => {
+    const label = r[0] || '';
+    if (!label.trim()) return;
+    categories.push(label);
+    vals1404.push(r[1] !== null && r[1] !== undefined && r[1] !== '' ? parseFloat(r[1]) : 0);
+    vals1405.push(r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null);
+  });
+
+  if (!categories.length) {
+    return `<div class="islide-chart-empty">داده‌ای برای ترسیم نمودار یافت نشد.</div>`;
+  }
+
+  const has1405 = vals1405.some(v => v !== null && v > 0);
+  const W = 900;
+  const padLeft = 65;
+  const padRight = 35;
+  const padTop = 35;
+  const chartH = 240;
+  const chartW = W - padLeft - padRight;
+
+  const rawMax = Math.max(
+    ...vals1404,
+    ...vals1405.filter(v => v !== null),
+    1
+  );
+  const maxVal = isPct ? Math.max(100, rawMax * 1.1) : rawMax * 1.15;
+
+  const barCount = categories.length;
+  const groupW = chartW / barCount;
+  const barW = Math.min(groupW * (has1405 ? 0.38 : 0.55), barCount <= 2 ? 44 : 32);
+
+  const labelPlan = planCategoryLabels(categories, groupW, 11);
+  const labelTop = padTop + chartH + 24;
+  const padBottom = labelPlan.padBottom;
+  const H = padTop + chartH + padBottom;
+
+  const fmtTick = (v) => {
+    const rounded = Math.round(v * 10) / 10;
+    return isPct ? `${fa(String(rounded).replace('.', '٫'))}٪` : fa(String(rounded).replace('.', '٫'));
+  };
+
+  const gridLines = [];
+  const gridSteps = 4;
+  for (let i = 0; i <= gridSteps; i++) {
+    const val = (maxVal / gridSteps) * i;
+    const y = padTop + chartH - (val / maxVal) * chartH;
+    gridLines.push(`
+      <line x1="${padLeft}" y1="${y}" x2="${W - padRight}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,3" />
+      <text x="${padLeft - 10}" y="${y + 4}" fill="#64748b" font-size="11" text-anchor="end">${fmtTick(val)}</text>
+    `);
+  }
+
+  let targetLineSvg = '';
+  if (showTargetAvg && categories.length >= 2) {
+    const isSummaryLabel = (lbl) => {
+      const t = String(lbl || '');
+      return t.includes('سه ماهه') || t.includes('شش ماهه') || t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
+    };
+    const isTotalOnlyLabel = (lbl) => {
+      const t = String(lbl || '');
+      return t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
+    };
+    let avgCandidates = [];
+    let avgLineLabel = 'خط میانگین هدف ۱۴۰۵';
+    if (filter === 'quarters') {
+      const qOnly = rows
+        .filter(r => !isTotalOnlyLabel(r[0]))
+        .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
+        .filter(v => v !== null && !isNaN(v) && v > 0);
+      avgCandidates = qOnly.length ? qOnly : vals1405.filter(v => v !== null && v > 0);
+      avgLineLabel = 'خط میانگین فصلی هدف ۱۴۰۵';
+    } else {
+      const monthlyOnly = rows
+        .filter(r => !isSummaryLabel(r[0]))
+        .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
+        .filter(v => v !== null && !isNaN(v) && v > 0);
+      if (monthlyOnly.length > 0) {
+        avgCandidates = monthlyOnly;
+        avgLineLabel = 'خط میانگین ماهانه هدف ۱۴۰۵';
+      } else {
+        avgCandidates = vals1405.filter(v => v !== null && v > 0);
+      }
+    }
+    if (avgCandidates.length > 0) {
+      const avgTarget = avgCandidates.reduce((a, b) => a + b, 0) / avgCandidates.length;
+      const yTarget = padTop + chartH - (avgTarget / maxVal) * chartH;
+      if (yTarget >= padTop && yTarget <= padTop + chartH) {
+        targetLineSvg = `
+          <line x1="${padLeft}" y1="${yTarget}" x2="${W - padRight}" y2="${yTarget}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" class="chart-target-line" opacity="0.85" />
+          <text x="${W - padRight - 6}" y="${yTarget - 6}" fill="#f59e0b" font-size="10.5" font-weight="800" text-anchor="end">${avgLineLabel} (${fmtTick(avgTarget)})</text>
+        `;
+      }
+    }
+  }
+
+  const gid = (name) => `${name}_${idSuffix}`;
+  const barsSvg = categories.map((cat, i) => {
+    const v1404 = vals1404[i] || 0;
+    const v1405 = vals1405[i];
+
+    const h1404 = Math.round(((v1404 / maxVal) * chartH) * 10) / 10;
+    const y1404 = padTop + chartH - h1404;
+
+    const groupX = padLeft + i * groupW + groupW / 2;
+    let barsBlock = '';
+
+    const isQuarter = cat.includes('سه ماهه') || cat.includes('شش ماهه');
+    const isYear = cat.includes('کل') || cat.includes('سالانه');
+
+    const fill1404 = isYear ? `url(#${gid('gradY1404')})` : isQuarter ? `url(#${gid('gradQ1404')})` : `url(#${gid('grad1404')})`;
+    const fill1405 = isYear ? `url(#${gid('gradY1405')})` : isQuarter ? `url(#${gid('gradQ1405')})` : `url(#${gid('grad1405')})`;
+
+    const textCol1404 = isYear ? '#c084fc' : isQuarter ? '#34bbd3' : '#38bdf8';
+    const textCol1405 = isYear ? '#a855f7' : isQuarter ? '#10a0b9' : '#f59e0b';
+
+    const disp4 = fmtTick(v1404);
+    const disp5 = v1405 !== null ? fmtTick(v1405) : '';
+
+    if (has1405 && v1405 !== null) {
+      const h1405 = Math.round(((v1405 / maxVal) * chartH) * 10) / 10;
+      const y1405 = padTop + chartH - h1405;
+
+      const x1 = groupX - barW - 2;
+      const x2 = groupX + 2;
+
+      barsBlock = `
+        <!-- 1404 Bar -->
+        <rect x="${x1}" y="${y1404}" width="${barW}" height="${Math.max(h1404, 2)}" rx="4" fill="${fill1404}" filter="url(#${gid('glassGlow')})" opacity="0.85" class="chart-bar" data-bar-series="1404" data-bar-label="${esc(cat)}">
+          <title>${esc(cat)} - پایه ۱۴۰۴: ${disp4}</title>
+        </rect>
+        ${v1404 > 0 ? `<text x="${x1 + barW / 2}" y="${y1404 - 6}" fill="${textCol1404}" font-size="10" font-weight="700" text-anchor="middle">${disp4}</text>` : ''}
+
+        <!-- 1405 Bar -->
+        <rect x="${x2}" y="${y1405}" width="${barW}" height="${Math.max(h1405, 2)}" rx="4" fill="${fill1405}" filter="url(#${gid('glassGlow')})" opacity="0.85" class="chart-bar" data-bar-series="1405" data-bar-label="${esc(cat)}">
+          <title>${esc(cat)} - هدف ۱۴۰۵: ${disp5}</title>
+        </rect>
+        ${v1405 > 0 ? `<text x="${x2 + barW / 2}" y="${y1405 - 6}" fill="${textCol1405}" font-size="10" font-weight="700" text-anchor="middle">${disp5}</text>` : ''}
+      `;
+    } else {
+      const x = groupX - barW / 2;
+      barsBlock = `
+        <rect x="${x}" y="${y1404}" width="${barW}" height="${Math.max(h1404, 2)}" rx="4" fill="${fill1404}" filter="url(#${gid('glassGlow')})" opacity="0.85" class="chart-bar" data-bar-series="1404" data-bar-label="${esc(cat)}">
+          <title>${esc(cat)}: ${disp4}</title>
+        </rect>
+        ${v1404 > 0 ? `<text x="${x + barW / 2}" y="${y1404 - 6}" fill="${textCol1404}" font-size="10" font-weight="700" text-anchor="middle">${disp4}</text>` : ''}
+      `;
+    }
+
+    const isSpecialPeriod = cat.includes('سه ماهه') || cat.includes('شش ماهه') || cat.includes('کل');
+    const labelCol = isSpecialPeriod ? '#38bdf8' : '#94a3b8';
+    const labelWeight = isSpecialPeriod ? '800' : '500';
+    const catLabel = renderCategoryLabel(labelPlan, i, groupX, labelTop, labelCol, labelWeight);
+
+    return `<g class="chart-group">${barsBlock}${catLabel}</g>`;
+  }).join('');
+
+  return `
+    <div class="islide-svg-wrap" data-chart-axis="${axisMode}" data-chart-unit="${esc(unitLabel)}">
+      <svg viewBox="0 0 ${W} ${H}" class="islide-svg" preserveAspectRatio="xMidYMid meet" data-chart-axis="${axisMode}">
+        <defs>
+          <linearGradient id="${gid('grad1404')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="1" />
+            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.85" />
+          </linearGradient>
+          <linearGradient id="${gid('grad1405')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fbbf24" stop-opacity="1" />
+            <stop offset="100%" stop-color="#d97706" stop-opacity="0.85" />
+          </linearGradient>
+          
+          <linearGradient id="${gid('gradQ1404')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34bbd3" stop-opacity="1" />
+            <stop offset="100%" stop-color="#1b6580" stop-opacity="0.85" />
+          </linearGradient>
+          <linearGradient id="${gid('gradQ1405')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10a0b9" stop-opacity="1" />
+            <stop offset="100%" stop-color="#165166" stop-opacity="0.85" />
+          </linearGradient>
+          
+          <linearGradient id="${gid('gradY1404')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#c084fc" stop-opacity="1" />
+            <stop offset="100%" stop-color="#7e22ce" stop-opacity="0.85" />
+          </linearGradient>
+          <linearGradient id="${gid('gradY1405')}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="1" />
+            <stop offset="100%" stop-color="#6b21a8" stop-opacity="0.85" />
+          </linearGradient>
+
+          <filter id="${gid('glassGlow')}" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur" />
+            <feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1" result="shadowDiff" />
+            <feFlood flood-color="white" flood-opacity="0.3" />
+            <feComposite in2="shadowDiff" operator="in" />
+            <feComposite in2="SourceGraphic" operator="over" />
+          </filter>
+        </defs>
+
+        <!-- خطوط راهنما -->
+        ${gridLines.join('')}
+
+        <!-- خط مبنای افقی -->
+        <line x1="${padLeft}" y1="${padTop + chartH}" x2="${W - padRight}" y2="${padTop + chartH}" stroke="rgba(148,163,184,0.3)" stroke-width="1.5" />
+
+        <!-- خط مبنای هدف سال ۱۴۰۵ -->
+        ${targetLineSvg}
+
+        <!-- میله‌ها و برچسب‌های متنی -->
+        ${barsSvg}
+      </svg>
+    </div>
+  `;
+}
+
+// رندر نمودار SVG برداری پیشرفته با فیلتر دوره‌ها، خط مبنای هدف و جداسازی محور درصد از شمارش
 function renderSvgChart(slide, theme) {
   const allRows = slide.data || [];
   if (!allRows || !allRows.length) {
@@ -847,238 +1295,88 @@ function renderSvgChart(slide, theme) {
     if (mRows.length > 0) rows = mRows;
   }
 
-  // استخراج محورها و مقادیر
-  const categories = [];
-  const vals1404 = [];
-  const vals1405 = [];
-
-  rows.forEach(r => {
-    const label = r[0] || '';
-    if (!label.trim()) return;
-    categories.push(label);
-    vals1404.push(r[1] !== null && r[1] !== undefined && r[1] !== '' ? parseFloat(r[1]) : 0);
-    vals1405.push(r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null);
-  });
-
-  if (!categories.length) {
+  const validRows = rows.filter(r => String((r && r[0]) || '').trim());
+  if (!validRows.length) {
     return `<div class="islide-chart-empty">داده‌ای برای ترسیم نمودار یافت نشد.</div>`;
   }
 
-  const has1405 = vals1405.some(v => v !== null && v > 0);
+  const has1405 = validRows.some(r => r[2] !== null && r[2] !== undefined && r[2] !== '' && parseFloat(r[2]) > 0);
+  const percentRows = validRows.filter(r => isPercentRowLabel(r[0]));
+  const nonPercentRows = validRows.filter(r => !isPercentRowLabel(r[0]));
+  const isMixedScale = percentRows.length > 0 && nonPercentRows.length > 0;
+  const isAllPercent = !isMixedScale && (percentRows.length === validRows.length || /درصد|[%٪]/.test(String(slide.unit || '')));
 
-  // محاسبه ابعاد SVG — ارتفاع داینامیک: فقط فضای پایین به اندازه برچسب‌ها بزرگ می‌شود
-  // چرا: با برچسب‌های چندخطی/پله‌ای نباید متن از کادر بیرون بزند یا در هم بیفتد.
-  const W = 900;
-  const padLeft = 65;
-  const padRight = 35;
-  const padTop = 35;
-  const chartH = 240; // ثابت می‌ماند تا تناسبات میله‌ها حفظ شود
-
-  const chartW = W - padLeft - padRight;
-
-  const maxVal = Math.max(
-    ...vals1404,
-    ...vals1405.filter(v => v !== null),
-    1
-  ) * 1.15;
-
-  const barCount = categories.length;
-  const groupW = chartW / barCount;
-  const barW = Math.min(groupW * (has1405 ? 0.38 : 0.55), 32);
-
-  // چیدمان هوشمند برچسب‌های محور افقی + ارتفاع داینامیک بخش پایین نمودار
-  const labelPlan = planCategoryLabels(categories, groupW, 11);
-  const labelTop = padTop + chartH + 24; // خط اول برچسب‌ها، زیر محور افقی
-  const padBottom = labelPlan.padBottom;
-  const H = padTop + chartH + padBottom;
-
-  // خطوط راهنمای افقی
-  const gridLines = [];
-  const gridSteps = 4;
-  for (let i = 0; i <= gridSteps; i++) {
-    const val = (maxVal / gridSteps) * i;
-    const y = padTop + chartH - (val / maxVal) * chartH;
-    gridLines.push(`
-      <line x1="${padLeft}" y1="${y}" x2="${W - padRight}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3,3" />
-      <text x="${padLeft - 10}" y="${y + 4}" fill="#64748b" font-size="11" text-anchor="end">${fa(Math.round(val * 10) / 10)}</text>
-    `);
-  }
-
-  // محاسبه خط مبنای هدف سال ۱۴۰۵ — تفکیک ردیف‌های ماهانه از تجمیعی/فصلی تا جمع فصلی‌ها میانگین را دو برابر نکند
-  let targetLineSvg = '';
-  const isSummaryLabel = (lbl) => {
-    const t = String(lbl || '');
-    return t.includes('سه ماهه') || t.includes('شش ماهه') || t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
-  };
-  const isTotalOnlyLabel = (lbl) => {
-    const t = String(lbl || '');
-    return t.includes('کل') || t.includes('سالانه') || t.includes('جمع');
-  };
-  let avgCandidates = [];
-  let avgLineLabel = 'خط میانگین هدف ۱۴۰۵';
-  if (filter === 'quarters') {
-    const qOnly = rows
-      .filter(r => !isTotalOnlyLabel(r[0]))
-      .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
-      .filter(v => v !== null && !isNaN(v) && v > 0);
-    avgCandidates = qOnly.length ? qOnly : vals1405.filter(v => v !== null && v > 0);
-    avgLineLabel = 'خط میانگین فصلی هدف ۱۴۰۵';
-  } else {
-    const monthlyOnly = rows
-      .filter(r => !isSummaryLabel(r[0]))
-      .map(r => (r[2] !== null && r[2] !== undefined && r[2] !== '' ? parseFloat(r[2]) : null))
-      .filter(v => v !== null && !isNaN(v) && v > 0);
-    if (monthlyOnly.length > 0) {
-      avgCandidates = monthlyOnly;
-      avgLineLabel = 'خط میانگین ماهانه هدف ۱۴۰۵';
-    } else {
-      avgCandidates = vals1405.filter(v => v !== null && v > 0);
-    }
-  }
-  if (avgCandidates.length > 0) {
-    const avgTarget = avgCandidates.reduce((a, b) => a + b, 0) / avgCandidates.length;
-    const yTarget = padTop + chartH - (avgTarget / maxVal) * chartH;
-    if (yTarget >= padTop && yTarget <= padTop + chartH) {
-      targetLineSvg = `
-        <line x1="${padLeft}" y1="${yTarget}" x2="${W - padRight}" y2="${yTarget}" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="6,4" class="chart-target-line" opacity="0.85" />
-        <text x="${W - padRight - 6}" y="${yTarget - 6}" fill="#f59e0b" font-size="10.5" font-weight="800" text-anchor="end">${avgLineLabel} (${fa(Math.round(avgTarget * 10) / 10)})</text>
-      `;
-    }
-  }
-
-  // ترسیم ستون‌های مقایسه‌ای
-  const barsSvg = categories.map((cat, i) => {
-    const v1404 = vals1404[i] || 0;
-    const v1405 = vals1405[i];
-
-    const h1404 = (v1404 / maxVal) * chartH;
-    const y1404 = padTop + chartH - h1404;
-
-    const groupX = padLeft + i * groupW + groupW / 2;
-
-    let barsBlock = '';
-
-    const isQuarter = cat.includes('سه ماهه') || cat.includes('شش ماهه');
-    const isYear = cat.includes('کل') || cat.includes('سالانه');
-
-    const fill1404 = isYear ? 'url(#gradY1404)' : isQuarter ? 'url(#gradQ1404)' : 'url(#grad1404)';
-    const fill1405 = isYear ? 'url(#gradY1405)' : isQuarter ? 'url(#gradQ1405)' : 'url(#grad1405)';
-
-    const textCol1404 = isYear ? '#c084fc' : isQuarter ? '#34bbd3' : '#38bdf8';
-    const textCol1405 = isYear ? '#a855f7' : isQuarter ? '#10a0b9' : '#f59e0b';
-
-    if (has1405 && v1405 !== null) {
-      const h1405 = (v1405 / maxVal) * chartH;
-      const y1405 = padTop + chartH - h1405;
-
-      const x1 = groupX - barW - 2;
-      const x2 = groupX + 2;
-
-      barsBlock = `
-        <!-- 1404 Bar -->
-        <rect x="${x1}" y="${y1404}" width="${barW}" height="${Math.max(h1404, 2)}" rx="4" fill="${fill1404}" filter="url(#glassGlow)" opacity="0.85" class="chart-bar">
-          <title>${esc(cat)} - ۱۴۰۴: ${v1404}</title>
-        </rect>
-        ${v1404 > 0 ? `<text x="${x1 + barW / 2}" y="${y1404 - 6}" fill="${textCol1404}" font-size="10" font-weight="700" text-anchor="middle">${fa(v1404)}</text>` : ''}
-
-        <!-- 1405 Bar -->
-        <rect x="${x2}" y="${y1405}" width="${barW}" height="${Math.max(h1405, 2)}" rx="4" fill="${fill1405}" filter="url(#glassGlow)" opacity="0.85" class="chart-bar">
-          <title>${esc(cat)} - هدف ۱۴۰۵: ${v1405}</title>
-        </rect>
-        ${v1405 > 0 ? `<text x="${x2 + barW / 2}" y="${y1405 - 6}" fill="${textCol1405}" font-size="10" font-weight="700" text-anchor="middle">${fa(v1405)}</text>` : ''}
-      `;
-    } else {
-      const x = groupX - barW / 2;
-      barsBlock = `
-        <rect x="${x}" y="${y1404}" width="${barW}" height="${Math.max(h1404, 2)}" rx="4" fill="${fill1404}" filter="url(#glassGlow)" opacity="0.85" class="chart-bar">
-          <title>${esc(cat)}: ${v1404}</title>
-        </rect>
-        ${v1404 > 0 ? `<text x="${x + barW / 2}" y="${y1404 - 6}" fill="${textCol1404}" font-size="10" font-weight="700" text-anchor="middle">${fa(v1404)}</text>` : ''}
-      `;
-    }
-
-    const isSpecialPeriod = cat.includes('سه ماهه') || cat.includes('شش ماهه') || cat.includes('کل');
-    const labelCol = isSpecialPeriod ? '#38bdf8' : '#94a3b8';
-    const labelWeight = isSpecialPeriod ? '800' : '500';
-
-    const catLabel = renderCategoryLabel(labelPlan, i, groupX, labelTop, labelCol, labelWeight);
-
-    return `<g class="chart-group">${barsBlock}${catLabel}</g>`;
-  }).join('');
-
-  return `
+  const controlsBarHtml = `
     <div class="islide-chart-controls-bar">
       <div class="islide-legend-bar">
-          <div class="leg-item"><span class="leg-dot" style="background:#38bdf8"></span> عملکرد سال ۱۴۰۴ (پایه)</div>
-          ${has1405 ? `<div class="leg-item"><span class="leg-dot" style="background:#f59e0b"></span> هدف / عملکرد سال ۱۴۰۵</div>` : ''}
-          <div class="leg-item"><span class="sub-pill" style="background:rgba(212,175,90,0.15);color:#fce7b0;padding:2px 8px;border-radius:6px;font-size:11.5px">واحد: ${esc(slide.unit || 'تعداد')}</span></div>
-        </div>
-
-        <div class="islide-chart-filter-pills">
-          <button class="islide-chart-filter-btn ${filter === 'all' ? 'active' : ''}" onclick="setChartPeriodFilter('all')">
-            همه دوره‌ها (${fa(allRows.length)})
-          </button>
-          <button class="islide-chart-filter-btn ${filter === 'quarters' ? 'active' : ''}" onclick="setChartPeriodFilter('quarters')">
-            فقط فصول و تجمیعی
-          </button>
-          <button class="islide-chart-filter-btn ${filter === 'months' ? 'active' : ''}" onclick="setChartPeriodFilter('months')">
-            ۱۲ ماهه پیوسته
-          </button>
-        </div>
+        <div class="leg-item"><span class="leg-dot" style="background:#38bdf8"></span> عملکرد سال ۱۴۰۴ (پایه)</div>
+        ${has1405 ? `<div class="leg-item"><span class="leg-dot" style="background:#f59e0b"></span> هدف / عملکرد سال ۱۴۰۵</div>` : ''}
+        <div class="leg-item"><span class="sub-pill" style="background:rgba(212,175,90,0.15);color:#fce7b0;padding:2px 8px;border-radius:6px;font-size:11.5px">${isMixedScale ? 'محورها: تفکیک‌شده (شمارش و درصد جدا)' : `واحد: ${esc(slide.unit || 'تعداد')}`}</span></div>
       </div>
 
-    <div class="islide-svg-wrap">
-      <svg viewBox="0 0 ${W} ${H}" class="islide-svg" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <linearGradient id="grad1404" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="1" />
-            <stop offset="100%" stop-color="#0284c7" stop-opacity="0.85" />
-          </linearGradient>
-          <linearGradient id="grad1405" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#fbbf24" stop-opacity="1" />
-            <stop offset="100%" stop-color="#d97706" stop-opacity="0.85" />
-          </linearGradient>
-          
-          <linearGradient id="gradQ1404" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#34bbd3" stop-opacity="1" />
-            <stop offset="100%" stop-color="#1b6580" stop-opacity="0.85" />
-          </linearGradient>
-          <linearGradient id="gradQ1405" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#10a0b9" stop-opacity="1" />
-            <stop offset="100%" stop-color="#165166" stop-opacity="0.85" />
-          </linearGradient>
-          
-          <linearGradient id="gradY1404" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#c084fc" stop-opacity="1" />
-            <stop offset="100%" stop-color="#7e22ce" stop-opacity="0.85" />
-          </linearGradient>
-          <linearGradient id="gradY1405" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#a855f7" stop-opacity="1" />
-            <stop offset="100%" stop-color="#6b21a8" stop-opacity="0.85" />
-          </linearGradient>
-
-          <filter id="glassGlow" x="-20%" y="-20%" width="140%" height="140%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur" />
-            <feComposite in2="SourceAlpha" operator="arithmetic" k2="-1" k3="1" result="shadowDiff" />
-            <feFlood flood-color="white" flood-opacity="0.3" />
-            <feComposite in2="shadowDiff" operator="in" />
-            <feComposite in2="SourceGraphic" operator="over" />
-          </filter>
-        </defs>
-
-        <!-- خطوط راهنما -->
-        ${gridLines.join('')}
-
-        <!-- خط مبنای افقی -->
-        <line x1="${padLeft}" y1="${padTop + chartH}" x2="${W - padRight}" y2="${padTop + chartH}" stroke="rgba(148,163,184,0.3)" stroke-width="1.5" />
-
-        <!-- خط مبنای هدف سال ۱۴۰۵ -->
-        ${targetLineSvg}
-
-        <!-- میله‌ها و برچسب‌های متنی -->
-        ${barsSvg}
-      </svg>
+      <div class="islide-chart-filter-pills">
+        <button class="islide-chart-filter-btn ${filter === 'all' ? 'active' : ''}" onclick="setChartPeriodFilter('all')">
+          همه دوره‌ها (${fa(allRows.length)})
+        </button>
+        <button class="islide-chart-filter-btn ${filter === 'quarters' ? 'active' : ''}" onclick="setChartPeriodFilter('quarters')">
+          فقط فصول و تجمیعی
+        </button>
+        <button class="islide-chart-filter-btn ${filter === 'months' ? 'active' : ''}" onclick="setChartPeriodFilter('months')">
+          ۱۲ ماهه پیوسته
+        </button>
+      </div>
     </div>
+  `;
+
+  if (isMixedScale) {
+    const countUnit = inferNonPercentUnitLabel(nonPercentRows, slide.unit);
+    const sNum = slide.slide_number || 'x';
+    return `
+      ${controlsBarHtml}
+      <div class="islide-split-notice" role="note">
+        <span>⚖️</span>
+        <span>برای جلوگیری از تداخل مقیاس، شاخص‌های شمارشی (${esc(countUnit)}) و شاخص‌های درصدی (۰ تا ۱۰۰٪) در دو نمودار با محورهای مجزا رسم شده‌اند.</span>
+      </div>
+      <div class="islide-split-charts">
+        <div class="islide-split-chart-card">
+          <div class="islide-split-chart-hd">
+            <span>📊 شاخص‌های شمارشی</span>
+            <span class="islide-axis-pill">محور مستقل: ${esc(countUnit)}</span>
+          </div>
+          ${renderSingleSvgPlot(nonPercentRows, {
+            axisMode: 'count',
+            unitLabel: countUnit,
+            filter,
+            idSuffix: `s${sNum}_cnt`,
+            showTargetAvg: false
+          })}
+        </div>
+        <div class="islide-split-chart-card">
+          <div class="islide-split-chart-hd">
+            <span>📈 شاخص‌های درصدی</span>
+            <span class="islide-axis-pill">محور مستقل: ۰ تا ۱۰۰٪</span>
+          </div>
+          ${renderSingleSvgPlot(percentRows, {
+            axisMode: 'percent',
+            unitLabel: 'درصد (٪)',
+            filter,
+            idSuffix: `s${sNum}_pct`,
+            showTargetAvg: percentRows.length >= 2
+          })}
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    ${controlsBarHtml}
+    ${renderSingleSvgPlot(validRows, {
+      axisMode: isAllPercent ? 'percent' : 'count',
+      unitLabel: slide.unit || (isAllPercent ? 'درصد (٪)' : 'تعداد'),
+      filter,
+      idSuffix: `s${slide.slide_number || 'main'}`,
+      showTargetAvg: true
+    })}
   `;
 }
 
