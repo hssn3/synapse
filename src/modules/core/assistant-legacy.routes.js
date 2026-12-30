@@ -171,15 +171,34 @@ function assistantChatEnabled(hospitalId) {
   // را به بازیابی میدهد — اما تا امروز هیچ مسیری برای همان بازبینی وجود نداشت و
   // منبع «دانش تأییدشده» عملاً مرده بود. دروازهی بازبینی: manage_documents —
   // بانک دانش سندِ قابل استنادِ مرکز است و مالکان مدارک همان بازبینها هستند.
+  function knowledgeAuthorLabel(row) {
+    const name = row && row.created_by_name ? String(row.created_by_name).trim() : '';
+    if (name) return name;
+    const src = row && row.source_type ? String(row.source_type).trim() : '';
+    if (src === 'manual') return 'بسته دانش اولیه سامانه (نویسنده ثبت نشده)';
+    if (src === 'ai_answer') return 'پیشنهاد دستیار (نویسنده ثبت نشده)';
+    if (src === 'upload') return 'فایل بارگذاری‌شده (نویسنده ثبت نشده)';
+    return 'نویسنده ثبت نشده';
+  }
+
   router.get('/assistant/knowledge', authRequired, requireAnyPermission('manage_documents'), hospitalScope, (req, res) => {
     try {
       const status = ['draft', 'confirmed', 'rejected'].includes(req.query.status) ? req.query.status : null;
-      const rows = query(
-        `SELECT k.id, k.title, k.content, k.status, k.created_at, u.full_name AS created_by_name
-         FROM assistant_knowledge k LEFT JOIN users u ON u.id = k.created_by
+      const rawRows = query(
+        `SELECT k.id, k.title, k.content, k.source_type, k.status, k.created_by, k.created_at,
+                COALESCE(NULLIF(TRIM(u.full_name), ''), NULLIF(TRIM(r.title_fa), ''), NULLIF(TRIM(u.username), '')) AS created_by_name,
+                r.title_fa AS created_by_role
+         FROM assistant_knowledge k
+         LEFT JOIN users u ON u.id = k.created_by
+         LEFT JOIN roles r ON r.id = u.role_id
          WHERE k.hospital_id = ? ${status ? 'AND k.status = ?' : ''}
          ORDER BY (k.status = 'draft') DESC, k.created_at DESC LIMIT 100`,
         status ? [req.hospitalId, status] : [req.hospitalId]).rows;
+      const rows = rawRows.map((row) => ({
+        ...row,
+        author_recorded: Boolean(row.created_by_name && String(row.created_by_name).trim()),
+        author_label: knowledgeAuthorLabel(row),
+      }));
       const counts = { draft: 0, confirmed: 0, rejected: 0 };
       for (const c of query(`SELECT status, COUNT(*) c FROM assistant_knowledge WHERE hospital_id = ? GROUP BY status`, [req.hospitalId]).rows) counts[c.status] = c.c;
       res.json({ items: rows, counts });

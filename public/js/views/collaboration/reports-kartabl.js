@@ -530,9 +530,22 @@ async function submitChangePassword(){
 // جای آن اینجا است نه پنل سوپرادمین: بازبینِ درست، مالکِ مدارکِ همان مرکز است
 // (ادمین/مدیر اعتباربخشی/مدیر بهبود کیفیت — همه manage_documents دارند).
 let KNF='confirmed';
+function knAuthorLabel(k){
+  const name = k && k.created_by_name ? String(k.created_by_name).trim() : '';
+  if(name) return name;
+  if(k && k.author_label && String(k.author_label).trim()) return String(k.author_label).trim();
+  const src = k && k.source_type ? String(k.source_type).trim() : '';
+  if(src === 'manual') return 'بسته دانش اولیه سامانه (نویسنده ثبت نشده)';
+  if(src === 'ai_answer') return 'پیشنهاد دستیار (نویسنده ثبت نشده)';
+  if(src === 'upload') return 'فایل بارگذاری‌شده (نویسنده ثبت نشده)';
+  return 'نویسنده ثبت نشده';
+}
 function renderKnowledge(){
   $('ptitle').textContent='بانک دانش دانا';
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
+  const canManage = typeof canManageDocs==='function'
+    ? canManageDocs()
+    : Boolean(S && S.user && Array.isArray(S.user.permissions) && S.user.permissions.includes('manage_documents'));
   API.knowledgeList(KNF).then(kn=>{
     const items=kn.items||[], counts=kn.counts||{};
     $('content').innerHTML=`
@@ -550,12 +563,12 @@ function renderKnowledge(){
               <b>${esc(k.title)}</b>
               <span class="bdg ${k.status==='draft'?'b2':''}">${k.status==='draft'?'در انتظار تأیید':k.status==='confirmed'?'تأییدشده':'ردشده'}</span></div>
             <div style="font-size:12.5px;color:var(--td);margin-top:6px;white-space:pre-wrap">${esc(String(k.content||'').slice(0,420))}${String(k.content||'').length>420?'…':''}</div>
-            <div style="font-size:11.5px;color:var(--mut);margin-top:6px">${esc(k.created_by_name||'—')} · ${faDateTime(k.created_at)}</div>
-            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+            <div style="font-size:11.5px;color:var(--mut);margin-top:6px">منبع/نویسنده: ${esc(knAuthorLabel(k))} · زمان ثبت: ${faDateTime(k.created_at)}</div>
+            ${canManage?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
               ${k.status!=='confirmed'?`<button class="btn btn-g btn-sm" onclick="knDecide('${k.id}','approve')">✓ تأیید</button>`:''}
               ${k.status!=='rejected'?`<button class="btn btn-o btn-sm" onclick="knDecide('${k.id}','reject')">✕ رد</button>`:''}
               <button class="btn btn-o btn-sm" onclick="knDecide('${k.id}','delete')">🗑 حذف کامل</button>
-            </div>
+            </div>`:''}
           </div>`).join(''):'<div class="empty">موردی در این وضعیت نیست. پاسخهای مفیدِ دانا (بالای ۸۰ نویسه) خودکار همینجاdraft میشوند تا بازبینی شوند.</div>'}
       </div></div>`;
   }).catch(e=>{ $('content').innerHTML=`<div class="panel g"><div class="empty">${esc(e.message)}</div></div>`; });
