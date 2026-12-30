@@ -2675,6 +2675,103 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
   }
 }
 
+/* نمایش کامل و خوانای نمودارهای شاخص‌ها (#indicator_slides) در یک نما فقط در موبایل (≤480px، نمای ۳۹۰px)؛ دسکتاپ، داده‌ها و بقیه بخش‌ها بدون تغییر */
+@media (max-width: 480px) {
+  #islideContainer,
+  #islideContainer .islide-screen,
+  #islideContainer .islide-split-charts {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-player-card,
+  #islideContainer .islide-player-card.panel.g {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-cover-hero {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 16px 4px !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-chart-viewport {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 6px !important;
+    border-radius: 14px !important;
+    overflow-x: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-chart-controls-bar,
+  #islideContainer .islide-legend-bar,
+  #islideContainer .islide-chart-filter-pills {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-split-charts {
+    gap: 10px !important;
+  }
+
+  #islideContainer .islide-split-chart-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px 6px !important;
+    border-radius: 12px !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-split-chart-hd {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin-bottom: 8px !important;
+    font-size: 12.5px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-svg-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #islideContainer .islide-svg-wrap > svg.islide-svg,
+  #islideContainer svg.islide-svg,
+  #islideContainer .islide-svg {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    box-sizing: border-box !important;
+  }
+}
+
 
 
 
