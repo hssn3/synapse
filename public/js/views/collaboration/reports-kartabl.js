@@ -349,7 +349,7 @@ function renderProfile(){
     <div class="pbody">
       <div class="fg"><label for="pf_avatar">عکس پروفایل</label>
         <div class="pf-file-ctrl">
-          <input id="pf_avatar" class="pf-file-input" type="file" accept="image/png,image/jpeg,image/webp" onchange="onAvatarFileSelected(this.files[0])">
+          <input id="pf_avatar" class="pf-file-input" type="file" hidden style="display:none" aria-hidden="true" tabindex="-1" accept="image/png,image/jpeg,image/webp" onchange="onAvatarFileSelected(this.files[0])">
           <button type="button" class="pf-file-btn" onclick="document.getElementById('pf_avatar').click()">انتخاب فایل</button>
           <span id="pf_avatar_name" class="pf-file-name${avatarPicked?' has-file':''}" aria-live="polite">${avatarFileDisplayHtml}</span>
           <button type="button" id="pf_avatar_save" class="btn btn-g btn-sm" onclick="submitAvatarUpload()"${hasPending?'':' style="display:none"'}>ذخیره عکس پروفایل</button>

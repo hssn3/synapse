@@ -125,7 +125,7 @@ const HUB_OF = {
   orgchart:'acc', orgstructure:'acc', nursing:'acc', support:'acc', management:'acc',
   training:'acc', reports:'acc', users:'acc', settings:'acc', tenures:'acc',
   dash:'duties', inbox:'duties', messages:'duties', activities:'duties',
-  calendar:'duties', guide:'duties', profile:'duties', headnurse:'duties', staffshift:'acc', assets:'acc', pharmacy:'acc', disaster:'acc', infection:'acc', blood:'acc', lab:'acc', imaging:'acc', knowledge:'acc', occhealth:'acc', hrdev:'acc', vendors:'acc', nsupervision:'acc', finance:'acc', patientfocus:'acc', education:'acc', shiftatt:'acc',
+  calendar:'duties', guide:'duties', headnurse:'duties', staffshift:'acc', assets:'acc', pharmacy:'acc', disaster:'acc', infection:'acc', blood:'acc', lab:'acc', imaging:'acc', knowledge:'acc', occhealth:'acc', hrdev:'acc', vendors:'acc', nsupervision:'acc', finance:'acc', patientfocus:'acc', education:'acc', shiftatt:'acc',
   // ماژول‌های CRM و ایمنی بالینی — اضافه‌شده در فاز CRM (بیمارستان ۲)
   crm:'acc', safesurgery:'acc', medrecon:'acc', waste:'acc',
   // هاب‌های تخصصی فرآیندی اعتباربخشی (Rule 11)
@@ -155,7 +155,7 @@ const PAGE_CATS = [
   { k:'plan',   t:'برنامه و فعالیت روزانه', pages:['calendar','activities'] },
   // ماژول‌های CRM بیمارستانی و ایمنی بالینی — فاز CRM
   { k:'crm_safety', t:'مدیریت بیمار، CRM و ایمنی بالینی', pages:['crm','safesurgery','medrecon','waste'] },
-  { k:'mine',   t:'کارهای روزمره‌ی من',    pages:['dash','inbox','messages','profile','guide'] },
+  { k:'mine',   t:'کارهای روزمره‌ی من',    pages:['dash','inbox','messages','guide'] },
 ];
 const CAT_OF = {};
 PAGE_CATS.forEach(c => c.pages.forEach(p => { CAT_OF[p] = c; }));
@@ -175,7 +175,7 @@ const PAGE_TITLE_FA = {
   support:'حوزه‌ی پشتیبانی', management:'حوزه‌ی مدیریت', tenures:'تصدی سمت‌ها',
   training:'نیازسنجی آموزشی', inbox:'کارتابل من', messages:'پیام‌های داخلی',
   activities:'ثبت فعالیت‌ها', calendar:'تقویم', headnurse:'داشبورد سرپرستار', staffshift:'پرسنل و برنامه‌ی شیفت', assets:'اقلام و نگهداشت دوره‌ای', pharmacy:'مدیریت دارویی', disaster:'مدیریت خطر حوادث و بلایا', infection:'پیشگیری و کنترل عفونت', blood:'طب انتقال خون و هموویژیلانس', lab:'خدمات آزمایشگاه', imaging:'تصویربرداری و ایمنی پرتو',
-  profile:'پروفایل من', guide:'راهنمای نقش من',
+  profile:'تنظیمات کاربر', guide:'راهنمای نقش من',
   knowledge:'بانک دانش دانا', occhealth:'سلامت حرفه‌ای و بهداشت کار', hrdev:'ارزیابی و توسعه‌ی کارکنان',
   vendors:'پیمانکاران و تأمین‌کنندگان', nsupervision:'نظارت مدیریت پرستاری', finance:'منابع مالی و مشارکت مردمی',
   patientfocus:'بیمارمحوری و علت‌کاوی', education:'آموزش و اثربخشی', shiftatt:'حضور شیفت و گزارش ۲۴ ساعته',

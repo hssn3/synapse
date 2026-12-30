@@ -41,10 +41,25 @@
   }
 
   /* ---------- ۲) نوار راهنمای فرم ---------- */
+  function hasEditableField(q) {
+    var controls, i, el, type;
+    try { controls = q.querySelectorAll('input, select, textarea'); } catch (e) { return false; }
+    for (i = 0; i < controls.length; i++) {
+      el = controls[i];
+      if (!el) continue;
+      if (el.disabled || (typeof el.hasAttribute === 'function' && el.hasAttribute('disabled'))) continue;
+      if (el.readOnly || (typeof el.hasAttribute === 'function' && el.hasAttribute('readonly'))) continue;
+      type = String((typeof el.getAttribute === 'function' ? el.getAttribute('type') : el.type) || '').toLowerCase();
+      if (type === 'hidden') continue;
+      return true;
+    }
+    return false;
+  }
   function looksLikeForm(q) {
     var fgs, hasSave;
     try { fgs = q.querySelectorAll('.fg'); } catch (e) { return false; }
     if (fgs.length < 2) return false;
+    if (!hasEditableField(q)) return false;
     if (q.classList && q.classList.contains('docfilters')) return false;
     /* صفحهٔ «برنامهٔ شیفت» گرید ساعتی دارد؛ فیلدهای یادداشت/توضیحش «فرم» نیستند */
     if (q.querySelector('.tbl-wrap.ss-grid-wrap')) return false;
@@ -64,9 +79,22 @@
     }
     return out;
   }
+  function isInsideModal(q) {
+    if (q.classList && q.classList.contains('modal-box')) return true;
+    if (typeof q.closest === 'function' && q.closest('.modal-box')) return true;
+    return false;
+  }
   function injectGuide(q) {
     if (q.getAttribute('data-uip-form') === '1') return;
     if (!looksLikeForm(q)) return;
+    if (!isInsideModal(q)) {
+      var contentRoot = (typeof q.closest === 'function' && q.closest('#content')) ||
+        (typeof document !== 'undefined' && document.getElementById ? document.getElementById('content') : null);
+      if (contentRoot && contentRoot.querySelector && contentRoot.querySelector('.form-guide')) {
+        q.setAttribute('data-uip-form', '1');
+        return;
+      }
+    }
     q.setAttribute('data-uip-form', '1');
     var guide = document.createElement('div');
     guide.className = 'form-guide';
