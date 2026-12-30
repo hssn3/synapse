@@ -407,6 +407,24 @@ const COMMITTEE_STANDARD_NAMES=new Set([
   'هم‌اندیشی مدیریت پرستاری',
   'کارگروه آموزش به بیمار بخش‌ها',
 ].map(normCommitteeName));
+function committeeKindOf(c){
+  if(!c) return 'added';
+  return COMMITTEE_STANDARD_NAMES.has(normCommitteeName(c.name)) ? 'mandatory' : 'added';
+}
+function committeeKindMeta(c){
+  const kind=committeeKindOf(c);
+  if(kind==='mandatory') return { kind:'mandatory', label:'الزامی استاندارد', badgeClass:'b1' };
+  return { kind:'added', label:'افزودهٔ مرکز', badgeClass:'b2' };
+}
+function summarizeCommittees(allComs){
+  const list=Array.isArray(allComs)?allComs:[];
+  let mandatory=0, added=0;
+  for(const item of list){
+    if(committeeKindOf(item)==='mandatory') mandatory++;
+    else added++;
+  }
+  return { total:list.length, mandatory, added };
+}
 const COMMITTEE_TYPE_FA={
   pharmacy_equipment:'دارو و تجهیزات پزشکی',
   pharmacoeconomics:'اقتصاد درمان',
@@ -454,8 +472,8 @@ function committeeSimilarSubtitle(c, allComs){
     const firstLine=rawDesc.split(/\r?\n/)[0].trim();
     if(firstLine) parts.push(firstLine.length>56?firstLine.slice(0,55).trim()+'…':firstLine);
   }
-  const isStd=COMMITTEE_STANDARD_NAMES.has(normCommitteeName(c.name));
-  const peerHasStd=peers.some(p=>COMMITTEE_STANDARD_NAMES.has(normCommitteeName(p.name)));
+  const isStd=committeeKindOf(c)==='mandatory';
+  const peerHasStd=peers.some(p=>committeeKindOf(p)==='mandatory');
   if(isStd) parts.push('کمیتهٔ الزامی استاندارد');
   else if(peerHasStd) parts.push('کمیتهٔ افزودهٔ مرکز');
   const typeKey=String(c.committee_type||'').trim();
@@ -497,18 +515,19 @@ async function renderCommittees(){
 }
 function drawCommittees(){
   const canManage=(S.user.permissions||[]).includes('manage_committees');
+  const comSummary=summarizeCommittees(COMS);
   $('content').innerHTML=`
   <div class="panel g">
     <div class="phd noprint"><div class="abadge">❖</div><div><h3>کمیته‌های بیمارستان</h3>
-      <div class="sub">${fa(COMS.length)} کمیتهٔ مصوب مرکز (شامل ۱۷ کمیتهٔ الزامی استاندارد و بقیه کمیته‌ها و کارگروه‌های افزودهٔ مرکز) — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
+      <div class="sub" id="comHeaderSummary">${fa(comSummary.total)} کمیتهٔ مصوب مرکز (${fa(comSummary.mandatory)} الزامی استاندارد · ${fa(comSummary.added)} افزودهٔ مرکز) — روی هر کارت کلیک کنید تا صورت‌جلسات آن باز شود</div></div>
       <button class="btn btn-o btn-sm noprint" onclick="printCommitteesRegister()">${ic('print')} چاپ فهرست</button></div>
     <div class="pbody">
       ${renderCommitteesGlossaryHtml(COMS)}
       ${!COMS.length?'<div class="empty"><div class="ei">❖</div>کمیته‌ای ثبت نشده</div>':`
       <div style="display:flex;flex-wrap:wrap;gap:11px">
-        ${COMS.map(c=>{const sub=committeeSimilarSubtitle(c,COMS);return `<div class="ccard g" style="--ccolor:${esc(c.theme_color||'#d4af5a')}" onclick="toggleCommittee('${c.id}')">
+        ${COMS.map(c=>{const sub=committeeSimilarSubtitle(c,COMS);const kindMeta=committeeKindMeta(c);return `<div class="ccard g" data-committee-kind="${kindMeta.kind}" style="--ccolor:${esc(c.theme_color||'#d4af5a')}" onclick="toggleCommittee('${c.id}')">
           <span class="cdot"></span>
-          <div style="flex:1"><div style="color:var(--th);font-weight:600">${esc(formatCommitteeAcronyms(c.name))}</div>
+          <div style="flex:1"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><div style="color:var(--th);font-weight:600">${esc(formatCommitteeAcronyms(c.name))}</div><span class="bdg ${kindMeta.badgeClass} com-kind-badge" data-committee-kind="${kindMeta.kind}">${esc(kindMeta.label)}</span></div>
           ${sub?`<div class="com-card-sub" style="font-size:10.5px;color:var(--td);margin-top:3px;line-height:1.6">${esc(sub)}</div>`:''}
           <div style="font-size:10px;color:var(--td);margin-top:3px">${esc(FA_FREQ[c.meeting_frequency]||c.meeting_frequency||'—')} · ${fa(c.meetings_count||0)} صورت‌جلسه${c.chairperson_name?' · رئیس: '+esc(c.chairperson_name):''}</div></div>
         </div>`;}).join('')}
@@ -519,7 +538,7 @@ function drawCommittees(){
   ${canManage?`
   <div class="panel g">
     <div class="phd"><div class="abadge">+</div><div><h3>افزودن کمیته اختصاصی</h3>
-      <div class="sub">برای نیازهای خاص این بیمارستان، علاوه بر ۱۷ کمیتهٔ الزامی استاندارد و کمیته‌های افزوده‌شدهٔ فعلی در فهرست بالا</div></div></div>
+      <div class="sub">برای نیازهای خاص این بیمارستان، علاوه بر ${fa(comSummary.mandatory)} کمیتهٔ الزامی استاندارد و ${fa(comSummary.added)} کمیتهٔ افزودهٔ فعلی در فهرست بالا</div></div></div>
     <div class="pbody">
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
         <div class="fg"><label>نام کمیته</label><input id="nc_name" placeholder="مثال: کمیته دارو و درمان تخصصی"></div>

@@ -315,6 +315,33 @@ function timeOptions(sel){
   }
   return o;
 }
+function isCommitteeMeetingPast(m, todayStr){
+  const d=String((m&&m.event_date)||'').slice(0,10);
+  const t=String(todayStr||(typeof todayISO==='function'?todayISO():'')).slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+  return d < t;
+}
+function committeeMeetingStatusMeta(m, todayStr){
+  if(isCommitteeMeetingPast(m, todayStr)){
+    return {
+      isPast:true,
+      state:'past_pending',
+      label:'موعد گذشته — نیازمند تعیین تکلیف',
+      badgeClass:'b3',
+      canCancel:false,
+    };
+  }
+  const d=String((m&&m.event_date)||'').slice(0,10);
+  const t=String(todayStr||(typeof todayISO==='function'?todayISO():'')).slice(0,10);
+  const isToday=(d===t);
+  return {
+    isPast:false,
+    state:isToday?'today':'upcoming',
+    label:isToday?'امروز — برنامه‌ریزی‌شده':'پیش‌رو — برنامه‌ریزی‌شده',
+    badgeClass:'b1',
+    canCancel:true,
+  };
+}
 async function loadCommitteeMeetings(id){
   const box=$('comMeetings'); if(!box) return;
   try{
@@ -326,12 +353,16 @@ async function loadCommitteeMeetings(id){
     const today=todayISO();
     box.innerHTML=`
       ${!meetings.length?'<div class="empty">جلسه‌ای زمان‌بندی نشده</div>':`
-      <div class="tbl-wrap"><table><thead><tr><th>تاریخ</th><th>ساعت</th><th>اتاق</th><th>عنوان</th><th></th></tr></thead><tbody>
-      ${meetings.map(m=>`<tr>
-        <td style="white-space:nowrap;color:var(--gdl)">${faDateISO(m.event_date)}${m.event_date>=today?' <span class="bdg b1">پیش‌رو</span>':''}</td>
+      <div class="tbl-wrap"><table><thead><tr><th>تاریخ</th><th>ساعت</th><th>اتاق</th><th>عنوان</th><th>وضعیت</th><th></th></tr></thead><tbody>
+      ${meetings.map(m=>{
+        const st=committeeMeetingStatusMeta(m, today);
+        return `<tr data-meeting-state="${st.state}">
+        <td style="white-space:nowrap;color:var(--gdl)">${faDateISO(m.event_date)}</td>
         <td style="white-space:nowrap">${fa((m.start_time||'—')+' - '+(m.end_time||'—'))}</td>
         <td>${esc(m.room_name||'—')}</td><td>${esc(m.title||'—')}</td>
-        <td>${canCreate?`<button class="btn btn-sm" onclick="cancelMeeting('${m.id}','${id}')">لغو</button>`:''}</td></tr>`).join('')}
+        <td style="white-space:nowrap"><span class="bdg ${st.badgeClass} ${st.isPast?'mt-past-badge':'mt-upcoming-badge'}" data-meeting-state="${st.state}">${esc(st.label)}</span></td>
+        <td style="white-space:nowrap">${canCreate?(st.canCancel?`<button class="btn btn-sm mt-cancel-btn" onclick="cancelMeeting('${m.id}','${id}')">لغو</button>`:'<span class="mt-past-action" style="font-size:11px;color:var(--td)" title="جلسهٔ موعد گذشته قابل لغو نیست">—</span>'):''}</td></tr>`;
+      }).join('')}
       </tbody></table></div>`}
       ${canCreate?`<div style="margin-top:16px;padding:16px 18px;border-radius:12px;background:var(--subpanel);border:1px solid var(--bd)">
         <div style="font-size:12.5px;color:var(--gdl);font-weight:700;margin-bottom:12px">زمان‌بندی جلسه جدید</div>
