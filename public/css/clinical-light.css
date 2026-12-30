@@ -2587,6 +2587,94 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
   }
 }
 
+/* نمایش قطعی، راست‌چین و بدون سرریز افقی برچسب «نمایش X از Y» بالای جدول سنجه‌های ایمنی بیمار در موبایل (≤480px، نمای ۳۹۰px)؛ دسکتاپ و جست‌وجوی سراسری بدون تغییر */
+@media (max-width: 480px) {
+  #dashSafetyPendingPanel,
+  #dashSafetyPendingPanel #dashSafetyPendingBody {
+    overflow: visible !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 0 10px 0 !important;
+    padding: 0 !important;
+    direction: rtl !important;
+    text-align: right !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar #dashSafetyCount,
+  #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar .dash-safety-count {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    align-self: flex-start !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 28px !important;
+    padding: 4px 10px !important;
+    border-radius: 999px !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.5 !important;
+    direction: rtl !important;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    box-sizing: border-box !important;
+    background: rgba(245, 158, 11, 0.2) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(251, 191, 36, 0.45) !important;
+  }
+
+  html[data-theme="light"] #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar #dashSafetyCount,
+  html[data-theme="light"] #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar .dash-safety-count {
+    background: #fef3c7 !important;
+    color: #78350f !important;
+    border: 1px solid #d97706 !important;
+  }
+
+  #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar > div {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #dashSafetyPendingPanel #dashSafetyPendingBody .dash-safety-bar .btn {
+    max-width: 100% !important;
+    min-height: 36px !important;
+    white-space: normal !important;
+    line-height: 1.4 !important;
+    box-sizing: border-box !important;
+  }
+}
+
 
 
 
