@@ -133,17 +133,33 @@ router.get('/walkarounds', authRequired, requireAnyPermission('view_walkarounds'
   try {
     const where = ['w.hospital_id = ?'];
     const params = [req.hospitalId];
-    if (req.query.status && WA_STATUSES.includes(req.query.status)) { where.push('w.status = ?'); params.push(req.query.status); }
+    const year = safeYear(req.query && req.query.year);
+    if (year) {
+      const yr = jalaliYearRange(year);
+      where.push("date(IFNULL(NULLIF(w.visit_date, ''), w.created_at)) >= ?");
+      where.push("date(IFNULL(NULLIF(w.visit_date, ''), w.created_at)) < ?");
+      params.push(yr.start, yr.end);
+    }
+    if (req.query.status === 'past_due') {
+      where.push("w.status = 'planned' AND w.visit_date IS NOT NULL AND w.visit_date != '' AND date(w.visit_date) < ?");
+      params.push(tehranTodayStr());
+    } else if (req.query.status === 'planned') {
+      where.push("w.status = 'planned' AND (w.visit_date IS NULL OR w.visit_date = '' OR date(w.visit_date) >= ?)");
+      params.push(tehranTodayStr());
+    } else if (req.query.status && WA_STATUSES.includes(req.query.status)) {
+      where.push('w.status = ?');
+      params.push(req.query.status);
+    }
     if (req.query.department) { where.push('w.department LIKE ?'); params.push('%' + req.query.department + '%'); }
-    if (req.query.from) { where.push('w.visit_date >= ?'); params.push(req.query.from); }
-    if (req.query.to) { where.push('w.visit_date <= ?'); params.push(req.query.to); }
+    if (req.query.from) { where.push("IFNULL(NULLIF(w.visit_date, ''), w.created_at) >= ?"); params.push(req.query.from); }
+    if (req.query.to) { where.push("IFNULL(NULLIF(w.visit_date, ''), w.created_at) <= ?"); params.push(req.query.to); }
     if (req.query.q) { where.push('(w.title LIKE ? OR IFNULL(w.summary, \'\') LIKE ?)'); params.push('%' + req.query.q + '%', '%' + req.query.q + '%'); }
     const rows = query(`SELECT w.*, u.full_name as conducted_by_name,
       (SELECT COUNT(*) FROM walkaround_resolutions r WHERE r.walkaround_id = w.id) as resolution_count,
       (SELECT COUNT(*) FROM walkaround_resolutions r WHERE r.walkaround_id = w.id AND r.status = 'done') as resolution_done_count
       FROM management_walkarounds w LEFT JOIN users u ON w.conducted_by = u.id
-      WHERE ${where.join(' AND ')} ORDER BY IFNULL(w.visit_date, w.created_at) DESC`, params).rows;
-    res.json({ walkarounds: rows });
+      WHERE ${where.join(' AND ')} ORDER BY IFNULL(NULLIF(w.visit_date, ''), w.created_at) DESC`, params).rows;
+    res.json({ walkarounds: rows, year: year || null, scope: year ? 'year' : 'all' });
   } catch (err) { console.error('[Walkarounds]', err); res.status(500).json({ error: 'خطای سرور' }); }
 });
 
@@ -152,8 +168,14 @@ router.get('/walkarounds/summary', authRequired, requireAnyPermission('view_walk
   try {
     const params = [req.hospitalId];
     let dateWhere = '';
-    if (req.query.from) { dateWhere += ' AND IFNULL(w.visit_date, w.created_at) >= ?'; params.push(req.query.from); }
-    if (req.query.to) { dateWhere += ' AND IFNULL(w.visit_date, w.created_at) <= ?'; params.push(req.query.to); }
+    const year = safeYear(req.query && req.query.year);
+    if (year) {
+      const yr = jalaliYearRange(year);
+      dateWhere += " AND date(IFNULL(NULLIF(w.visit_date, ''), w.created_at)) >= ? AND date(IFNULL(NULLIF(w.visit_date, ''), w.created_at)) < ?";
+      params.push(yr.start, yr.end);
+    }
+    if (req.query.from) { dateWhere += " AND IFNULL(NULLIF(w.visit_date, ''), w.created_at) >= ?"; params.push(req.query.from); }
+    if (req.query.to) { dateWhere += " AND IFNULL(NULLIF(w.visit_date, ''), w.created_at) <= ?"; params.push(req.query.to); }
     const agg = `COUNT(*) as total,
       SUM(CASE WHEN r.status = 'done' THEN 1 ELSE 0 END) as done,
       SUM(CASE WHEN r.status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
@@ -185,19 +207,23 @@ router.get('/walkarounds/summary', authRequired, requireAnyPermission('view_walk
       }
       return s.split(/[،,\n]+/).map(x => x.trim()).filter(Boolean);
     };
-    // حضور/غیبت تیم بازدیدکننده روی همهٔ بازدیدهای بازه (همان شرط تاریخ)
+    // حضور/غیبت تیم بازدیدکننده روی همهٔ بازدیدهای بازه (همان شرط سال/تاریخ)
     const walks = query(`SELECT attendees, absentees FROM management_walkarounds w
       WHERE w.hospital_id = ?${dateWhere}`, params).rows;
     let present = 0, absent = 0;
     for (const w of walks) { present += parseNameList(w.attendees).length; absent += parseNameList(w.absentees).length; }
+    const attTotal = present + absent;
+    const presentPct = attTotal ? Math.round((present / attTotal) * 1000) / 10 : null;
 
     res.json({
       totals: pct({ ...totals, total: totals.total || 0, done: totals.done || 0,
         in_progress: totals.in_progress || 0, not_done: totals.not_done || 0, overdue: totals.overdue || 0 }),
       by_department: byDepartment.map(pct),
       by_responsible: byResponsible.map(pct),
-      attendance: { present, absent, present_pct: (present + absent) ? Math.round(present / (present + absent) * 100) : null },
+      attendance: { present, absent, total: attTotal, present_pct: presentPct },
       walkaround_count: walks.length,
+      year: year || null,
+      scope: year ? 'year' : 'all',
     });
   } catch (err) { console.error('[Walkaround summary]', err); res.status(500).json({ error: 'خطای سرور' }); }
 });

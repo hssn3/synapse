@@ -603,10 +603,10 @@ const API = {
       .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'خطا در آپلود'); return d; });
   },
 
-  // بازدید میدانی مدیریتی (واکراند) + مصوبه‌ها
-  walkarounds(q) { return this.get('/walkarounds' + (q ? '?' + q : '')); },
+  // بازدید میدانی مدیریتی (واکراند) + مصوبه‌ها (هم‌راستا با سال جلالی فعال مگر year= صریح ارسال شود)
+  walkarounds(q) { return this.get(/(?:^|&)year=/.test(String(q || '')) ? '/walkarounds?' + q : this.wy('/walkarounds', q)); },
   walkaround(id) { return this.get('/walkarounds/' + id); },
-  walkaroundSummary(q) { return this.get('/walkarounds/summary' + (q ? '?' + q : '')); },
+  walkaroundSummary(q) { return this.get(/(?:^|&)year=/.test(String(q || '')) ? '/walkarounds/summary?' + q : this.wy('/walkarounds/summary', q)); },
   createWalkaround(b) { return this.post('/walkarounds', b); },
   updateWalkaround(id, b) { return this.put('/walkarounds/' + id, b); },
   deleteWalkaround(id) { return this.req('/walkarounds/' + id, { method: 'DELETE' }); },

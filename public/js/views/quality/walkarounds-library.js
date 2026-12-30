@@ -46,8 +46,105 @@ const WA_STATUS_BDG={planned:'b2', done:'b1', closed:'b1'};
 const RES_STATUS_FA={not_done:'انجام‌نشده', in_progress:'در دست اقدام', done:'انجام‌شده'};
 const RES_STATUS_BDG={not_done:'b3', in_progress:'b2', done:'b1'};
 
+function waActiveYear(){
+  const y=(typeof S!=='undefined'&&S&&S.year)?Number(S.year):0;
+  if(y>=1300&&y<=1500) return y;
+  if(typeof todayJalali==='function'){
+    const j=todayJalali();
+    if(j&&j.jy>=1300&&j.jy<=1500) return Number(j.jy);
+  }
+  return null;
+}
+function waScopeLabel(scope, year){
+  if(scope==='all') return 'همه سال‌ها';
+  const y=Number(year)||waActiveYear();
+  return y?`سال ${fa(y)}`:'همه سال‌ها';
+}
+function waTodayISO(todayStr){
+  if(todayStr) return String(todayStr).slice(0,10);
+  if(typeof todayISO==='function') return String(todayISO()).slice(0,10);
+  return new Date(Date.now()+3.5*3600000).toISOString().slice(0,10);
+}
+function waIsoToJalaliYear(dateStr){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(dateStr||''));
+  if(!m) return null;
+  const gy=+m[1], gm=+m[2], gd=+m[3];
+  if(typeof toJalali==='function'){
+    const j=toJalali(gy,gm,gd);
+    return j&&j.jy?Number(j.jy):null;
+  }
+  // تبدیل دقیق میلادی به سال جلالی برای محیط‌هایی که toJalali سراسری تزریق نشده است
+  const breaks=[-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+  const div=(a,b)=>~~(a/b);
+  const jalMarch=(jy)=>{
+    let leapJ=-14, jp=breaks[0], jm=0, jump=0;
+    for(let i=1;i<breaks.length;i++){
+      jm=breaks[i]; jump=jm-jp;
+      if(jy<jm) break;
+      leapJ+=div(jump,33)*8+div(jump%33,4);
+      jp=jm;
+    }
+    const n=jy-jp;
+    leapJ+=div(n,33)*8+div((n%33)+3,4);
+    if((jump%33)===4&&(jump-n)===4) leapJ+=1;
+    const leapG=div(jy+621,4)-div((div(jy+621,100)+1)*3,4)-150;
+    return 20+leapJ-leapG;
+  };
+  let jy=gy-621;
+  const march=jalMarch(jy);
+  if(gm<3||(gm===3&&gd<march)) jy-=1;
+  return jy;
+}
+function filterWalkaroundsByScope(list, scope, activeYear){
+  const items=Array.isArray(list)?list:[];
+  if(scope==='all'||!activeYear) return items.slice();
+  return items.filter(w=>{
+    const jy=waIsoToJalaliYear((w&&w.visit_date)||(w&&w.created_at));
+    return jy===Number(activeYear);
+  });
+}
+function isWalkaroundPastDue(w, todayStr){
+  if(!w) return false;
+  const st=String(w.status||'planned');
+  if(st!=='planned') return false;
+  const d=String(w.visit_date||'').slice(0,10);
+  const t=waTodayISO(todayStr);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{4}-\d{2}-\d{2}$/.test(t)) return false;
+  return d < t;
+}
+function walkaroundStatusMeta(w, todayStr){
+  if(isWalkaroundPastDue(w, todayStr)){
+    return {
+      state:'past_due',
+      isPastDue:true,
+      label:'موعد گذشته — نیازمند تعیین تکلیف',
+      badgeClass:'b3',
+    };
+  }
+  const st=(w&&w.status)||'planned';
+  return {
+    state:st,
+    isPastDue:false,
+    label:WA_STATUS_FA[st]||st,
+    badgeClass:WA_STATUS_BDG[st]||'b2',
+  };
+}
+function formatWaDecimal(num){
+  const s=Number.isInteger(num)?String(num):num.toFixed(1);
+  const out=fa(s);
+  return /[۰-۹]/.test(out)?out.replace('.', '٫'):out;
+}
+function waAttendanceMeta(att){
+  const present=Math.max(0, Number((att&&att.present)||0)||0);
+  const absent=Math.max(0, Number((att&&att.absent)||0)||0);
+  const total=present+absent;
+  if(!total) return { present:0, absent:0, total:0, pct:null, pctText:null };
+  const pct=Math.round((present/total)*1000)/10;
+  return { present, absent, total, pct, pctText:formatWaDecimal(pct) };
+}
+
 let WA={list:[], sum:null, view:'list', current:null, editId:null, rows:[], colleagues:[],
-        att:[], abs:[], filters:{status:'', department:'', q:''}};
+        att:[], abs:[], filters:{status:'', department:'', q:'', scope:'year'}};
 const canViewWalks = () => { const p=S.user?.permissions||[]; return p.includes('view_walkarounds')||p.includes('manage_walkarounds'); };
 const canManageWalks = () => (S.user?.permissions||[]).includes('manage_walkarounds');
 
@@ -56,9 +153,17 @@ async function renderWalkarounds(){
   if(WA.view==='form') return drawWaForm();
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   try{
-    const qs=Object.entries(WA.filters).filter(([,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
-    const [lr,sr]=await Promise.all([API.walkarounds(qs), API.walkaroundSummary()]);
-    WA.list=lr.walkarounds||[]; WA.sum=sr||null;
+    const scope=WA.filters.scope==='all'?'all':'year';
+    const activeYear=waActiveYear();
+    const listEntries=Object.entries({status:WA.filters.status, department:WA.filters.department, q:WA.filters.q})
+      .filter(([,v])=>v);
+    if(scope==='all') listEntries.push(['year','all']);
+    else if(activeYear) listEntries.push(['year',String(activeYear)]);
+    const qs=listEntries.map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');
+    const sumQs=scope==='all'?'year=all':(activeYear?'year='+encodeURIComponent(String(activeYear)):'');
+    const [lr,sr]=await Promise.all([API.walkarounds(qs), API.walkaroundSummary(sumQs)]);
+    WA.list=filterWalkaroundsByScope((lr&&lr.walkarounds)||[], scope, activeYear);
+    WA.sum=sr||null;
     // پاسخِ دیرهنگامِ شبکه نباید فرمی را که کاربر در همین فاصله باز کرده
     // (و شاید داخلش تایپ کرده) پاک کند — همان ایرادی که در مدارک دیده شد.
     if(WA.view!=='list') return;
@@ -77,13 +182,16 @@ function waBars(rows){
 function drawWaDashboard(){
   const s=WA.sum; if(!s) return '';
   const t=s.totals||{};
-  const att=s.attendance||{};
-  const attText=(att.present_pct===null||att.present_pct===undefined)
+  const attMeta=waAttendanceMeta(s.attendance||{});
+  const sumScope=s.scope||(WA.filters.scope==='all'?'all':'year');
+  const sumYear=s.year||(sumScope==='all'?null:waActiveYear());
+  const scopeText=waScopeLabel(sumScope, sumYear);
+  const attText=(attMeta.pct===null)
     ? `<b style="color:var(--td)">ثبت‌نشده</b> (بدون لیست حاضران/غایبان ثبت‌شده)`
-    : `<b style="color:var(--gdl)">${fa(att.present_pct)}٪</b> (${fa(att.present||0)} حاضر · ${fa(att.absent||0)} غایب)`;
+    : `<b style="color:var(--gdl)" id="waAttPct">${attMeta.pctText}٪</b> (${fa(attMeta.present)} از ${fa(attMeta.total)} — ${fa(attMeta.present)} حاضر · ${fa(attMeta.absent)} غایب)`;
   return `
   <div class="stats">
-    <div class="st g"><div class="l">کل مصوبه‌ها</div><div class="v">${fa(t.total||0)}</div>
+    <div class="st g"><div class="l">کل مصوبه‌ها (${scopeText})</div><div class="v">${fa(t.total||0)}</div>
       <div class="sub" style="margin-top:4px;font-size:11px">انجام‌شده: ${fa(t.done||0)} · در دست اقدام: ${fa(t.in_progress||0)} · انجام‌نشده: ${fa(t.not_done||0)}</div></div>
     <div class="st g gold"><div class="l">درصد اجرای مصوبه‌ها</div><div class="v">${fa(t.completion_pct||0)}٪</div>
       <div class="bar"><i class="bf-gd" style="width:${t.completion_pct||0}%"></i></div></div>
@@ -97,29 +205,38 @@ function drawWaDashboard(){
       <div style="max-height:230px;overflow-y:auto;padding-left:5px">${waBars(s.by_department)}</div></div>
     <div class="chart g"><h4>✦ درصد اجرا به تفکیک مسئول</h4>
       <div style="max-height:230px;overflow-y:auto;padding-left:5px">${waBars(s.by_responsible)}</div>
-      <div style="margin-top:12px;padding-top:11px;border-top:1px dashed var(--bd);font-size:11.5px;color:var(--td)">
-        حضور تیم بازدیدکننده در ${fa(s.walkaround_count||0)} بازدید: ${attText}</div>
+      <div id="waAttendanceSummary" style="margin-top:12px;padding-top:11px;border-top:1px dashed var(--bd);font-size:11.5px;color:var(--td)">
+        حضور تیم بازدیدکننده در ${fa(s.walkaround_count||0)} بازدید (${scopeText}): ${attText}</div>
     </div>
   </div>`;
 }
 
 function drawWaList(){
   const f=WA.filters;
+  const scope=f.scope==='all'?'all':'year';
+  const activeYear=waActiveYear();
+  const scopeText=waScopeLabel(scope, activeYear);
   $('content').innerHTML=`
   ${drawWaDashboard()}
   <div class="panel g">
     <div class="phd"><div class="abadge">◎</div>
       <div style="flex:1"><h3>بازدیدهای میدانی مدیریتی</h3>
-      <div class="sub">${fa(WA.list.length)} بازدید — هر بازدید مصوبه‌هایی با مسئول، مهلت و وضعیت تولید می‌کند
+      <div class="sub" id="waListSummary">${fa(WA.list.length)} بازدید (${scopeText}) — هر بازدید مصوبه‌هایی با مسئول، مهلت و وضعیت تولید می‌کند
         ${!canManageWalks()?' — ثبت بازدید جدید فقط برای مدیر داخلی، مدیر بهبود کیفیت و مدیر خدمات پرستاری باز است؛ شما فقط بازدیدهای ثبت‌شده را می‌بینید.':''}</div></div>
       <button class="btn btn-o btn-sm" onclick="printWalkarounds()">${ic('print')} چاپ گزارش</button>
       ${canManageWalks()?`<button class="btn btn-g btn-sm" onclick="newWalkaround()">+ بازدید جدید</button>`:''}
     </div>
     <div class="pbody">
       <div class="docfilters">
+        <div class="fg" style="margin:0"><label>بازه زمانی</label>
+          <select id="wa_scope" onchange="setWaFilter('scope',this.value)">
+            <option value="year" ${scope!=='all'?'selected':''}>${activeYear?`سال فعال (${fa(activeYear)})`:'سال فعال'}</option>
+            <option value="all" ${scope==='all'?'selected':''}>همه سال‌ها</option>
+          </select></div>
         <div class="fg" style="margin:0"><label>وضعیت بازدید ${help('flt_status')}</label>
           <select onchange="setWaFilter('status',this.value)">
             <option value="">همه وضعیت‌ها</option>
+            <option value="past_due" ${f.status==='past_due'?'selected':''}>موعد گذشته — نیازمند تعیین تکلیف</option>
             ${Object.entries(WA_STATUS_FA).map(([k,v])=>`<option value="${k}" ${f.status===k?'selected':''}>${v}</option>`).join('')}
           </select></div>
         <div class="fg" style="margin:0"><label>بخش بازدیدشده</label>
@@ -137,12 +254,13 @@ function drawWaList(){
         <tbody>${WA.list.map(w=>{ const did=drowNext();
           const pct=w.resolution_count?Math.round(w.resolution_done_count/w.resolution_count*100):0;
           const dept=String(w.department||'').trim();
+          const stMeta=walkaroundStatusMeta(w);
           return `<tr>
           <td style="color:var(--th)">${esc(w.title)}${exBdg(w)}
             <span class="tsub">${dept?`بخش: ${esc(dept)}`:'بخش ثبت‌نشده'}</span></td>
           <td style="white-space:nowrap">${faDateISO(w.visit_date)}</td>
           <td style="white-space:nowrap">${w.resolution_count?`<span class="bdg ${pct>=80?'b1':(pct>=50?'b2':'b3')}">${fa(w.resolution_done_count)}/${fa(w.resolution_count)} — ${fa(pct)}٪</span>`:'—'}</td>
-          <td><span class="bdg ${WA_STATUS_BDG[w.status]||'b2'}">${WA_STATUS_FA[w.status]||w.status}</span></td>
+          <td><span class="bdg ${stMeta.badgeClass}${stMeta.isPastDue?' wa-past-due-badge':''}" data-wa-status="${esc(stMeta.state)}">${esc(stMeta.label)}</span></td>
           <td style="white-space:nowrap">
             ${canManageWalks()?`<button class="tgl prim" onclick="editWalkaround('${w.id}')">ویرایش</button>
             <button class="tgl dngr" onclick="removeWalkaround('${w.id}')">حذف</button>`:''}
