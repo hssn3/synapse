@@ -5,7 +5,8 @@
  */
 
 function hasPerm(p) {
-  return !!(window.S && S.user && (S.user.permissions || []).includes(p));
+  const st = (typeof S !== 'undefined' && S) ? S : (typeof window !== 'undefined' ? window.S : null);
+  return !!(st && st.user && Array.isArray(st.user.permissions) && st.user.permissions.includes(p));
 }
 
 // مجوز دیدن «شاخص‌ها» — دقیقاً همان چیزی که روت /indicator-slides می‌خواهد.
@@ -13,6 +14,19 @@ function hasPerm(p) {
 // مجوز (مثل پرستار) صفحه با «دسترسی ندارید» بالا می‌آمد.
 function slidesCanView() {
   return hasPerm('view_indicator_slides') || hasPerm('view_indicators') || hasPerm('view_bsc') || hasPerm('manage_indicators');
+}
+
+function islideNoAccessHtml() {
+  const I = (n, c) => (typeof ic === 'function' ? ic(n, c) : '');
+  return `<div class="panel g" id="islideNoAccessPanel">
+    <div class="phd">${I('lock', 'lg')}<div><h3>دسترسی ندارید</h3><div class="sub">دسترسی به بخش شاخص‌ها بر اساس سطح دسترسی سمت فعلی شما محدود است</div></div></div>
+    <div class="pbody">
+      <div class="empty" style="text-align:right;padding:12px 4px">
+        <p style="margin:0 0 8px;font-weight:700">سمت شما دسترسی مشاهدهٔ سامانه شاخص‌ها را ندارد.</p>
+        <p style="margin:0;color:var(--td);font-size:13px;line-height:1.8">مشاهده یا مدیریت شاخص‌های بیمارستان ویژهٔ سمت‌های دارای مجوز شاخص‌ها است. در صورت نیاز به دسترسی، با مدیر بهبود کیفیت یا مدیر سامانه هماهنگ کنید.</p>
+      </div>
+    </div>
+  </div>`;
 }
 
 function getHospitalName() {
@@ -233,6 +247,14 @@ async function renderIndicatorSlidesView() {
 
   const pt = $('ptitle');
   if (pt) pt.textContent = 'شاخص‌های بیمارستان (سامانه جامع تحلیلی و پرزنتیشن)';
+
+  if (!slidesCanView()) {
+    ISLIDE_STATE.slides = [];
+    ISLIDE_STATE.sections = [];
+    ISLIDE_STATE.errorStats = null;
+    c.innerHTML = islideNoAccessHtml();
+    return;
+  }
 
   c.innerHTML = `
     <div class="islide-wrap" id="islideWrap">

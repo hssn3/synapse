@@ -545,12 +545,28 @@ function knAuthorLabel(k){
   if(src === 'upload') return 'فایل بارگذاری‌شده (نویسنده ثبت نشده)';
   return 'نویسنده ثبت نشده';
 }
+function knNoAccessHtml(){
+  const I = (n, c) => (typeof ic === 'function' ? ic(n, c) : '');
+  return `<div class="panel g" id="knNoAccessPanel">
+    <div class="phd">${I('lock', 'lg')}<div><h3>دسترسی ندارید</h3><div class="sub">دسترسی به بانک دانش دانا بر اساس سطح دسترسی سمت فعلی شما محدود است</div></div></div>
+    <div class="pbody">
+      <div class="empty" style="text-align:right;padding:12px 4px">
+        <p style="margin:0 0 8px;font-weight:700">سمت شما دسترسی مشاهده یا مدیریت بانک دانش دانا را ندارد.</p>
+        <p style="margin:0;color:var(--td);font-size:13px;line-height:1.8">مشاهده و بازبینی بانک دانش دانا ویژهٔ سمت‌های دارای مجوز مدیریت مدارک است. در صورت نیاز به دسترسی، با مدیر بهبود کیفیت یا مدیر سامانه هماهنگ کنید.</p>
+      </div>
+    </div>
+  </div>`;
+}
 function renderKnowledge(){
   $('ptitle').textContent='بانک دانش دانا';
-  $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   const canManage = typeof canManageDocs==='function'
     ? canManageDocs()
     : Boolean(S && S.user && Array.isArray(S.user.permissions) && S.user.permissions.includes('manage_documents'));
+  if(!canManage){
+    $('content').innerHTML=knNoAccessHtml();
+    return;
+  }
+  $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   API.knowledgeList(KNF).then(kn=>{
     const items=kn.items||[], counts=kn.counts||{};
     $('content').innerHTML=`
