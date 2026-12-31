@@ -342,8 +342,13 @@ function computeFromData(raw, opts = {}) {
   const improvableMeasures = [];
 
   for (const m of measures) {
-    const st = pickMeasureStatus(m, scoreMode, overrides);
     const isPsych = PSYCHIATRIC_SET.has(m.code);
+    const hasExplicitOverride = !!(overrides && Object.prototype.hasOwnProperty.call(overrides, m.code));
+    let st = pickMeasureStatus(m, scoreMode, overrides);
+    // در دامنه بیمارستان عمومی، ۱۷ سنجه تخصصی روان‌پزشکی و ردیف‌های غیرفعال/NA همواره از مخرج حذف می‌شوند
+    if (!hasExplicitOverride && ((scope === 'general' && isPsych) || st === 'inactive' || st === 'disabled')) {
+      st = 'not_applicable';
+    }
 
     if (st === 'full_compliant') overall.full_compliant++;
     else if (st === 'partial') overall.partial++;

@@ -173,7 +173,7 @@ async function doSuperLogin(){
   const u=$('su').value.trim(), p=$('sp').value, err=$('serr'), btn=$('sbtn');
   if(!u||!p){ err.textContent='نام کاربری و رمز عبور را وارد کنید.'; err.style.display='block'; return; }
   btn.disabled=true; err.style.display='none';
-  try{ const r=await API.superLogin(u,p); S.superAdmin=r.superAdmin; renderSuperPanel(); if(window.RbacGuard) RbacGuard.sync(); }
+  try{ const r=await API.superLogin(u,p); S.superAdmin=r.superAdmin; renderSuperPanel(); }
   catch(e){ err.textContent=e.message; err.style.display='block'; btn.disabled=false; }
 }
 // متن راهنمای سوپرادمین — مرجع واقعی، نه استاب. محتوا از ماژول‌های واقعاً ساخته‌شده در سامانه گرفته شده.

@@ -2047,13 +2047,56 @@ body.app-shell .syn-theme-fab {
   }
 }
 @media (max-width: 767.98px) {
-  /* در موبایل دکمه شناور حالت تیره پنهان می‌شود تا روی نوار پایین، کارت‌ها و دکمه‌ها نیفتد؛ تغییر تم از منوی کناری در دسترس است */
+  /* در موبایل دکمه شناور حالت تیره پنهان می‌شود تا روی نوار پایین، کارت‌ها و دکمه‌ها نیفتد؛ تغییر تم از منوی کناری و شیت «بیشتر» در دسترس است */
   body.app-shell .syn-theme-fab,
   body:not(.app-shell) .syn-theme-fab {
     display: none !important;
     visibility: hidden !important;
     pointer-events: none !important;
   }
+
+  /* دکمه شناور چرخ‌دنده مدیر داخلی در نمای ۳۹۰×۸۴۴ بالای نوار تب پایین (۶۲px) قرار می‌گیرد تا هم‌پوشانی نداشته باشد */
+  body.app-shell .admin-gear,
+  body.app-shell #adminGearBtn {
+    right: 12px !important;
+    left: auto !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 42px !important;
+    height: 42px !important;
+    z-index: 1150 !important;
+  }
+
+  body.app-shell .admin-gear-panel,
+  body.app-shell #adminGearPanel {
+    right: 12px !important;
+    left: auto !important;
+    bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1220 !important;
+  }
+}
+
+/* کنتراست استاندارد WCAG AA (>= 4.5:1) برای دکمه شناور تم و دکمه شناور تیره مدیر داخلی */
+html[data-theme="light"] .syn-theme-fab {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+html[data-theme="dark"] .syn-theme-fab {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #64748b !important;
+}
+html[data-theme="light"] .admin-gear,
+html[data-theme="light"] #adminGearBtn {
+  background: #0f3b66 !important;
+  color: #ffffff !important;
+  border: 1px solid #0a2a4a !important;
+}
+html[data-theme="dark"] .admin-gear,
+html[data-theme="dark"] #adminGearBtn {
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border: 1px solid #94a3b8 !important;
 }
 
 /* Indicator Slides topbar badge & title contrast on white panel in Light Mode */

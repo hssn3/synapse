@@ -92,7 +92,7 @@ function calc(list){
     // در weight_multiplier ذخیره می‌شود؛ اگر خالی بود رفتار قدیمی (۲ برای سنجه
     // ایمنی بیمار) حفظ می‌شود. ضریب سطح از تنظیمات پلتفرم می‌آید (پیش‌فرض ۱).
     const w=(+m.weight_multiplier>0?+m.weight_multiplier:(sf?2:1))*(+(S.levelW||{})[m.measure_level||1]||1);
-    if(s==='not_applicable'){ na++; return; }
+    if(s==='not_applicable' || s==='inactive' || s==='disabled'){ na++; return; }
     wT+=w;
     if(s==='full_compliant'){f++;wE+=w;} else if(s==='partial'){p++;wE+=w*0.5;}
     else if(s==='non_compliant'){n++;} else u++;

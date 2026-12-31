@@ -12,7 +12,16 @@
   let lastSyncAt = 0;
 
   async function syncPermissions(force) {
-    const activeUserId = (window.S && window.S.user && window.S.user.id != null)
+    const hasActiveUser = !!(window.S && window.S.user);
+    if (!hasActiveUser) {
+      userPermissions = new Set();
+      currentRoleCode = null;
+      lastSyncedUserId = null;
+      lastSyncAt = 0;
+      return;
+    }
+
+    const activeUserId = (window.S.user.id != null)
       ? String(window.S.user.id)
       : null;
 

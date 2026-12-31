@@ -176,6 +176,7 @@
            <button type="button" class="nitem app-nitem" onclick="go('guide');appNavCloseMore();"><span class="ic">${iconOf('help')}</span><span class="ntxt">راهنمای نقش من</span></button>
            <button type="button" class="nitem app-nitem" onclick="openTour();appNavCloseMore();"><span class="ic">${iconOf('star')}</span><span class="ntxt">راهنمای گام‌به‌گام</span></button>
            <button type="button" class="nitem app-nitem" onclick="appNavCloseMore();appNavOpenDana()"><span class="ic">${iconOf('message')}</span><span class="ntxt">گفتگو با دانا</span></button>
+           <button type="button" class="nitem app-nitem" id="appSheetThemeToggle" onclick="if(window.toggleSynapseTheme)window.toggleSynapseTheme();else if(typeof toggleTheme==='function')toggleTheme();appNavCloseMore();"><span class="ic" id="appSheetThemeIc">${(document.documentElement?.getAttribute?.('data-theme')==='dark')?'☀':'🌙'}</span><span class="ntxt" id="appSheetThemeTxt">${(document.documentElement?.getAttribute?.('data-theme')==='dark')?'تم روشن کلینیکی':'حالت تیره'}</span></button>
            <button type="button" class="nitem app-nitem" data-open-sett-drawer="1" onclick="appNavCloseMore();if(window.toggleSettDrawer)window.toggleSettDrawer(true);"><span class="ic">${iconOf('palette')}</span><span class="ntxt">تنظیمات ظاهری</span></button>
          </div></div>`;
     // بج‌های کارتابل را هم به آیتم‌های شیت منتقل کن

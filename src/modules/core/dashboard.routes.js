@@ -145,7 +145,7 @@ router.get('/dashboard', authRequired, hospitalScope, (req, res) => {
     const countRows = (rows) => {
       let full_compliant = 0, partial = 0, non_compliant = 0, not_reviewed = 0, not_applicable = 0, total = 0;
       for (const r of rows) {
-        if (r.status === 'not_applicable') { not_applicable++; continue; }
+        if (r.status === 'not_applicable' || r.status === 'inactive' || r.status === 'disabled') { not_applicable++; continue; }
         total++;
         if (r.status === 'full_compliant') full_compliant++;
         else if (r.status === 'partial') partial++;

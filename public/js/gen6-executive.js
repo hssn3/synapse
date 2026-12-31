@@ -62,11 +62,20 @@
   }
 
   function updateThemeFab() {
-    var btn = document.getElementById('synThemeFab');
-    if (!btn) return;
     var isLight = getCurTheme() === 'light';
-    btn.innerHTML = isLight ? '🌙 حالت تیره' : '☀️ تم روشن کلینیکی';
-    btn.title = isLight ? 'تغییر به نمای تیره' : 'تغییر به نمای روشن کلینیکی (مناسب پرژکتور و کار روزمره)';
+    var btn = document.getElementById('synThemeFab');
+    if (btn) {
+      btn.innerHTML = isLight ? '🌙 حالت تیره' : '☀️ تم روشن کلینیکی';
+      btn.title = isLight ? 'تغییر به نمای تیره' : 'تغییر به نمای روشن کلینیکی (مناسب پرژکتور و کار روزمره)';
+    }
+    var sideIc = document.getElementById('sideThemeIc');
+    var sideTxt = document.getElementById('sideThemeTxt');
+    if (sideIc) sideIc.textContent = isLight ? '🌙' : '☀';
+    if (sideTxt) sideTxt.textContent = isLight ? 'حالت تیره' : 'تم روشن کلینیکی';
+    var shIc = document.getElementById('appSheetThemeIc');
+    var shTxt = document.getElementById('appSheetThemeTxt');
+    if (shIc) shIc.textContent = isLight ? '🌙' : '☀';
+    if (shTxt) shTxt.textContent = isLight ? 'حالت تیره' : 'تم روشن کلینیکی';
   }
 
   window.toggleSynapseTheme = function () {
