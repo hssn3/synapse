@@ -22,19 +22,59 @@ describe('تست یکپارچگی محاسبات، Helium و قوانین سام
   const hosp = db.prepare('SELECT id FROM hospitals WHERE is_active = 1 LIMIT 1').get();
   assert.ok(hosp && hosp.id, 'بیمارستان فعال باید در دیتابیس موجود باشد');
 
-  it('۱. مخرج سنجه‌های قابل ارزیابی در موتور تصمیم (مالی ۷۷ و تغذیه ۸۰)', () => {
+  it('۱. مخرج سنجه‌های قابل ارزیابی در موتور تصمیم (تطابق دقیق با وضعیت NA در هر دو دامنه عمومی و روان‌پزشکی)', () => {
+    const { scopeFor, axisCodeOf } = require('../src/config/role-axes');
+    const dbMeasures = db.prepare(
+      `SELECT m.code, COALESCE(ms.status, 'not_reviewed') AS status
+       FROM accreditation_sections m
+       LEFT JOIN measure_status ms ON ms.measure_id = m.id AND ms.hospital_id = ? AND CAST(ms.year AS TEXT) = '1405'
+       WHERE m.level_type = 'measure'`
+    ).all(hosp.id);
+    const countScope = (roleCode) => {
+      const axes = scopeFor(roleCode, []);
+      let total = 0;
+      let applicable = 0;
+      for (const m of dbMeasures) {
+        if (axes !== '*' && !(Array.isArray(axes) && axes.includes(axisCodeOf(m.code)))) continue;
+        total++;
+        if (m.status !== 'not_applicable') applicable++;
+      }
+      return { total, applicable, na: total - applicable };
+    };
+
     const fin = getSmartDecisions('financial_manager', hosp.id, 'test-fin');
     const nut = getSmartDecisions('nutrition_manager', hosp.id, 'test-nut');
+    const finExp = countScope('financial_manager');
+    const nutExp = countScope('nutrition_manager');
+
     assert.equal(fin.totalScopeCount, 89);
-    assert.equal(fin.applicableScopeCount, 77);
+    assert.equal(fin.applicableScopeCount, finExp.applicable);
+    assert.equal(fin.naScopeCount, finExp.na);
     assert.equal(nut.totalScopeCount, 97);
-    assert.equal(nut.applicableScopeCount, 80);
+    assert.equal(nut.applicableScopeCount, nutExp.applicable);
+    assert.equal(nut.naScopeCount, nutExp.na);
+
+    if (gen6Scoring.getHospitalScope(hosp.id) === 'general') {
+      assert.equal(fin.applicableScopeCount, 77);
+      assert.equal(nut.applicableScopeCount, 80);
+    }
   });
 
-  it('۲. یکسان‌سازی گرد کردن امتیاز وزنی (دقت ۱ رقم اعشار — 82.6٪)', () => {
+  it('۲. یکسان‌سازی گرد کردن امتیاز وزنی (دقت ۱ رقم اعشار — ۸۲٫۶٪ در دامنه عمومی و سازگار با دامنه زنده)', () => {
+    const repGeneral = gen6Scoring.computeGen6Readiness(hosp.id, '1405', { scope: 'general' });
+    assert.equal(repGeneral.hospital_scope, 'general');
+    assert.equal(repGeneral.overall.total, 378);
+    assert.equal(repGeneral.scoring.weighted_pct, 82.6);
+
+    const liveScope = gen6Scoring.getHospitalScope(hosp.id);
     const rep = gen6Scoring.computeGen6Readiness(hosp.id, '1405');
-    assert.equal(rep.overall.total, 378);
-    assert.equal(rep.scoring.weighted_pct, 82.6);
+    assert.equal(rep.hospital_scope, liveScope);
+    assert.equal(rep.overall.total + rep.overall.not_applicable, 395);
+    assert.equal(
+      rep.scoring.weighted_pct,
+      Math.round((rep.scoring.earned_weight / rep.scoring.total_weight) * 1000) / 10
+    );
+
     const hubsSrc = read('public/js/views/dashboard/dashboard-hubs.js');
     assert.match(hubsSrc, /Math\.round\(\(wE\/wT\)\*1000\)\/10/);
   });

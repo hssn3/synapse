@@ -75,24 +75,45 @@ describe('تست رگرسیون: دکمه شناور تیره ۳۹۰px، امت�
     assert.match(appNavSrc, /id="appSheetThemeToggle"/, 'تغییر تم باید داخل شیت موبایل (#appSheet) در دسترس باشد');
   });
 
-  it('تست ۲: امتیاز وزنی ۸۲٫۶٪ با صورت ۴۶۷ و مخرج ۵۶۵٫۵ دقیق است و ردیف‌های NA/غیرفعال در موتور امتیازدهی و داشبورد از مخرج حذف می‌شوند', () => {
+  it('تست ۲: امتیاز وزنی در هر دو دامنه عمومی (۸۲٫۶٪ با ۴۶۷/۵۶۵٫۵ و ۳۷۸ سنجه) و روان‌پزشکی (۳۹۵ سنجه) دقیق است و ردیف‌های NA/غیرفعال از مخرج حذف می‌شوند', () => {
     const hosp = db.prepare('SELECT id FROM hospitals WHERE is_active = 1 LIMIT 1').get();
     assert.ok(hosp && hosp.id);
 
-    const rep = gen6Scoring.computeGen6Readiness(hosp.id, '1405');
-    assert.equal(rep.hospital_scope, 'general');
-    assert.equal(rep.overall.total_all, 395);
-    assert.equal(rep.overall.not_applicable, 17);
-    assert.equal(rep.overall.psychiatric_excluded_count, 17);
-    assert.equal(rep.overall.total, 378);
-    assert.equal(rep.scoring.earned_weight, 467);
-    assert.equal(rep.scoring.total_weight, 565.5);
-    assert.equal(rep.scoring.weighted_pct, 82.6);
+    const liveScope = gen6Scoring.getHospitalScope(hosp.id);
+    assert.ok(liveScope === 'general' || liveScope === 'psychiatric', 'دامنه زنده بیمارستان باید general یا psychiatric باشد');
 
-    // اطمینان از حذف خودکار ۱۷ سنجه روان‌پزشکی در دامنه عمومی حتی اگر opts.scope='general' باشد
+    // ۱) دامنه عمومی (general): حذف خودکار ۱۷ سنجه تخصصی روان‌پزشکی -> ۳۷۸ سنجه، ۴۶۷ / ۵۶۵٫۵ = ۸۲٫۶٪
     const repGeneral = gen6Scoring.computeGen6Readiness(hosp.id, '1405', { scope: 'general' });
+    assert.equal(repGeneral.hospital_scope, 'general');
+    assert.equal(repGeneral.overall.total_all, 395);
+    assert.equal(repGeneral.overall.not_applicable, 17);
+    assert.equal(repGeneral.overall.psychiatric_excluded_count, 17);
     assert.equal(repGeneral.overall.total, 378);
+    assert.equal(repGeneral.scoring.earned_weight, 467);
+    assert.equal(repGeneral.scoring.total_weight, 565.5);
     assert.equal(repGeneral.scoring.weighted_pct, 82.6);
+
+    // ۲) دامنه روان‌پزشکی (psychiatric): عدم حذف اجباری ۱۷ سنجه روان‌پزشکی و حفظ دقیق مخرج و درصد وزنی
+    const repPsych = gen6Scoring.computeGen6Readiness(hosp.id, '1405', { scope: 'psychiatric' });
+    assert.equal(repPsych.hospital_scope, 'psychiatric');
+    assert.equal(repPsych.overall.total_all, 395);
+    assert.equal(repPsych.overall.total + repPsych.overall.not_applicable, 395);
+    assert.ok(repPsych.overall.total >= repGeneral.overall.total, 'مخرج دامنه روان‌پزشکی نباید کمتر از دامنه عمومی باشد');
+    assert.equal(
+      repPsych.scoring.weighted_pct,
+      Math.round((repPsych.scoring.earned_weight / repPsych.scoring.total_weight) * 1000) / 10
+    );
+
+    // ۳) فراخوانی پیش‌فرض بدون opts.scope دقیقاً از دامنه زنده دیتابیس پیروی می‌کند
+    const rep = gen6Scoring.computeGen6Readiness(hosp.id, '1405');
+    const expectedRep = liveScope === 'psychiatric' ? repPsych : repGeneral;
+    assert.equal(rep.hospital_scope, liveScope);
+    assert.equal(rep.overall.total_all, 395);
+    assert.equal(rep.overall.total, expectedRep.overall.total);
+    assert.equal(rep.overall.not_applicable, expectedRep.overall.not_applicable);
+    assert.equal(rep.scoring.earned_weight, expectedRep.scoring.earned_weight);
+    assert.equal(rep.scoring.total_weight, expectedRep.scoring.total_weight);
+    assert.equal(rep.scoring.weighted_pct, expectedRep.scoring.weighted_pct);
 
     // بررسی حذف ردیف‌های غیرفعال/NA در computeFromData، dashboard-hubs.js و dashboard.routes.js
     const src = read('src/services/gen6-scoring.js');

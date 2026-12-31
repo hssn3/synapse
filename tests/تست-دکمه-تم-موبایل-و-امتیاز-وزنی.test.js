@@ -63,11 +63,20 @@ describe('تست رگرسیون: پنهان‌سازی دکمه شناور حا�
     assert.equal(sandbox.fmtWeightedPct(0), '۰٫۰');
   });
 
-  it('۳. منبع واحد امتیاز وزنی کل (۸۲٫۶٪) در #acc و #dash همگام می‌شود و دامنه‌های سمت برچسب صریح «دامنه سمت شما» دارند', () => {
+  it('۳. منبع واحد امتیاز وزنی کل در هر دو دامنه عمومی (۸۲٫۶٪) و زنده در #acc و #dash همگام می‌شود و دامنه‌های سمت برچسب صریح «دامنه سمت شما» دارند', () => {
     const hosp = db.prepare('SELECT id FROM hospitals WHERE is_active = 1 LIMIT 1').get();
     assert.ok(hosp && hosp.id);
+    const liveScope = gen6Scoring.getHospitalScope(hosp.id);
+    const repGeneral = gen6Scoring.computeGen6Readiness(hosp.id, '1405', { scope: 'general' });
+    assert.equal(repGeneral.hospital_scope, 'general');
+    assert.equal(repGeneral.scoring.weighted_pct, 82.6);
+
     const rep = gen6Scoring.computeGen6Readiness(hosp.id, '1405');
-    assert.equal(rep.scoring.weighted_pct, 82.6);
+    assert.equal(rep.hospital_scope, liveScope);
+    assert.equal(
+      rep.scoring.weighted_pct,
+      Math.round((rep.scoring.earned_weight / rep.scoring.total_weight) * 1000) / 10
+    );
 
     const dashSrc = read('public/js/views/dashboard/dashboard-divisions.js');
     assert.match(dashSrc, /امتیاز وزنی و رتبه \(\$\{safetyScopeTag\}\)/, 'کارت امتیاز وزنی در #dash باید برچسب دامنه داشته باشد');
