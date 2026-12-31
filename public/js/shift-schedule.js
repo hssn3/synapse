@@ -72,25 +72,45 @@
 
   async function loadWards() {
     const wards = new Map();
+    SS.canManageUnits = false;
     try {
       const mine = await API.hnMyWards();
       (mine.wards || []).forEach(w => wards.set(w.title, w));
     } catch (e2) { /* سرپرستار/جانشین هیچ بخشی نیست — طبیعی است */ }
     const perms = (S.user && S.user.permissions) || [];
-    if (perms.includes('manage_nursing_hierarchy') || perms.includes('view_nursing_hierarchy')) {
+    const canManageNrs = perms.includes('manage_nursing_hierarchy');
+    const canViewNrs = canManageNrs || perms.includes('view_nursing_hierarchy');
+    if (canViewNrs) {
       try {
         const all = await API.nursingHierarchy();
         (all.wards || []).forEach(w => wards.set(w.title, w));
       } catch (e2) { /* دسترسی ندارد — نادیده گرفته می‌شود */ }
     }
-    // واحدهای دلخواه (خدمات، تأسیسات، نگهبانی، آشپزخانه…) — برنامه‌ی شیفت فقط
-    // مالِ پرستاری نیست؛ کارفرما خواست برای کارکنان پشتیبانی هم کار کند.
-    try {
-      const u = await API.shiftUnits();
-      SS.canManageUnits = !!u.can_manage;
-      (u.units || []).forEach(x => wards.set(x.title, { id: x.id, title: x.title, kind: x.kind, custom: true }));
-    } catch (e2) { /* بدون واحد دلخواه هم بخش‌های پرستاری کار می‌کنند */ }
+    // واحدهای دلخواه (دفتر پرستاری، خدمات، تأسیسات…) طبق shiftAccessUnit سرور فقط
+    // برای دارندگان manage_nursing_hierarchy مجازند؛ پس برای سایر سمت‌ها فراخوانی
+    // و اضافه نمی‌شوند تا درخواست 403 به /shift/staff و /shift/schedule زده نشود.
+    if (canManageNrs) {
+      try {
+        const u = await API.shiftUnits();
+        SS.canManageUnits = !!(u && u.can_manage);
+        if (SS.canManageUnits) {
+          (u.units || []).forEach(x => wards.set(x.title, { id: x.id, title: x.title, kind: x.kind, custom: true }));
+        }
+      } catch (e2) { /* بدون واحد دلخواه هم بخش‌های پرستاری کار می‌کنند */ }
+    }
     return [...wards.values()];
+  }
+
+  function ssNoAccessHtml() {
+    return `<div class="panel g" id="ssNoAccessPanel">
+      <div class="phd">${I('lock', 'lg')}<div><h3>دسترسی به پرسنل و برنامه‌ی شیفت محدود است</h3><div class="sub">بر اساس سطح دسترسی سمت فعلی شما در سامانه</div></div></div>
+      <div class="pbody">
+        <div class="empty" style="text-align:right;padding:12px 4px">
+          <p style="margin:0 0 8px;font-weight:700">سمت شما دسترسی مشاهده یا مدیریت پرسنل و برنامه‌ی شیفت ندارد.</p>
+          <p style="margin:0;color:var(--td);font-size:13px;line-height:1.8">مشاهده یا تنظیم برنامه‌ی شیفت ویژهٔ مدیر پرستاری، مدیر داخلی، سوپروایزر بالینی، ریاست بیمارستان و سرپرستار یا جانشین بخش‌های منصوب‌شده است. در صورت نیاز به دریافت برنامهٔ شیفت، با دفتر پرستاری یا مدیر سامانه هماهنگ کنید.</p>
+        </div>
+      </div>
+    </div>`;
   }
 
   global.renderShiftSchedule = async function () {
@@ -99,7 +119,11 @@
     try {
       SS.wards = await loadWards();
       if (!SS.wards.length) {
-        $('content').innerHTML = '<div class="panel g"><div class="empty">شما سرپرستار/جانشین هیچ بخشی نیستید و دسترسی نظارتی هم ندارید.</div></div>';
+        SS.wardTitle = null;
+        SS.staff = [];
+        SS.sched = null;
+        SS.canEdit = false;
+        $('content').innerHTML = ssNoAccessHtml();
         return;
       }
       if (!SS.wardTitle || !SS.wards.some(w => w.title === SS.wardTitle)) SS.wardTitle = SS.wards[0].title;
