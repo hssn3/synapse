@@ -142,6 +142,18 @@ function waAttendanceMeta(att){
   const pct=Math.round((present/total)*1000)/10;
   return { present, absent, total, pct, pctText:formatWaDecimal(pct) };
 }
+function waSummaryExcerpt(raw, maxLen){
+  const limit=Number(maxLen)>0?Number(maxLen):115;
+  const clean=String(raw==null?'':raw).replace(/\s+/g,' ').trim();
+  if(!clean) return { full:'', text:'', truncated:false };
+  if(clean.length<=limit) return { full:clean, text:clean, truncated:false };
+  let cut=clean.slice(0, limit);
+  const lastSpace=cut.lastIndexOf(' ');
+  if(lastSpace>=Math.floor(limit*0.55)) cut=cut.slice(0, lastSpace);
+  cut=cut.replace(/[\s،,.:;؛\-–—]+$/,'').trim();
+  if(!cut) cut=clean.slice(0, limit).trim();
+  return { full:clean, text:cut+'…', truncated:true };
+}
 
 let WA={list:[], sum:null, view:'list', current:null, editId:null, rows:[], colleagues:[],
         att:[], abs:[], filters:{status:'', department:'', q:'', scope:'year'}};
@@ -272,10 +284,12 @@ function drawWaList(){
         <tbody>${WA.list.map(w=>{ const did=drowNext();
           const pct=w.resolution_count?Math.round(w.resolution_done_count/w.resolution_count*100):0;
           const dept=String(w.department||'').trim();
+          const sumEx=waSummaryExcerpt(w.summary);
           const stMeta=walkaroundStatusMeta(w);
           return `<tr>
           <td style="color:var(--th)">${esc(w.title)}${exBdg(w)}
-            <span class="tsub">${dept?`بخش: ${esc(dept)}`:'بخش ثبت‌نشده'}</span></td>
+            <span class="tsub">${dept?`بخش: ${esc(dept)}`:'بخش ثبت‌نشده'}</span>${sumEx.text?`
+            <span class="wa-sum-excerpt" data-wa-summary="1" title="${esc(sumEx.full)}">${esc(sumEx.text)}</span>`:''}</td>
           <td style="white-space:nowrap">${faDateISO(w.visit_date)}</td>
           <td style="white-space:nowrap">${w.resolution_count?`<span class="bdg ${pct>=80?'b1':(pct>=50?'b2':'b3')}">${fa(w.resolution_done_count)}/${fa(w.resolution_count)} — ${fa(pct)}٪</span>`:'—'}</td>
           <td><span class="bdg ${stMeta.badgeClass}${stMeta.isPastDue?' wa-past-due-badge':''}" data-wa-status="${esc(stMeta.state)}">${esc(stMeta.label)}</span></td>
