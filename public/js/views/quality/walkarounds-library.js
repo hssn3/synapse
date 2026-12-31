@@ -148,8 +148,26 @@ let WA={list:[], sum:null, view:'list', current:null, editId:null, rows:[], coll
 const canViewWalks = () => { const p=S.user?.permissions||[]; return p.includes('view_walkarounds')||p.includes('manage_walkarounds'); };
 const canManageWalks = () => (S.user?.permissions||[]).includes('manage_walkarounds');
 
+function waNoAccessHtml(){
+  const I = (n, c) => (typeof ic === 'function' ? ic(n, c) : '');
+  return `<div class="panel g" id="waNoAccessPanel">
+    <div class="phd">${I('lock', 'lg')}<div><h3>دسترسی ندارید</h3><div class="sub">دسترسی به بازدید میدانی مدیریتی بر اساس سطح دسترسی سمت فعلی شما محدود است</div></div></div>
+    <div class="pbody">
+      <div class="empty" style="text-align:right;padding:12px 4px">
+        <p style="margin:0 0 8px;font-weight:700">سمت شما دسترسی مشاهده یا مدیریت بازدیدهای میدانی مدیریتی را ندارد.</p>
+        <p style="margin:0;color:var(--td);font-size:13px;line-height:1.8">مشاهده یا ثبت بازدیدهای میدانی مدیریتی ویژهٔ سمت‌های دارای مجوز بازدید مدیریتی است. در صورت نیاز به دسترسی، با مدیر بهبود کیفیت یا مدیر سامانه هماهنگ کنید.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 async function renderWalkarounds(){
   $('ptitle').textContent='بازدید میدانی مدیریتی';
+  if(!canViewWalks()){
+    WA.list=[]; WA.sum=null; WA.view='list'; WA.current=null; WA.editId=null;
+    $('content').innerHTML=waNoAccessHtml();
+    return;
+  }
   if(WA.view==='form') return drawWaForm();
   $('content').innerHTML='<div class="panel g"><div class="empty">در حال بارگذاری…</div></div>';
   try{

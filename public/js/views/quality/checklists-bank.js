@@ -18,8 +18,26 @@ function isChkAbortError(e){
   return String(e.message||'').toLowerCase().includes('abort');
 }
 
+function chkNoAccessHtml(){
+  const I = (n, c) => (typeof ic === 'function' ? ic(n, c) : '');
+  return `<div class="panel g" id="chkNoAccessPanel">
+    <div class="phd">${I('lock', 'lg')}<div><h3>دسترسی ندارید</h3><div class="sub">دسترسی به بانک چک‌لیست‌ها بر اساس سطح دسترسی سمت فعلی شما محدود است</div></div></div>
+    <div class="pbody">
+      <div class="empty" style="text-align:right;padding:12px 4px">
+        <p style="margin:0 0 8px;font-weight:700">سمت شما دسترسی مشاهده یا تکمیل بانک چک‌لیست‌ها را ندارد.</p>
+        <p style="margin:0;color:var(--td);font-size:13px;line-height:1.8">مشاهده یا تکمیل چک‌لیست‌ها ویژهٔ سمت‌های دارای مجوز ثبت یا مدیریت چک‌لیست است. در صورت نیاز به دسترسی، با مدیر بهبود کیفیت یا مدیر سامانه هماهنگ کنید.</p>
+      </div>
+    </div>
+  </div>`;
+}
+
 async function renderChecklists(isRetry){
   $('ptitle').textContent='بانک چک‌لیست‌ها';
+  if(!canSubmitChecklists()){
+    CHK.list=[]; CHK.view='list'; CHK.current=null; CHK.editId=null; CHK.subId=null;
+    $('content').innerHTML=chkNoAccessHtml();
+    return;
+  }
   if(CHK.view==='form') return drawChkForm();
   if(CHK.view==='fill'&&CHK.editId) return loadChkDetail(CHK.editId,'fill');
   if(CHK.view==='detail'&&CHK.editId) return loadChkDetail(CHK.editId,'detail');
