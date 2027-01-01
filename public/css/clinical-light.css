@@ -3066,3 +3066,100 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
     gap: 8px;
   }
 }
+
+/* رفع بریدگی متن توضیحی کارت اول داشبورد اعتباربخشی (#acc: #beginnerStartCard / .acd-start-card) و کارت‌های واقعی (.gen6-kpi، .secard، .hub-axes-wrap) در دسکتاپ ۱۹۲۰×۹۵۹ و موبایل ۳۹۰px */
+#beginnerStartCard,
+#beginnerStartCard .acd-start-card,
+.acd-start-card {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.acd-start-card .acd-start-steps {
+  grid-auto-rows: auto;
+  align-items: stretch;
+}
+.acd-start-card .acd-start-step {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  align-items: flex-start;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.acd-start-card .acd-start-step > div {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: visible;
+}
+.acd-start-card .acd-start-step b,
+.acd-start-card .acd-start-step span,
+.acd-start-card .acd-start-step p,
+.acd-start-card .acd-eyebrow,
+.acd-start-card h4 {
+  display: block;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.acd-start-card .acd-start-step .acd-st-go {
+  flex: 0 0 auto;
+  align-self: center;
+  white-space: nowrap;
+}
+.acc-hub-container .gen6-kpi,
+.acc-hub-container .gen6-kpi-lbl,
+.acc-hub-container .gen6-kpi-hint,
+.acc-hub-container .secard,
+.acc-hub-container .secard-n,
+.acc-hub-container .hub-axes-wrap,
+.acc-hub-container .hub-axes-sub,
+.acc-hub-container .hub-axcard,
+.acc-hub-container .hub-axcard-t,
+.acc-hub-container .hub-axcard-meta {
+  height: auto;
+  max-height: none;
+  overflow: visible;
+  text-overflow: clip;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  white-space: normal;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+.acc-hub-container .secard-n {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+@media (max-width: 640px) {
+  #beginnerStartCard,
+  #beginnerStartCard .acd-start-card,
+  .acd-start-card {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .acd-start-card .acd-start-step {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    align-items: flex-start !important;
+  }
+  .acd-start-card .acd-start-step b,
+  .acd-start-card .acd-start-step span,
+  .acd-start-card .acd-start-step p {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
+  }
+}
