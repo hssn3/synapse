@@ -2959,3 +2959,110 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
 
 
 
+
+/* رفع هم‌پوشانی آیکون با متن دکمه‌های سمت (به‌ویژه «مسئول مهندسی تجهیزات پزشکی») در ورود کارکنان — دسکتاپ و موبایل ۳۹۰ */
+#login.hosp-portal .rolegrid .rolecard,
+.rolegrid .rolecard {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#login.hosp-portal .rolegrid .rolecard-hd,
+.rolegrid .rolecard-hd {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 58px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  white-space: normal;
+  text-align: start;
+}
+#login.hosp-portal .rolegrid .role-ic,
+.rolegrid .role-ic {
+  position: static;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+#login.hosp-portal .rolegrid .role-ic .ic-s,
+.rolegrid .role-ic .ic-s {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+}
+#login.hosp-portal .rolegrid .rolecard:hover .role-ic,
+.rolegrid .rolecard:hover .role-ic {
+  transform: none;
+}
+#login.hosp-portal .rolegrid .role-tx,
+.rolegrid .role-tx {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+#login.hosp-portal .rolegrid .role-tx b,
+.rolegrid .role-tx b {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+}
+#login.hosp-portal .rolegrid .role-tx span,
+.rolegrid .role-tx span {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.5;
+}
+#login.hosp-portal .rolegrid .role-chev,
+.rolegrid .role-chev {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+@media (max-width: 640px) {
+  #login.hosp-portal .rolegrid .rolecard-hd,
+  .rolegrid .rolecard-hd {
+    padding: 12px 12px;
+    gap: 10px;
+  }
+  #login.hosp-portal .rolegrid .role-ic,
+  .rolegrid .role-ic {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+@media (max-width: 520px) {
+  #login.hosp-portal .rolegrid,
+  .rolegrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
