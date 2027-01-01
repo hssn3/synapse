@@ -197,6 +197,7 @@ function renderApp(){
     if (localStorage.getItem('side_collapsed') === '1') {
       const s = $('side');
       if (s) s.classList.add('collapsed');
+      document.documentElement.style.setProperty('--side-w', '76px');
       const btn = $('sideCollapseBtn');
       if (btn) {
         btn.innerHTML = sideCollapseIconSvg(true);
@@ -461,6 +462,8 @@ function toggleSidebarCollapse(){
   if(!s) return;
   const isCollapsed = s.classList.toggle('collapsed');
   try{ localStorage.setItem('side_collapsed', isCollapsed ? '1' : '0'); }catch(e){}
+  document.documentElement.style.setProperty('--side-w', isCollapsed ? '76px' : '260px');
+  if (typeof window.appNavRefresh === 'function') setTimeout(window.appNavRefresh, 320);
   const btn = $('sideCollapseBtn');
   if(btn) {
     const label = isCollapsed ? 'باز کردن منوی کناری' : 'جمع کردن منوی کناری';

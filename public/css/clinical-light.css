@@ -2916,6 +2916,46 @@ html[data-theme="dark"] .trend-badge.trend-neutral {
   }
 }
 
+/* دسکتاپ (>=1025px): انتقال دکمه شناور چرخ‌دنده «تنظیمات سریع» (.admin-gear / #adminGearBtn) و پنل آن
+   به بیرون محدوده سایدبار راست تا روی آخرین مورد منو («فرم‌های گزارش‌دهی») نیفتد؛ نمای موبایل ۳۹۰ بدون تغییر می‌ماند */
+@media (min-width: 1025px) {
+  body.app-shell .admin-gear,
+  body.app-shell #adminGearBtn,
+  #app ~ .admin-gear,
+  #app ~ #adminGearBtn {
+    right: calc(var(--side-w, 260px) + 18px) !important;
+    left: auto !important;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 910 !important;
+    transition: right 0.28s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s !important;
+  }
+
+  body.app-shell .admin-gear-panel,
+  body.app-shell #adminGearPanel,
+  #app ~ .admin-gear-panel,
+  #app ~ #adminGearPanel {
+    right: calc(var(--side-w, 260px) + 18px) !important;
+    left: auto !important;
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 920 !important;
+  }
+
+  body.app-shell #app:has(#side.collapsed) ~ .admin-gear,
+  body.app-shell #app:has(#side.collapsed) ~ #adminGearBtn,
+  #app:has(#side.collapsed) ~ .admin-gear,
+  #app:has(#side.collapsed) ~ #adminGearBtn {
+    right: calc(76px + 18px) !important;
+  }
+
+  body.app-shell #app:has(#side.collapsed) ~ .admin-gear-panel,
+  body.app-shell #app:has(#side.collapsed) ~ #adminGearPanel,
+  #app:has(#side.collapsed) ~ .admin-gear-panel,
+  #app:has(#side.collapsed) ~ #adminGearPanel {
+    right: calc(76px + 18px) !important;
+  }
+}
+
+
 
 
 
